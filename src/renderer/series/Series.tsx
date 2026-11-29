@@ -213,7 +213,7 @@ export function makeSeries<
     );
   });
 
-  const Series = (props: Props) => {
+  const SeriesContents = (props: Props) => {
     const {
       label,
       renderMainFilters = renderNoop,
@@ -358,6 +358,17 @@ export function makeSeries<
         </ItemList>
       </Page>
     );
+  };
+
+  // Going to another history entry starts over, even when it's the same
+  // kind of page (one collection to another). That way going back restores
+  // the scroll position and never shows the other page's items.
+  const Series = (props: Props) => {
+    const tab = useTab();
+    const historyIndex = useAppSelector(
+      (rs) => ambientTab(rs, { tab }).currentIndex
+    );
+    return <SeriesContents key={historyIndex} {...props} />;
   };
 
   return Series;

@@ -1,25 +1,23 @@
-import React from "react";
-import styled, * as styles from "renderer/styles";
-import { MeatProps } from "renderer/scenes/HubScene/Meats/types";
-import { Dispatch } from "common/types";
-import { withTab } from "renderer/hocs/withTab";
-import { hookWithProps } from "renderer/hocs/hook";
-import { ambientTab } from "common/util/navigation";
-import { withProfile } from "renderer/hocs/withProfile";
-import { Profile } from "common/butlerd/messages";
-import makeCollectionSeries from "renderer/series/CollectionSeries";
-import * as messages from "common/butlerd/messages";
-import SearchControl from "renderer/pages/common/SearchControl";
-import {
-  SortsAndFilters,
-  FilterGroup,
-} from "renderer/pages/common/SortsAndFilters";
-import MoreMenuButton from "renderer/pages/common/MoreMenuButton";
 import { actions } from "common/actions";
+import * as messages from "common/butlerd/messages";
 import urls from "common/constants/urls";
-import { SortOption } from "renderer/pages/common/Sort";
-import { _ } from "renderer/t";
+import { ambientTab } from "common/util/navigation";
+import React from "react";
+import { useAppSelector } from "renderer/hooks/redux";
+import { useProfile } from "renderer/hooks/useProfile";
+import { useTab } from "renderer/hooks/useTab";
 import modals from "renderer/modals";
+import MoreMenuButton from "renderer/pages/common/MoreMenuButton";
+import SearchControl from "renderer/pages/common/SearchControl";
+import { SortOption } from "renderer/pages/common/Sort";
+import {
+  FilterGroup,
+  SortsAndFilters,
+} from "renderer/pages/common/SortsAndFilters";
+import { MeatProps } from "renderer/scenes/HubScene/Meats/types";
+import makeCollectionSeries from "renderer/series/CollectionSeries";
+import styled, * as styles from "renderer/styles";
+import { _ } from "renderer/t";
 
 const ProfileCollectionsSeries = makeCollectionSeries(
   messages.FetchProfileCollections
@@ -29,88 +27,68 @@ const CollectionsDiv = styled.div`
   ${styles.meat};
 `;
 
-class CollectionsPage extends React.PureComponent<Props> {
-  override render() {
-    const { profile, search, sortBy, sortDir } = this.props;
-    return (
-      <CollectionsDiv className="collections-page">
-        <ProfileCollectionsSeries
-          label={_("sidebar.collections")}
-          getRecord={this.getRecord}
-          params={{
-            profileId: profile.id,
-            sortBy,
-            reverse: sortDir === "reverse",
-            search,
-          }}
-          renderMainFilters={this.renderMainFilters}
-          renderExtraFilters={this.renderExtraFilters}
-        />
-      </CollectionsDiv>
-    );
-  }
+const getRecord = ProfileCollectionsSeries.getRecordCallback((c) => c);
 
-  getRecord = ProfileCollectionsSeries.getRecordCallback((c) => c);
+const renderMainFilters = () => (
+  <>
+    <SearchControl />
+    <MoreMenuButton
+      template={[
+        {
+          localizedLabel: ["collection.menu.new"],
+          action: actions.openModal(
+            modals.editCollection.make({
+              wind: "root",
+              title: ["collection.edit.new_title"],
+              message: "",
+              widgetParams: {},
+            })
+          ),
+        },
+        {
+          localizedLabel: ["outlinks.manage_collections"],
+          action: actions.openInExternalBrowser({
+            url: urls.myCollections,
+          }),
+        },
+      ]}
+    />
+  </>
+);
 
-  renderMainFilters = () => {
-    return (
-      <>
-        <SearchControl />
-        <MoreMenuButton
-          template={[
-            {
-              localizedLabel: ["collection.menu.new"],
-              action: actions.openModal(
-                modals.editCollection.make({
-                  wind: "root",
-                  title: ["collection.edit.new_title"],
-                  message: "",
-                  widgetParams: {},
-                })
-              ),
-            },
-            {
-              localizedLabel: ["outlinks.manage_collections"],
-              action: actions.openInExternalBrowser({
-                url: urls.myCollections,
-              }),
-            },
-          ]}
-        />
-      </>
-    );
-  };
+const renderExtraFilters = () => (
+  <SortsAndFilters>
+    <FilterGroup>
+      <SortOption sortBy={"title"} label={_("sort_by.collections.title")} />
+      <SortOption
+        sortBy={"updatedAt"}
+        label={_("sort_by.collections.updated_at")}
+      />
+    </FilterGroup>
+  </SortsAndFilters>
+);
 
-  renderExtraFilters = () => {
-    return (
-      <SortsAndFilters>
-        <FilterGroup>
-          <SortOption sortBy={"title"} label={_("sort_by.collections.title")} />
-          <SortOption
-            sortBy={"updatedAt"}
-            label={_("sort_by.collections.updated_at")}
-          />
-        </FilterGroup>
-      </SortsAndFilters>
-    );
-  };
-}
+const CollectionsPage = (_props: MeatProps) => {
+  const tab = useTab();
+  const profile = useProfile();
+  const query = useAppSelector((rs) => ambientTab(rs, { tab }).location?.query);
 
-interface Props extends MeatProps {
-  tab: string;
-  dispatch: Dispatch;
-  profile: Profile;
+  return (
+    <CollectionsDiv className="collections-page">
+      <ProfileCollectionsSeries
+        label={_("sidebar.collections")}
+        getRecord={getRecord}
+        params={{
+          profileId: profile.id,
+          sortBy: query?.sortBy,
+          reverse: query?.sortDir === "reverse",
+          search: query?.search,
+        }}
+        renderMainFilters={renderMainFilters}
+        renderExtraFilters={renderExtraFilters}
+      />
+    </CollectionsDiv>
+  );
+};
 
-  sortBy: string | undefined;
-  sortDir: string | undefined;
-  url: string | undefined;
-  search: string | undefined;
-}
-
-const hooked = hookWithProps(CollectionsPage)((map) => ({
-  url: map((rs, props) => ambientTab(rs, props).location?.url),
-  sortBy: map((rs, props) => ambientTab(rs, props).location?.query.sortBy),
-  sortDir: map((rs, props) => ambientTab(rs, props).location?.query.sortDir),
-  search: map((rs, props) => ambientTab(rs, props).location?.query.search),
-}))(CollectionsPage);
-export default withTab(withProfile(hooked));
+export default CollectionsPage;

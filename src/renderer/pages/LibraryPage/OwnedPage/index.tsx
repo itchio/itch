@@ -1,20 +1,18 @@
 import { actions } from "common/actions";
 import * as messages from "common/butlerd/messages";
-import { GameClassification, Profile } from "common/butlerd/messages";
 import urls from "common/constants/urls";
 import { classificationFromQuery } from "common/helpers/classification-from-query";
-import { Dispatch } from "common/types";
 import { ambientTab } from "common/util/navigation";
 import React from "react";
-import MoreMenuButton from "renderer/pages/common/MoreMenuButton";
-import { hookWithProps } from "renderer/hocs/hook";
-import { withProfile } from "renderer/hocs/withProfile";
-import { withTab } from "renderer/hocs/withTab";
+import { useAppSelector } from "renderer/hooks/redux";
+import { useProfile } from "renderer/hooks/useProfile";
+import { useTab } from "renderer/hooks/useTab";
 import {
   FilterGroupGameClassification,
   FilterGroupInstalled,
   FilterGroupPlatform,
 } from "renderer/pages/common/CommonFilters";
+import MoreMenuButton from "renderer/pages/common/MoreMenuButton";
 import SearchControl from "renderer/pages/common/SearchControl";
 import { SortOption } from "renderer/pages/common/Sort";
 import {
@@ -29,111 +27,71 @@ import { _ } from "renderer/t";
 
 const OwnedSeries = makeGameSeries(messages.FetchProfileOwnedKeys);
 
-class OwnedPage extends React.PureComponent<Props> {
-  override render() {
-    const {
-      profile,
-      sortBy,
-      sortDir,
-      search,
-      classification,
-      installed,
-      platform,
-    } = this.props;
+const getRecord = OwnedSeries.getRecordCallback((dk) => dk.game);
 
-    return (
-      <OwnedSeries
-        label={_("sidebar.owned")}
-        params={{
-          profileId: profile.id,
-          sortBy,
-          reverse: sortDir === "reverse",
-          search,
-          filters: {
-            classification,
-            installed,
-            platform,
-          },
-        }}
-        getRecord={this.getRecord}
-        renderItemExtras={this.renderItemExtras}
-        renderMainFilters={this.renderMainFilters}
-        renderExtraFilters={this.renderExtraFilters}
-      />
-    );
-  }
+const renderItemExtras = OwnedSeries.renderItemExtrasCallback((dk) => (
+  <>{dk.game ? <StandardMainAction game={dk.game} /> : null}</>
+));
 
-  getRecord = OwnedSeries.getRecordCallback((dk) => dk.game);
-  renderItemExtras = OwnedSeries.renderItemExtrasCallback((cave) => (
-    <>{cave.game ? <StandardMainAction game={cave.game} /> : null}</>
-  ));
-  renderMainFilters = () => (
-    <>
-      <SearchControl />
-      <MoreMenuButton
-        template={[
-          {
-            localizedLabel: ["outlinks.manage_collections"],
-            action: actions.openInExternalBrowser({
-              url: urls.myCollections,
-            }),
-          },
-        ]}
-      />
-    </>
-  );
-  renderExtraFilters = () => (
-    <SortsAndFilters>
-      <FilterGroup>
-        <SortOption
-          sortBy={"acquiredAt"}
-          label={_("sort_by.games.acquired_at")}
-        />
-        <SortOption sortBy={"title"} label={_("sort_by.games.title")} />
-      </FilterGroup>
-      <FilterSpacer />
-      <FilterGroupInstalled />
-      <FilterSpacer />
-      <FilterGroupPlatform />
-      <FilterSpacer />
-      <FilterGroupGameClassification />
-    </SortsAndFilters>
-  );
-}
-
-interface Props extends MeatProps {
-  profile: Profile;
-  tab: string;
-  dispatch: Dispatch;
-
-  sortBy: string | undefined;
-  sortDir: string | undefined;
-  search: string | undefined;
-  classification: GameClassification | undefined;
-  installed: boolean;
-  platform: string | undefined;
-}
-
-export default withTab(
-  withProfile(
-    hookWithProps(OwnedPage)((map) => ({
-      sortBy: map((rs, props) => ambientTab(rs, props).location?.query.sortBy),
-      sortDir: map(
-        (rs, props) => ambientTab(rs, props).location?.query.sortDir
-      ),
-      search: map((rs, props) => ambientTab(rs, props).location?.query.search),
-      classification: map((rs, props) =>
-        classificationFromQuery(
-          ambientTab(rs, props).location?.query.classification
-        )
-      ),
-      installed: map(
-        (rs, props) =>
-          ambientTab(rs, props).location?.query.installed === "true"
-      ),
-      platform: map(
-        (rs, props) => ambientTab(rs, props).location?.query.platform
-      ),
-    }))(OwnedPage)
-  )
+const renderMainFilters = () => (
+  <>
+    <SearchControl />
+    <MoreMenuButton
+      template={[
+        {
+          localizedLabel: ["outlinks.manage_collections"],
+          action: actions.openInExternalBrowser({
+            url: urls.myCollections,
+          }),
+        },
+      ]}
+    />
+  </>
 );
+
+const renderExtraFilters = () => (
+  <SortsAndFilters>
+    <FilterGroup>
+      <SortOption
+        sortBy={"acquiredAt"}
+        label={_("sort_by.games.acquired_at")}
+      />
+      <SortOption sortBy={"title"} label={_("sort_by.games.title")} />
+    </FilterGroup>
+    <FilterSpacer />
+    <FilterGroupInstalled />
+    <FilterSpacer />
+    <FilterGroupPlatform />
+    <FilterSpacer />
+    <FilterGroupGameClassification />
+  </SortsAndFilters>
+);
+
+const OwnedPage = (_props: MeatProps) => {
+  const tab = useTab();
+  const profile = useProfile();
+  const query = useAppSelector((rs) => ambientTab(rs, { tab }).location?.query);
+
+  return (
+    <OwnedSeries
+      label={_("sidebar.owned")}
+      params={{
+        profileId: profile.id,
+        sortBy: query?.sortBy,
+        reverse: query?.sortDir === "reverse",
+        search: query?.search,
+        filters: {
+          classification: classificationFromQuery(query?.classification),
+          installed: query?.installed === "true",
+          platform: query?.platform,
+        },
+      }}
+      getRecord={getRecord}
+      renderItemExtras={renderItemExtras}
+      renderMainFilters={renderMainFilters}
+      renderExtraFilters={renderExtraFilters}
+    />
+  );
+};
+
+export default OwnedPage;

@@ -6,7 +6,7 @@ import HintTooltip from "renderer/App/HintTooltip";
 import NonLocalIndicator from "renderer/App/Layout/NonLocalIndicator";
 import StatusBar from "renderer/App/Layout/StatusBar";
 import { hook } from "renderer/hocs/hook";
-import { ProfileProvider } from "renderer/hocs/withProfile";
+import { ProfileProvider } from "renderer/hooks/useProfile";
 import styled, * as styles from "renderer/styles";
 import GateScene from "renderer/scenes/GateScene";
 import HubScene from "renderer/scenes/HubScene";
