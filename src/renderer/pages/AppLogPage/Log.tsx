@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { FormattedTime, FormattedDate } from "react-intl";
 import Filler from "renderer/basics/Filler";
 import IconButton from "renderer/basics/IconButton";
@@ -108,163 +108,26 @@ const levelOptions = [
 ];
 const linesPerPage = 250;
 
-class Log extends React.PureComponent<Props, State> {
-  constructor(props: Log["props"]) {
-    super(props);
-    this.state = {
-      level: reverseLevels["info"],
-      maxLines: linesPerPage,
-    };
-  }
-
-  override render() {
-    const { maxLines } = this.state;
-    let level = parseInt(this.state.level, 10);
-    const { log, className, extraControls } = this.props;
-    let lines = (log || "").split("\n");
-
-    let entries = lines.map((x) => {
-      // TODO: use fast-json-parse instead ?
-      try {
-        const entry = JSON.parse(x);
-        return entry.hasOwnProperty("msg") ? entry : x;
-      } catch (e) {
-        return x;
-      }
-    });
-    entries = entries.filter((x) => (x.level ? x.level >= level : false));
-    let hasMore = entries.length > maxLines;
-    entries = entries.slice(-maxLines);
-
-    return (
-      <LogContainer className={className}>
-        <LogControls>
-          <label>
-            {T(["log.level"])}
-            {": "}
-            <SelectRow
-              options={levelOptions}
-              value={this.state.level}
-              onChange={this.onChangeLevel}
-            />
-          </label>
-          {extraControls}
-          <Filler />
-          <IconButton icon="caret-down" onClick={this.onJumpDown} />
-        </LogControls>
-        <LogTable>
-          <tbody ref={this.gotBody}>
-            {hasMore ? (
-              <tr>
-                <td colSpan={numColumns}>
-                  <div style={{ margin: "20px" }}>
-                    <Button onClick={this.onLoadMore} label="Load more..." />
-                  </div>
-                </td>
-              </tr>
-            ) : null}
-            {entries.map((x, i) => {
-              if (x.hasOwnProperty("msg")) {
-                let jumpElement: JSX.Element | undefined;
-                let previousEntry = entries[i - 1];
-                if (x.time) {
-                  const currDate = new Date(x.time);
-                  const prevDate =
-                    previousEntry && previousEntry.time
-                      ? new Date(previousEntry.time)
-                      : null;
-                  if (
-                    !prevDate ||
-                    currDate.getUTCDate() != prevDate.getUTCDate() ||
-                    currDate.getUTCMonth() != prevDate.getUTCMonth() ||
-                    currDate.getUTCFullYear() != prevDate.getUTCFullYear()
-                  ) {
-                    jumpElement = (
-                      <tr key={`${i}-jump`}>
-                        <td colSpan={3}>
-                          <FormattedDate
-                            month="long"
-                            year="numeric"
-                            day="numeric"
-                            value={x.time}
-                          />
-                        </td>
-                      </tr>
-                    );
-                  }
-                }
-
-                return (
-                  <React.Fragment key={i}>
-                    {jumpElement}
-                    <tr>
-                      <td className="timecol">
-                        <FormattedTime value={x.time} />
-                      </td>
-                      <td className="modcol">
-                        {x.name ? <span>{x.name}</span> : null}
-                      </td>
-                      <td className={levels[x.level] + " msgcol"}>{x.msg}</td>
-                    </tr>
-                  </React.Fragment>
-                );
-              } else {
-                return (
-                  <tr key={i}>
-                    <td colSpan={numColumns}>{x}</td>
-                  </tr>
-                );
-              }
-            })}
-          </tbody>
-        </LogTable>
-      </LogContainer>
-    );
-  }
-
-  onLoadMore = () => {
-    this.setState((state) => ({
-      maxLines: state.maxLines + linesPerPage,
-    }));
-  };
-
-  tbody: HTMLTableSectionElement | null = null;
-
-  gotBody = (tbody: HTMLTableSectionElement | null) => {
-    this.tbody = tbody;
-    this.scrollDown();
-  };
-
-  scrollDown() {
-    if (!this.tbody) {
-      return;
+// lines that aren't json log entries are kept as plain strings
+function parseEntries(log: string): any[] {
+  return log.split("\n").map((x) => {
+    // TODO: use fast-json-parse instead ?
+    try {
+      const entry = JSON.parse(x);
+      return entry.hasOwnProperty("msg") ? entry : x;
+    } catch (e) {
+      return x;
     }
-
-    this.tbody.scrollTop = this.tbody.scrollHeight;
-  }
-
-  scrollTop() {
-    if (!this.tbody) {
-      return;
-    }
-
-    this.tbody.scrollTop = 0;
-  }
-
-  onChangeLevel = (value: string) => {
-    this.setState({ level: value });
-  };
-
-  onJumpDown = () => {
-    this.scrollDown();
-  };
+  });
 }
 
-export default Log;
-
-interface State {
-  level: string;
-  maxLines: number;
+function isOtherDay(a: Date, b: Date | null) {
+  return (
+    !b ||
+    a.getUTCDate() != b.getUTCDate() ||
+    a.getUTCMonth() != b.getUTCMonth() ||
+    a.getUTCFullYear() != b.getUTCFullYear()
+  );
 }
 
 interface Props {
@@ -272,3 +135,106 @@ interface Props {
   className?: string;
   extraControls?: JSX.Element;
 }
+
+const Log = ({ log, className, extraControls }: Props) => {
+  const [level, setLevel] = useState(reverseLevels["info"]);
+  const [maxLines, setMaxLines] = useState(linesPerPage);
+  const tbody = useRef<HTMLTableSectionElement>(null);
+
+  const scrollDown = () => {
+    if (tbody.current) {
+      tbody.current.scrollTop = tbody.current.scrollHeight;
+    }
+  };
+
+  // start at the newest entries
+  useEffect(scrollDown, []);
+
+  // logs can be several megabytes, don't parse them again on every render
+  const allEntries = useMemo(() => parseEntries(log || ""), [log]);
+
+  const minLevel = parseInt(level, 10);
+  const matching = allEntries.filter((x) =>
+    x.level ? x.level >= minLevel : false
+  );
+  const hasMore = matching.length > maxLines;
+  const entries = matching.slice(-maxLines);
+
+  return (
+    <LogContainer className={className}>
+      <LogControls>
+        <label>
+          {T(["log.level"])}
+          {": "}
+          <SelectRow options={levelOptions} value={level} onChange={setLevel} />
+        </label>
+        {extraControls}
+        <Filler />
+        <IconButton icon="caret-down" onClick={scrollDown} />
+      </LogControls>
+      <LogTable>
+        <tbody ref={tbody}>
+          {hasMore ? (
+            <tr>
+              <td colSpan={numColumns}>
+                <div style={{ margin: "20px" }}>
+                  <Button
+                    onClick={() =>
+                      setMaxLines((maxLines) => maxLines + linesPerPage)
+                    }
+                    label="Load more..."
+                  />
+                </div>
+              </td>
+            </tr>
+          ) : null}
+          {entries.map((x, i) => {
+            if (!x.hasOwnProperty("msg")) {
+              return (
+                <tr key={i}>
+                  <td colSpan={numColumns}>{x}</td>
+                </tr>
+              );
+            }
+
+            const previous = entries[i - 1];
+            const startsDay =
+              x.time &&
+              isOtherDay(
+                new Date(x.time),
+                previous && previous.time ? new Date(previous.time) : null
+              );
+
+            return (
+              <React.Fragment key={i}>
+                {startsDay ? (
+                  <tr>
+                    <td colSpan={numColumns}>
+                      <FormattedDate
+                        month="long"
+                        year="numeric"
+                        day="numeric"
+                        value={x.time}
+                      />
+                    </td>
+                  </tr>
+                ) : null}
+                <tr>
+                  <td className="timecol">
+                    <FormattedTime value={x.time} />
+                  </td>
+                  <td className="modcol">
+                    {x.name ? <span>{x.name}</span> : null}
+                  </td>
+                  <td className={levels[x.level] + " msgcol"}>{x.msg}</td>
+                </tr>
+              </React.Fragment>
+            );
+          })}
+        </tbody>
+      </LogTable>
+    </LogContainer>
+  );
+};
+
+export default Log;

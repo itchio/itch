@@ -14,7 +14,6 @@ import getGameStatus, {
   OperationType,
 } from "common/helpers/get-game-status";
 import modals from "renderer/modals";
-import { Dispatch, Subtract, Task } from "common/types";
 import { ambientWind, urlForGame } from "common/util/navigation";
 import { lighten } from "polished";
 import React from "react";
@@ -27,8 +26,8 @@ import MainAction from "renderer/basics/MainAction";
 import TimeAgo from "renderer/basics/TimeAgo";
 import UploadIcon from "renderer/basics/UploadIcon";
 import { doesEventMeanBackground } from "renderer/helpers/whenClickNavigates";
-import { hookWithProps } from "renderer/hocs/hook";
-import { HoverProps, useHover } from "renderer/hooks/useHover";
+import { useAppDispatch, useAppSelector } from "renderer/hooks/redux";
+import { useHover } from "renderer/hooks/useHover";
 import Chart from "renderer/pages/DownloadsPage/Chart";
 import { Title } from "renderer/pages/PageStyles/games";
 import * as styles from "renderer/styles";
@@ -165,16 +164,245 @@ const Controls = styled.div`
   padding-right: 8px;
 `;
 
-class DownloadRow extends React.PureComponent<Props> {
-  constructor(props: DownloadRow["props"], context: any) {
-    super(props, context);
-    this.state = {};
+const RowTitle = ({ item }: { item: Download }) => (
+  <>
+    <TitleCompact className="control--title">
+      <a href={urlForGame(item.game.id)}>{item.game.title}</a>
+    </TitleCompact>
+    <Filler />
+  </>
+);
+
+const RowDetails = ({ item }: { item: Download }) => (
+  <div className="control--details">
+    <UploadIcon upload={item.upload} />
+    <Spacer />
+    {formatUploadTitle(item.upload)}
+  </div>
+);
+
+const ErrorOrTimestamp = ({ item }: { item: Download }) => {
+  const { error, finishedAt, reason } = item;
+
+  if (!error) {
+    const outcomeText = formatOutcome(reason);
+    return (
+      <div className="control--status">
+        <TimeAgo date={finishedAt} />
+        {outcomeText ? (
+          <>
+            <Spacer />
+            {"—"}
+            <Spacer />
+            {T(outcomeText)}
+          </>
+        ) : null}
+      </div>
+    );
   }
 
-  onCoverContextMenu = (ev: React.MouseEvent<any>) => {
+  return (
+    <div className="control--error">
+      {T(["prompt.install_error.title"])}{" "}
+      {T(formatError(getDownloadError(item)))}
+    </div>
+  );
+};
+
+interface OperationStatusProps {
+  item: Download;
+  operation: Operation;
+  first?: boolean;
+}
+
+const OperationStatus = ({ item, operation, first }: OperationStatusProps) => {
+  if (operation.paused || !first) {
+    return <>{T(["grid.item.queued"])}</>;
+  }
+
+  if (operation.type === OperationType.Download) {
+    const reasonText = formatReason(operation.reason);
+    return (
+      <>
+        <TimeAgo
+          before={T(["download.started"])}
+          date={new Date(item.startedAt)}
+        />
+        {reasonText ? (
+          <>
+            <Spacer />
+            {"—"}
+            <Spacer />
+            {T(reasonText)}
+          </>
+        ) : (
+          ""
+        )}
+      </>
+    );
+  }
+
+  return (
+    <>
+      <LoadingCircle progress={operation.progress ?? 0} />
+      {T(formatOperation(operation))}
+    </>
+  );
+};
+
+interface StatsProps {
+  item: Download;
+  status: GameStatus;
+  first?: boolean;
+  finished?: boolean;
+}
+
+const Stats = ({ item, status, first, finished }: StatsProps) => {
+  const downloadsPaused = useAppSelector((rs) => rs.downloads.paused);
+  const { operation } = status;
+
+  if (finished) {
+    return (
+      <div className="stats--control">
+        <RowTitle item={item} />
+        <RowDetails item={item} />
+        <ErrorOrTimestamp item={item} />
+      </div>
+    );
+  }
+
+  if (!operation) {
+    // unfinished rows always have a pending download, so getGameStatus
+    // always finds an operation for them; this is unreachable
+    return null;
+  }
+
+  // progress is null while a download exists but progress info
+  // hasn't arrived yet; treat that as 0 like the renderer always has
+  const progress = operation.progress ?? 0;
+  const { bps, eta } = operation;
+
+  const progressInnerStyle: React.CSSProperties = {};
+  const positiveProgress = progress > 0;
+  const hasNonDownloadTask = operation.type !== OperationType.Download;
+  const indeterminate =
+    (first || hasNonDownloadTask) && !downloadsPaused && !positiveProgress;
+  if (indeterminate) {
+    progressInnerStyle.width = `${100 / 3}%`;
+  } else {
+    progressInnerStyle.width = `${progress * 100}%`;
+  }
+  if (downloadsPaused) {
+    progressInnerStyle.filter = "grayscale(100%)";
+  }
+
+  return (
+    <div className="stats--control">
+      <RowTitle item={item} />
+      <RowDetails item={item} />
+      <div className="progress">
+        <div
+          className={classNames("progress-inner", {
+            indeterminate,
+          })}
+          style={progressInnerStyle}
+        />
+      </div>
+      <div className="control--status">
+        <OperationStatus item={item} operation={operation} first={first} />
+        <Filler />
+        {!operation.paused && first && eta != null && eta >= 0 && bps ? (
+          <>
+            <Spacer />
+            <DownloadProgressSpan
+              eta={eta}
+              bps={bps}
+              downloadsPaused={operation.paused}
+            />
+          </>
+        ) : null}
+      </div>
+    </div>
+  );
+};
+
+interface RowControlsProps {
+  item: Download;
+  status: GameStatus;
+  first?: boolean;
+}
+
+const RowControls = ({ item, status, first }: RowControlsProps) => {
+  const dispatch = useAppDispatch();
+  const { id } = item;
+
+  if (!status.operation && item.error) {
+    const onShowError = (ev: React.MouseEvent<any>) => {
+      ev.stopPropagation();
+      dispatch(actions.showDownloadError({ id }));
+    };
+
+    return (
+      <Controls>
+        <Button label={T(["grid.item.view_details"])} onClick={onShowError} />
+      </Controls>
+    );
+  }
+
+  const showPrioritize = !item.finishedAt && !first;
+  const showMainAction =
+    !status.operation || status.operation.type !== OperationType.Download;
+
+  return (
+    <Controls>
+      {showPrioritize ? (
+        <IconButton
+          big
+          hint={_("grid.item.prioritize_download")}
+          icon="caret-up"
+          onClick={() => dispatch(actions.prioritizeDownload({ id }))}
+        />
+      ) : null}
+      {showMainAction ? (
+        <>
+          <MainAction game={item.game} status={status} caveId={item.caveId} />
+          <Spacer />
+        </>
+      ) : null}
+      <IconButton
+        big
+        hintPosition="left"
+        hint={_("grid.item.discard_download")}
+        icon="cross"
+        onClick={() => dispatch(actions.discardDownload({ id }))}
+      />
+    </Controls>
+  );
+};
+
+// only the active download draws the chart, so only it has to follow speeds
+const SpeedChart = () => {
+  const speeds = useAppSelector((rs) => rs.downloads.speeds);
+  return <Chart data={speeds} />;
+};
+
+interface Props {
+  // TODO: first really means active, active really means !finished
+  first?: boolean;
+  finished?: boolean;
+  item: Download;
+}
+
+const DownloadRow = ({ first, finished, item }: Props) => {
+  const dispatch = useAppDispatch();
+  const status = useAppSelector((rs) =>
+    getGameStatus(rs, item.game, item.caveId)
+  );
+  const { hover, onMouseEnter, onMouseLeave } = useHover();
+  const { game } = item;
+
+  const onCoverContextMenu = (ev: React.MouseEvent<any>) => {
     ev.preventDefault();
-    const { item, dispatch } = this.props;
-    const { game } = item;
     dispatch(
       actions.openGameContextMenu({
         game,
@@ -185,8 +413,7 @@ class DownloadRow extends React.PureComponent<Props> {
     );
   };
 
-  onNavigate = (ev: React.MouseEvent<any>) => {
-    const { item, dispatch } = this.props;
+  const onNavigate = (ev: React.MouseEvent<any>) => {
     if (ev.shiftKey && ev.ctrlKey) {
       dispatch(
         actions.openModal(
@@ -203,317 +430,46 @@ class DownloadRow extends React.PureComponent<Props> {
       return;
     }
 
-    const background = doesEventMeanBackground(ev);
-    const { game } = item;
     dispatch(
       actions.navigate({
         wind: "root",
         url: urlForGame(game.id),
-        background,
+        background: doesEventMeanBackground(ev),
       })
     );
   };
 
-  override render() {
-    const { first, finished, item, speeds } = this.props;
+  const itemClasses = classNames("download-row-item", {
+    first,
+    dimmed: !finished && !first,
+    finished,
+    ["has-operation"]: !!status.operation,
+  });
 
-    const { game } = item;
-    const { coverUrl, stillCoverUrl } = game;
+  return (
+    <DownloadRowDiv
+      className={itemClasses}
+      data-game-id={game.id}
+      onContextMenu={onCoverContextMenu}
+      onMouseEnter={onMouseEnter}
+      onMouseLeave={onMouseLeave}
+    >
+      {first ? <SpeedChart /> : null}
 
-    const itemClasses = classNames("download-row-item", {
-      first,
-      dimmed: !finished && !first,
-      finished,
-      ["has-operation"]: !!this.props.status.operation,
-    });
-
-    const { hover, onMouseEnter, onMouseLeave } = this.props;
-
-    return (
-      <DownloadRowDiv
-        className={itemClasses}
-        data-game-id={item.game.id}
-        onContextMenu={this.onCoverContextMenu}
-        onMouseEnter={onMouseEnter}
-        onMouseLeave={onMouseLeave}
-      >
-        {first ? <Chart data={speeds} /> : null}
-
-        <StyledCover
-          hover={hover}
-          coverUrl={coverUrl}
-          stillCoverUrl={stillCoverUrl}
-          gameId={game.id}
-          onClick={this.onNavigate}
-          className={classNames({ hasError: !!item.error })}
-        />
-        <div className="stats">{this.progress()}</div>
-        {this.controls()}
-      </DownloadRowDiv>
-    );
-  }
-
-  onDiscard = () => {
-    const { id } = this.props.item;
-    const { dispatch } = this.props;
-    dispatch(actions.discardDownload({ id }));
-  };
-
-  onPrioritize = () => {
-    const { id } = this.props.item;
-    const { dispatch } = this.props;
-    dispatch(actions.prioritizeDownload({ id }));
-  };
-
-  onShowError = (ev: React.MouseEvent<any>) => {
-    ev.stopPropagation();
-
-    const { id } = this.props.item;
-    const { dispatch } = this.props;
-    dispatch(actions.showDownloadError({ id }));
-  };
-
-  controls() {
-    const { first, status, item } = this.props;
-    if (!status.operation && item.error) {
-      return (
-        <Controls>
-          <Button
-            label={T(["grid.item.view_details"])}
-            onClick={this.onShowError}
-          />
-        </Controls>
-      );
-    }
-
-    let showPrioritize = !item.finishedAt && !first;
-    let showMainAction =
-      !status.operation || status.operation.type !== OperationType.Download;
-
-    return (
-      <Controls>
-        {showPrioritize ? (
-          <IconButton
-            big
-            hint={_("grid.item.prioritize_download")}
-            icon="caret-up"
-            onClick={this.onPrioritize}
-          />
-        ) : null}
-        {showMainAction ? (
-          <>
-            <MainAction game={item.game} status={status} caveId={item.caveId} />
-            <Spacer />
-          </>
-        ) : null}
-        <IconButton
-          big
-          hintPosition="left"
-          hint={_("grid.item.discard_download")}
-          icon="cross"
-          onClick={this.onDiscard}
-        />
-      </Controls>
-    );
-  }
-
-  progress() {
-    const { first, finished, status, downloadsPaused } = this.props;
-    const { operation } = status;
-
-    if (finished) {
-      return (
-        <div className="stats--control">
-          {this.renderTitle()}
-          {this.renderDetails()}
-          {this.renderErrorOrTimestamp()}
-        </div>
-      );
-    }
-
-    if (!operation) {
-      // unfinished rows always have a pending download, so getGameStatus
-      // always finds an operation for them; this is unreachable
-      return null;
-    }
-
-    // progress is null while a download exists but progress info
-    // hasn't arrived yet; treat that as 0 like the renderer always has
-    const progress = operation.progress ?? 0;
-    const { bps, eta } = operation;
-
-    const progressInnerStyle: React.CSSProperties = {};
-    const positiveProgress = progress > 0;
-    const hasNonDownloadTask = operation.type !== OperationType.Download;
-    const indeterminate =
-      (first || hasNonDownloadTask) && !downloadsPaused && !positiveProgress;
-    if (indeterminate) {
-      progressInnerStyle.width = `${100 / 3}%`;
-    } else {
-      progressInnerStyle.width = `${progress * 100}%`;
-    }
-    if (this.props.downloadsPaused) {
-      progressInnerStyle.filter = "grayscale(100%)";
-    }
-
-    return (
-      <div className="stats--control">
-        {this.renderTitle()}
-        {this.renderDetails()}
-        <div className="progress">
-          <div
-            className={classNames("progress-inner", {
-              indeterminate,
-            })}
-            style={progressInnerStyle}
-          />
-        </div>
-        <div className="control--status">
-          {this.renderStatus(operation)}
-          <Filler />
-          <>
-            {!operation.paused && first && eta != null && eta >= 0 && bps ? (
-              <>
-                <Spacer />
-                <DownloadProgressSpan
-                  eta={eta}
-                  bps={bps}
-                  downloadsPaused={operation.paused}
-                />
-              </>
-            ) : null}
-          </>
-        </div>
+      <StyledCover
+        hover={hover}
+        coverUrl={game.coverUrl}
+        stillCoverUrl={game.stillCoverUrl}
+        gameId={game.id}
+        onClick={onNavigate}
+        className={classNames({ hasError: !!item.error })}
+      />
+      <div className="stats">
+        <Stats item={item} status={status} first={first} finished={finished} />
       </div>
-    );
-  }
-
-  renderTitle(): JSX.Element {
-    const { game } = this.props.item;
-    return (
-      <>
-        <TitleCompact className="control--title">
-          <a href={urlForGame(game.id)}>{game.title}</a>
-        </TitleCompact>
-        <Filler />
-      </>
-    );
-  }
-
-  renderDetails(): JSX.Element {
-    return <div className="control--details">{this.renderUpload()}</div>;
-  }
-
-  renderErrorOrTimestamp(): JSX.Element {
-    const { error, finishedAt, reason } = this.props.item;
-
-    if (!error) {
-      const outcomeText = formatOutcome(reason);
-      return (
-        <div className="control--status">
-          <TimeAgo date={finishedAt} />
-          {outcomeText ? (
-            <>
-              <Spacer />
-              {"—"}
-              <Spacer />
-              {T(outcomeText)}
-            </>
-          ) : null}
-        </div>
-      );
-    }
-
-    return (
-      <div className="control--error">
-        {T(["prompt.install_error.title"])}{" "}
-        {T(formatError(getDownloadError(this.props.item)))}
-      </div>
-    );
-  }
-
-  renderUpload(): JSX.Element {
-    const { item } = this.props;
-    const { upload } = item;
-
-    return (
-      <>
-        <UploadIcon upload={upload} />
-        <Spacer />
-        {formatUploadTitle(upload)}
-      </>
-    );
-  }
-
-  renderStatus(operation: Operation) {
-    const { first } = this.props;
-
-    if (operation.paused || !first) {
-      return T(["grid.item.queued"]);
-    }
-
-    return this.formatOperation(operation);
-  }
-
-  formatOperation(op: Operation): string | JSX.Element {
-    if (op.type === OperationType.Download) {
-      const { item } = this.props;
-      const reasonText = formatReason(op.reason);
-      return (
-        <>
-          <TimeAgo
-            before={T(["download.started"])}
-            date={new Date(item.startedAt)}
-          />
-          {reasonText ? (
-            <>
-              <Spacer />
-              {"—"}
-              <Spacer />
-              {T(reasonText)}
-            </>
-          ) : (
-            ""
-          )}
-        </>
-      );
-    }
-
-    return (
-      <>
-        <LoadingCircle progress={op.progress ?? 0} />
-        {T(formatOperation(op))}
-      </>
-    );
-  }
-}
-
-interface Props extends HoverProps {
-  // TODO: first really means active, active really means !finished
-  first?: boolean;
-  finished?: boolean;
-  item: Download;
-  dispatch: Dispatch;
-
-  status: GameStatus;
-  speeds: number[];
-
-  downloadsPaused: boolean;
-}
-
-const ConnectedDownloadRow = hookWithProps(DownloadRow)((map) => ({
-  speeds: map((rs) => rs.downloads.speeds),
-  downloadsPaused: map((rs) => rs.downloads.paused),
-  status: map((rs, props) =>
-    getGameStatus(rs, props.item.game, props.item.caveId)
-  ),
-}))(DownloadRow);
-
-const HoverDownloadRow = (
-  props: Subtract<React.ComponentProps<typeof ConnectedDownloadRow>, HoverProps>
-) => {
-  const hoverProps = useHover();
-  return <ConnectedDownloadRow {...props} {...hoverProps} />;
+      <RowControls item={item} status={status} first={first} />
+    </DownloadRowDiv>
+  );
 };
 
-export default HoverDownloadRow;
+export default React.memo(DownloadRow);
