@@ -1,9 +1,8 @@
 import classNames from "classnames";
 import { actions } from "common/actions";
-import { Dispatch, LocalizedString } from "common/types";
 import React from "react";
 import Icon from "renderer/basics/Icon";
-import { hook } from "renderer/hocs/hook";
+import { useAppDispatch, useAppSelector } from "renderer/hooks/redux";
 import styled from "renderer/styles";
 import { T } from "renderer/t";
 
@@ -68,53 +67,32 @@ const StatusBarDiv = styled.div`
 /**
  * Displays our current progress when checking for updates, etc.
  */
-class StatusBar extends React.PureComponent<Props> {
-  constructor(props: StatusBar["props"], context: any) {
-    super(props, context);
-  }
+const StatusBar = () => {
+  const dispatch = useAppDispatch();
+  const message = useAppSelector((rs) => rs.status.messages[0]);
+  const active = message !== undefined;
 
-  override render() {
-    const { statusMessages, dispatch } = this.props;
-
-    let children: JSX.Element[] = [];
-    let active = true;
-    let busy = false;
-    let callback = (): any => null;
-
-    if (statusMessages.length > 0) {
-      callback = () => dispatch(actions.dismissStatusMessage({}));
-      children = [
-        <Icon key="icon" icon="heart-filled" />,
-        <span key="message">{T(statusMessages[0])}</span>,
-        <Icon key="cross" icon="cross" />,
-      ];
-    } else {
-      active = false;
+  const onClick = () => {
+    if (active) {
+      dispatch(actions.dismissStatusMessage({}));
     }
+  };
 
-    const classes = classNames({ active, busy });
+  return (
+    <StatusBarDiv className={classNames({ active })}>
+      <div className="filler" />
+      <div onClick={onClick}>
+        {active ? (
+          <>
+            <Icon icon="heart-filled" />
+            <span>{T(message)}</span>
+            <Icon icon="cross" />
+          </>
+        ) : null}
+      </div>
+      <div className="filler" />
+    </StatusBarDiv>
+  );
+};
 
-    const onClick = () => {
-      if (callback) {
-        callback();
-      }
-    };
-
-    return (
-      <StatusBarDiv className={classes}>
-        <div className="filler" />
-        <div onClick={onClick}>{children}</div>
-        <div className="filler" />
-      </StatusBarDiv>
-    );
-  }
-}
-
-interface Props {
-  dispatch: Dispatch;
-  statusMessages: LocalizedString[];
-}
-
-export default hook((map) => ({
-  statusMessages: map((rs) => rs.status.messages),
-}))(StatusBar);
+export default StatusBar;

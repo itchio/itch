@@ -1,10 +1,8 @@
 import { actions } from "common/actions";
-import { User } from "common/butlerd/messages";
-import { Dispatch } from "common/types";
 import { ambientWind } from "common/util/navigation";
 import React from "react";
 import Filler from "renderer/basics/Filler";
-import { hook } from "renderer/hocs/hook";
+import { useAppDispatch, useAppSelector } from "renderer/hooks/redux";
 import styled, * as styles from "renderer/styles";
 import { getUserCoverURL } from "renderer/util/get-user-cover-url";
 
@@ -45,36 +43,15 @@ const UserMenuButton = styled.button`
   }
 `;
 
-class UserMenu extends React.PureComponent<Props> {
-  override render() {
-    const { me } = this.props;
-    if (!me) {
-      return null; // cf. #1405
-    }
-
-    return this.me(me);
+const UserMenu = () => {
+  const dispatch = useAppDispatch();
+  const me = useAppSelector((rs) => rs.profile.profile?.user);
+  if (!me) {
+    return null; // cf. #1405
   }
 
-  me(me: User) {
-    const { username, displayName } = me;
-    const coverUrl = getUserCoverURL(me);
-
-    return (
-      <UserMenuButton
-        type="button"
-        className="user-menu"
-        onMouseDown={this.openMenu}
-      >
-        <img src={coverUrl} />
-        <span>{displayName || username}</span>
-        <Filler />
-      </UserMenuButton>
-    );
-  }
-
-  openMenu = (e: React.MouseEvent<any>) => {
+  const openMenu = (e: React.MouseEvent<any>) => {
     if (e.button === 0) {
-      const { dispatch } = this.props;
       dispatch(
         actions.openUserMenu({
           wind: ambientWind(),
@@ -84,13 +61,14 @@ class UserMenu extends React.PureComponent<Props> {
       );
     }
   };
-}
 
-interface Props {
-  dispatch: Dispatch;
-  me: User | null;
-}
+  return (
+    <UserMenuButton type="button" className="user-menu" onMouseDown={openMenu}>
+      <img src={getUserCoverURL(me)} />
+      <span>{me.displayName || me.username}</span>
+      <Filler />
+    </UserMenuButton>
+  );
+};
 
-export default hook((map) => ({
-  me: map((rs) => (rs.profile.profile ? rs.profile.profile.user : null)),
-}))(UserMenu);
+export default UserMenu;

@@ -5,8 +5,7 @@ import {
 } from "common/format/datetime";
 import React from "react";
 import ReactHintFactory from "react-hint";
-import { IntlShape } from "react-intl";
-import { injectIntl } from "renderer/hocs/injectIntl";
+import { useIntl } from "react-intl";
 import styled from "renderer/styles";
 import { TString } from "renderer/t";
 
@@ -46,17 +45,10 @@ const ReactHintContainer = styled.div`
  * dialog lives in the browser's top layer, which no outside element can
  * paint above, so it needs its own instance.
  */
-class HintTooltip extends React.PureComponent<Props> {
-  override render() {
-    return (
-      <ReactHintContainer>
-        <ReactHint events onRenderContent={this.renderContent} />
-      </ReactHintContainer>
-    );
-  }
+const HintTooltip = () => {
+  const intl = useIntl();
 
-  renderContent = (target: HTMLElement, content: string) => {
-    const { intl } = this.props;
+  const renderContent = (target: HTMLElement) => {
     let { rh } = target.dataset;
     if (!rh) {
       return null;
@@ -86,10 +78,12 @@ class HintTooltip extends React.PureComponent<Props> {
 
     return <div className="react-hint__content">{rh}</div>;
   };
-}
 
-interface Props {
-  intl: IntlShape;
-}
+  return (
+    <ReactHintContainer>
+      <ReactHint events onRenderContent={renderContent} />
+    </ReactHintContainer>
+  );
+};
 
-export default injectIntl(HintTooltip);
+export default HintTooltip;

@@ -310,5 +310,5 @@ const Meat = ({ visible, sequence }: MeatProps) => {
   );
 };
 
-// Meats renders again on every change to any tab, a tab's page should not
+// the tab's url and resource change more often than what the page gets
 export default React.memo(Meat);

@@ -18,18 +18,16 @@ const IndicatorDiv = styled.div`
   pointer-events: none;
 `;
 
-class NonLocalIndicator extends React.PureComponent<{}, {}> {
-  override render() {
-    if (urls.itchio === urls.originalItchio) {
-      return null;
-    }
-
-    return (
-      <IndicatorDiv title="itch is running off a private itch.io instance">
-        {urls.itchio}
-      </IndicatorDiv>
-    );
+const NonLocalIndicator = () => {
+  if (urls.itchio === urls.originalItchio) {
+    return null;
   }
-}
+
+  return (
+    <IndicatorDiv title="itch is running off a private itch.io instance">
+      {urls.itchio}
+    </IndicatorDiv>
+  );
+};
 
 export default NonLocalIndicator;

@@ -4,12 +4,11 @@ import env from "renderer/env";
 import { Space } from "common/helpers/space";
 import { titleBarHeight } from "common/constants/windows";
 import { ExtendedWindow, TabInstance } from "common/types";
-import { Dispatch } from "common/types";
 import { ambientWind, ambientWindState } from "common/util/navigation";
 import React from "react";
 import NewVersionAvailable from "renderer/basics/TitleBar/NewVersionAvailable";
 import UserMenu from "renderer/basics/TitleBar/UserMenu";
-import { hookWithProps } from "renderer/hocs/hook";
+import { useAppDispatch, useAppSelector } from "renderer/hooks/redux";
 import modals from "renderer/modals";
 import styled, * as styles from "renderer/styles";
 import { T } from "renderer/t";
@@ -71,53 +70,35 @@ const TitleDiv = styled.div`
   font-size: ${(props) => props.theme.fontSizes.large};
 `;
 
-const emptyObj = {};
+const emptyObj = {} as TabInstance;
 
-class TitleBar extends React.PureComponent<Props> {
-  override render() {
-    const { tab, macos, tabInstance } = this.props;
-    const iw = (window as unknown as ExtendedWindow).windSpec;
-    const secondary = iw.role == "secondary";
+interface Props {
+  tab: string;
+}
 
-    const sp = Space.fromInstance(tab, tabInstance);
-    let label = sp.lazyLabel();
+const TitleBar = ({ tab }: Props) => {
+  const dispatch = useAppDispatch();
+  const tabInstance = useAppSelector(
+    (rs) => ambientWindState(rs).tabInstances[tab] || emptyObj
+  );
+  const macos = useAppSelector((rs) => rs.system.macos);
 
-    const loggedIn = tab !== "login";
-    if (!loggedIn) {
-      if (macos) {
-        label = "";
-      } else {
-        label = env.appName;
-      }
+  const iw = (window as unknown as ExtendedWindow).windSpec;
+  const secondary = iw.role == "secondary";
+
+  let label = Space.fromInstance(tab, tabInstance).lazyLabel();
+
+  const loggedIn = tab !== "login";
+  if (!loggedIn) {
+    if (macos) {
+      label = "";
+    } else {
+      label = env.appName;
     }
-
-    return (
-      <TitleBarDiv
-        className={classNames("title-bar", {
-          "full-width": secondary || !loggedIn,
-        })}
-      >
-        <DraggableDiv id="title-draggable" onClick={this.onClick}>
-          <DraggableDivInner>
-            {secondary ? <Filler /> : null}
-            <TitleDiv className="title-bar-text">{T(label)}</TitleDiv>
-            <Filler />
-          </DraggableDivInner>
-        </DraggableDiv>
-        {secondary ? null : (
-          <>
-            {loggedIn ? <UserMenu /> : null}
-            <NewVersionAvailable />
-          </>
-        )}
-        <Spacer />
-      </TitleBarDiv>
-    );
   }
 
-  onClick = (e: React.MouseEvent<any>) => {
+  const onClick = (e: React.MouseEvent<any>) => {
     if (isSecretClick(e)) {
-      const { dispatch } = this.props;
       dispatch(
         actions.openModal(
           modals.secretSettings.make({
@@ -128,22 +109,31 @@ class TitleBar extends React.PureComponent<Props> {
           })
         )
       );
-      return;
     }
   };
-}
 
-interface Props {
-  tab: string;
+  return (
+    <TitleBarDiv
+      className={classNames("title-bar", {
+        "full-width": secondary || !loggedIn,
+      })}
+    >
+      <DraggableDiv id="title-draggable" onClick={onClick}>
+        <DraggableDivInner>
+          {secondary ? <Filler /> : null}
+          <TitleDiv className="title-bar-text">{T(label)}</TitleDiv>
+          <Filler />
+        </DraggableDivInner>
+      </DraggableDiv>
+      {secondary ? null : (
+        <>
+          {loggedIn ? <UserMenu /> : null}
+          <NewVersionAvailable />
+        </>
+      )}
+      <Spacer />
+    </TitleBarDiv>
+  );
+};
 
-  dispatch: Dispatch;
-  tabInstance: TabInstance;
-  macos: boolean;
-}
-
-export default hookWithProps(TitleBar)((map) => ({
-  tabInstance: map(
-    (rs, props) => ambientWindState(rs).tabInstances[props.tab] || emptyObj
-  ),
-  macos: map((rs, props) => rs.system.macos),
-}))(TitleBar);
+export default TitleBar;

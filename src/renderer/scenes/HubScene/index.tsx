@@ -15,17 +15,17 @@ const HubSceneDiv = styled.div`
   flex-direction: row;
 `;
 
-class HubScene extends React.PureComponent {
-  override render() {
-    const iw = (window as unknown as ExtendedWindow).windSpec;
+const HubScene = () => {
+  const iw = (window as unknown as ExtendedWindow).windSpec;
 
-    return (
-      <HubSceneDiv>
-        {iw.role == "main" ? <Sidebar /> : null}
-        <HubContent />
-      </HubSceneDiv>
-    );
-  }
-}
+  return (
+    <HubSceneDiv>
+      {iw.role == "main" ? <Sidebar /> : null}
+      <HubContent />
+    </HubSceneDiv>
+  );
+};
 
-export default HubScene;
+// Layout renders again on window focus and when modals open, none of
+// which changes anything in here
+export default React.memo(HubScene);

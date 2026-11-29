@@ -1,17 +1,17 @@
 import classNames from "classnames";
 import { actions } from "common/actions";
-import { Profile } from "common/butlerd/messages";
-import { Space } from "common/helpers/space";
-import { Dispatch, TabInstances } from "common/types";
+import { RootState } from "common/types";
 import {
   ambientNavigation,
+  ambientTab,
   ambientWind,
   ambientWindState,
 } from "common/util/navigation";
 import React from "react";
+import { useStore } from "react-redux";
 import { filtersContainerHeight } from "renderer/basics/FiltersContainer";
 import TitleBar from "renderer/basics/TitleBar";
-import { hook } from "renderer/hocs/hook";
+import { useAppDispatch, useAppSelector } from "renderer/hooks/redux";
 import modals from "renderer/modals";
 import styled from "renderer/styles";
 import Meat from "renderer/scenes/HubScene/Meats/Meat";
@@ -43,41 +43,44 @@ const MeatTab = styled.div`
   }
 `;
 
-class Meats extends React.PureComponent<Props> {
-  override render() {
-    let { profile, openTabs, tabInstances, tab: currentId } = this.props;
-    if (!profile) {
-      return null;
-    }
+interface MeatTabItemProps {
+  tab: string;
+  visible: boolean;
+}
 
-    return (
-      <MeatContainer onClick={this.onClick}>
-        <TitleBar tab={currentId} />
-        {openTabs.map((tab) => {
-          const ti = tabInstances[tab];
-          const visible = tab === currentId;
-          return (
-            <TabProvider key={tab} value={tab}>
-              <MeatTab
-                key={tab}
-                data-id={tab}
-                data-url={ti.location ? ti.location.url : undefined}
-                data-resource={ti.resource ? ti.resource.value : null}
-                className={classNames("meat-tab", { visible })}
-              >
-                <Meat visible={visible} sequence={ti.sequence} />
-              </MeatTab>
-            </TabProvider>
-          );
-        })}
-      </MeatContainer>
-    );
-  }
+const MeatTabItem = ({ tab, visible }: MeatTabItemProps) => {
+  const url = useAppSelector((rs) => ambientTab(rs, { tab }).location?.url);
+  const resource = useAppSelector(
+    (rs) => ambientTab(rs, { tab }).resource?.value
+  );
+  const sequence = useAppSelector((rs) => ambientTab(rs, { tab }).sequence);
 
-  onClick = (ev: React.MouseEvent<any>) => {
+  return (
+    <TabProvider value={tab}>
+      <MeatTab
+        data-id={tab}
+        data-url={url}
+        data-resource={resource ?? null}
+        className={classNames("meat-tab", { visible })}
+      >
+        <Meat visible={visible} sequence={sequence} />
+      </MeatTab>
+    </TabProvider>
+  );
+};
+
+const Meats = () => {
+  const dispatch = useAppDispatch();
+  const store = useStore<RootState>();
+  const currentId = useAppSelector((rs) => ambientNavigation(rs).tab);
+  const openTabs = useAppSelector((rs) => ambientNavigation(rs).openTabs);
+
+  // ctrl+shift click anywhere in a page shows the tab's state
+  const onClick = (ev: React.MouseEvent<any>) => {
     if (ev.shiftKey && ev.ctrlKey) {
-      const { tab, tabInstances, dispatch } = this.props;
-      const tabInstance = tabInstances[tab];
+      const tabInstance = ambientWindState(store.getState()).tabInstances[
+        currentId
+      ];
 
       dispatch(
         actions.openModal(
@@ -86,7 +89,7 @@ class Meats extends React.PureComponent<Props> {
             title: "Tab information",
             message: "",
             widgetParams: {
-              data: { tab, tabInstance },
+              data: { tab: currentId, tabInstance },
             },
             fullscreen: true,
           })
@@ -94,22 +97,15 @@ class Meats extends React.PureComponent<Props> {
       );
     }
   };
-}
 
-interface Props {
-  dispatch: Dispatch;
+  return (
+    <MeatContainer onClick={onClick}>
+      <TitleBar tab={currentId} />
+      {openTabs.map((tab) => (
+        <MeatTabItem key={tab} tab={tab} visible={tab === currentId} />
+      ))}
+    </MeatContainer>
+  );
+};
 
-  /** current tab shown */
-  tab: string;
-  openTabs: string[];
-  tabInstances: TabInstances;
-  /** null until login; this component renders nothing in that case */
-  profile: Profile | null;
-}
-
-export default hook((map) => ({
-  profile: map((rs) => rs.profile.profile),
-  tab: map((rs) => ambientNavigation(rs).tab),
-  openTabs: map((rs) => ambientNavigation(rs).openTabs),
-  tabInstances: map((rs) => ambientWindState(rs).tabInstances),
-}))(Meats);
+export default Meats;
