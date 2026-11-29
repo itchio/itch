@@ -1,5 +1,5 @@
 import classNames from "classnames";
-import { Dispatch, LocalizedString } from "common/types";
+import { LocalizedString } from "common/types";
 import { ambientTab } from "common/util/navigation";
 import React from "react";
 import SimpleSelect, {
@@ -7,9 +7,9 @@ import SimpleSelect, {
   BaseOptionType,
   IconWrapper,
 } from "renderer/basics/SimpleSelect";
-import { hookWithProps } from "renderer/hocs/hook";
 import { dispatchTabEvolve, urlWithParams } from "renderer/hocs/tab-utils";
-import { withTab } from "renderer/hocs/withTab";
+import { useAppDispatch, useAppSelector } from "renderer/hooks/redux";
+import { useTab } from "renderer/hooks/useTab";
 import {
   FilterOptionIcon,
   optionButtonLike,
@@ -65,73 +65,64 @@ const FilterSelect = styled(SimpleSelect)`
   }
 `;
 
-/**
- * A compact query-param-driven filter: renders as a single dropdown
- * instead of a row of segmented buttons. The first option clears the
- * param ("any"); picking a value sets `?optionKey=value` on the tab URL,
- * like FilterOption does.
- */
-class FilterDropdownBase extends React.PureComponent<FilterDropdownProps> {
-  override render() {
-    const { value, options, allLabel } = this.props;
-    const active = !!value;
-
-    const allOptions: BaseOptionType[] = [
-      { value: "", label: allLabel },
-      ...options,
-    ];
-    const current =
-      allOptions.find((o) => o.value === (value || "")) || allOptions[0];
-
-    return (
-      <FilterDropdownDiv className={classNames({ active })}>
-        <FilterOptionIcon
-          className={classNames({ inactive: !active })}
-          icon={active ? "checkbox-checked" : "filter"}
-        />
-        <FilterSelect
-          options={allOptions}
-          value={current}
-          onChange={this.onChange}
-        />
-      </FilterDropdownDiv>
-    );
-  }
-
-  onChange = (option: BaseOptionType) => {
-    const { url, optionKey } = this.props;
-    if (!url) {
-      // tab hasn't derived a location yet, nothing to evolve
-      return;
-    }
-    dispatchTabEvolve(this.props, {
-      replace: true,
-      url: urlWithParams(url, { [optionKey]: option.value || undefined }),
-    });
-  };
-}
-
 export interface FilterDropdownOption {
   value: string;
   label: LocalizedString;
 }
 
 interface FilterDropdownProps {
-  tab: string;
-  dispatch: Dispatch;
-
   optionKey: string;
   allLabel: LocalizedString;
   options: FilterDropdownOption[];
-
-  url: string | undefined;
-  value: string | undefined;
 }
 
-const hooked = hookWithProps(FilterDropdownBase)((map) => ({
-  url: map((rs, props) => ambientTab(rs, props).location?.url),
-  value: map(
-    (rs, props) => ambientTab(rs, props).location?.query[props.optionKey]
-  ),
-}))(FilterDropdownBase);
-export const FilterDropdown = withTab(hooked);
+/**
+ * A compact query-param-driven filter: renders as a single dropdown
+ * instead of a row of segmented buttons. The first option clears the
+ * param ("any"); picking a value sets `?optionKey=value` on the tab URL,
+ * like FilterOption does.
+ */
+export const FilterDropdown = ({
+  optionKey,
+  allLabel,
+  options,
+}: FilterDropdownProps) => {
+  const tab = useTab();
+  const dispatch = useAppDispatch();
+  const url = useAppSelector((rs) => ambientTab(rs, { tab }).location?.url);
+  const value = useAppSelector(
+    (rs) => ambientTab(rs, { tab }).location?.query[optionKey]
+  );
+  const active = !!value;
+
+  const allOptions: BaseOptionType[] = [
+    { value: "", label: allLabel },
+    ...options,
+  ];
+  const current =
+    allOptions.find((o) => o.value === (value || "")) || allOptions[0];
+
+  const onChange = (option: BaseOptionType) => {
+    if (!url) {
+      // tab hasn't derived a location yet, nothing to evolve
+      return;
+    }
+    dispatchTabEvolve(
+      { tab, dispatch },
+      {
+        replace: true,
+        url: urlWithParams(url, { [optionKey]: option.value || undefined }),
+      }
+    );
+  };
+
+  return (
+    <FilterDropdownDiv className={classNames({ active })}>
+      <FilterOptionIcon
+        className={classNames({ inactive: !active })}
+        icon={active ? "checkbox-checked" : "filter"}
+      />
+      <FilterSelect options={allOptions} value={current} onChange={onChange} />
+    </FilterDropdownDiv>
+  );
+};

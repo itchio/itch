@@ -1,17 +1,30 @@
 import classNames from "classnames";
-import { Dispatch, LocalizedString } from "common/types";
+import { LocalizedString } from "common/types";
 import { ambientTab } from "common/util/navigation";
-import { hookWithProps } from "renderer/hocs/hook";
 import { urlWithParams } from "renderer/hocs/tab-utils";
-import { withTab } from "renderer/hocs/withTab";
+import { useAppSelector } from "renderer/hooks/redux";
+import { useTab } from "renderer/hooks/useTab";
 import {
   FilterOptionIcon,
   FilterOptionLink,
 } from "renderer/pages/common/SortsAndFilters";
 import { T } from "renderer/t";
 
-const SortOptionBase = (props: SortOptionsProps) => {
-  const { url, active, reverse, sortBy, label } = props;
+interface SortOptionProps {
+  sortBy: string;
+  label: LocalizedString;
+}
+
+export const SortOption = ({ sortBy, label }: SortOptionProps) => {
+  const tab = useTab();
+  const url = useAppSelector((rs) => ambientTab(rs, { tab }).location?.url);
+  const active = useAppSelector(
+    (rs) => ambientTab(rs, { tab }).location?.query.sortBy === sortBy
+  );
+  const reverse = useAppSelector(
+    (rs) => ambientTab(rs, { tab }).location?.query.sortDir === "reverse"
+  );
+
   if (!url) {
     // tab hasn't derived a location yet, nothing to link to
     return null;
@@ -46,26 +59,3 @@ const SortOptionBase = (props: SortOptionsProps) => {
     </FilterOptionLink>
   );
 };
-
-interface SortOptionsProps {
-  sortBy: string;
-  label: LocalizedString;
-
-  tab: string;
-  dispatch: Dispatch;
-
-  url: string | undefined;
-  active: boolean;
-  reverse: boolean;
-}
-
-const hooked = hookWithProps(SortOptionBase)((map) => ({
-  url: map((rs, props) => ambientTab(rs, props).location?.url),
-  active: map(
-    (rs, props) => ambientTab(rs, props).location?.query.sortBy === props.sortBy
-  ),
-  reverse: map(
-    (rs, props) => ambientTab(rs, props).location?.query.sortDir === "reverse"
-  ),
-}))(SortOptionBase);
-export const SortOption = withTab(hooked);

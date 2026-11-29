@@ -1,9 +1,9 @@
 import classNames from "classnames";
-import { Dispatch, LocalizedString } from "common/types";
+import { LocalizedString } from "common/types";
 import { ambientTab } from "common/util/navigation";
-import { hookWithProps } from "renderer/hocs/hook";
 import { urlWithParams } from "renderer/hocs/tab-utils";
-import { withTab } from "renderer/hocs/withTab";
+import { useAppSelector } from "renderer/hooks/redux";
+import { useTab } from "renderer/hooks/useTab";
 import {
   FilterOptionIcon,
   FilterOptionLink,
@@ -11,28 +11,29 @@ import {
 import { T } from "renderer/t";
 
 interface FilterOptionProps {
-  tab: string;
-  dispatch: Dispatch;
   optionKey: string;
   optionValue: string;
   label: LocalizedString;
-
-  active: boolean;
-  url: string | undefined;
 }
 
-const base = (props: FilterOptionProps) => {
-  const { url, active, optionKey, optionValue, label } = props;
+export const FilterOption = ({
+  optionKey,
+  optionValue,
+  label,
+}: FilterOptionProps) => {
+  const tab = useTab();
+  const url = useAppSelector((rs) => ambientTab(rs, { tab }).location?.url);
+  const active = useAppSelector(
+    (rs) => ambientTab(rs, { tab }).location?.query[optionKey] === optionValue
+  );
+
   if (!url) {
     // tab hasn't derived a location yet, nothing to link to
     return null;
   }
-  let href: string;
-  if (active) {
-    href = urlWithParams(url, { [optionKey]: undefined });
-  } else {
-    href = urlWithParams(url, { [optionKey]: optionValue });
-  }
+  const href = urlWithParams(url, {
+    [optionKey]: active ? undefined : optionValue,
+  });
   const baseClass = `filter--${optionKey}-${optionValue}--${
     active ? "disable" : "enable"
   }`;
@@ -51,12 +52,3 @@ const base = (props: FilterOptionProps) => {
     </FilterOptionLink>
   );
 };
-const hooked = hookWithProps(base)((map) => ({
-  url: map((rs, props) => ambientTab(rs, props).location?.url),
-  active: map(
-    (rs, props) =>
-      ambientTab(rs, props).location?.query[props.optionKey] ===
-      props.optionValue
-  ),
-}))(base);
-export const FilterOption = withTab(hooked);

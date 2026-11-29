@@ -1,100 +1,90 @@
-import { Dispatch, LocalizedString } from "common/types";
+import { LocalizedString } from "common/types";
 import { ambientTab } from "common/util/navigation";
-import React from "react";
-import { hookWithProps } from "renderer/hocs/hook";
+import { debounce } from "common/util/rate-limit";
+import React, { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useIntl } from "react-intl";
 import { dispatchTabEvolve, urlWithParams } from "renderer/hocs/tab-utils";
-import { withTab } from "renderer/hocs/withTab";
+import { useAppDispatch, useAppSelector } from "renderer/hooks/redux";
+import { useTab } from "renderer/hooks/useTab";
 import FilterInput from "renderer/pages/common/FilterInput";
 import { TString } from "renderer/t";
-import { debounce } from "common/util/rate-limit";
-import { IntlShape } from "react-intl";
-import { injectIntl } from "renderer/hocs/injectIntl";
 
-class SearchControl extends React.PureComponent<Props, State> {
-  override state: State = { value: this.props.search ?? "" };
+interface Props {
+  placeholder?: LocalizedString;
+}
+
+const SearchControl = ({ placeholder }: Props) => {
+  const tab = useTab();
+  const dispatch = useAppDispatch();
+  const intl = useIntl();
+  const url = useAppSelector((rs) => ambientTab(rs, { tab }).location?.url);
+  const search =
+    useAppSelector((rs) => ambientTab(rs, { tab }).location?.query.search) ??
+    "";
+
+  const [value, setValue] = useState(search);
 
   // values we wrote whose location update hasn't come back yet, oldest first
-  inFlight: string[] = [];
+  const inFlight = useRef<string[]>([]);
 
-  override componentDidUpdate(prevProps: Props) {
-    const search = this.props.search ?? "";
-    if ((prevProps.search ?? "") === search) {
-      return;
-    }
+  // the debounced write runs later, it has to see the location of that time.
+  // layout effects here so a timer can never run between a commit and the
+  // ref update or the cancel, same timing the class lifecycle methods had
+  const latest = useRef({ tab, dispatch, url, search });
+  useLayoutEffect(() => {
+    latest.current = { tab, dispatch, url, search };
+  });
+
+  const setSearch = useMemo(
+    () =>
+      debounce((newSearch: string) => {
+        const { tab, dispatch, url, search } = latest.current;
+        if (!url) {
+          // tab hasn't derived a location yet, nothing to evolve
+          return;
+        }
+        if (newSearch !== search) {
+          inFlight.current.push(newSearch);
+        }
+        dispatchTabEvolve(
+          { tab, dispatch },
+          { replace: true, url: urlWithParams(url, { search: newSearch }) }
+        );
+      }, 250),
+    []
+  );
+
+  useLayoutEffect(() => () => setSearch.cancel(), [setSearch]);
+
+  useLayoutEffect(() => {
     // our own write coming back: the input may already be ahead of it, so
     // it must not be reset to this older value
-    const echoed = this.inFlight.indexOf(search);
+    const echoed = inFlight.current.indexOf(search);
     if (echoed >= 0) {
-      this.inFlight.splice(0, echoed + 1);
+      inFlight.current.splice(0, echoed + 1);
       return;
     }
     // the page can change the search from outside (clicking a channel on
     // the builds page does this), cancel any pending debounced write so it
     // doesn't overwrite the new value
-    this.inFlight = [];
-    if (search !== this.state.value) {
-      this.setSearch.cancel();
-      this.setState({ value: search });
+    inFlight.current = [];
+    if (search !== value) {
+      setSearch.cancel();
+      setValue(search);
     }
-  }
+  }, [search]);
 
-  override componentWillUnmount() {
-    this.setSearch.cancel();
-  }
+  return (
+    <FilterInput
+      value={value}
+      placeholder={TString(intl, placeholder ?? ["grid.criterion.filter"])}
+      onChange={(e) => {
+        const newValue = e.currentTarget.value;
+        setValue(newValue);
+        setSearch(newValue);
+      }}
+    />
+  );
+};
 
-  override render(): JSX.Element {
-    const { intl, placeholder } = this.props;
-    return (
-      <FilterInput
-        value={this.state.value}
-        placeholder={TString(intl, placeholder ?? ["grid.criterion.filter"])}
-        onChange={this.onSearchChange}
-      />
-    );
-  }
-
-  onSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const value = e.currentTarget.value;
-    this.setState({ value });
-    this.setSearch(value);
-  };
-
-  setSearch = debounce((search: string) => {
-    const { url } = this.props;
-    if (!url) {
-      // tab hasn't derived a location yet, nothing to evolve
-      return;
-    }
-    if (search !== (this.props.search ?? "")) {
-      this.inFlight.push(search);
-    }
-    dispatchTabEvolve(this.props, {
-      replace: true,
-      url: urlWithParams(url, { search }),
-    });
-  }, 250);
-}
-
-interface Props {
-  tab: string;
-  dispatch: Dispatch;
-  intl: IntlShape;
-
-  placeholder?: LocalizedString;
-
-  url: string | undefined;
-  search: string | undefined;
-}
-
-interface State {
-  value: string;
-}
-
-export default withTab(
-  injectIntl(
-    hookWithProps(SearchControl)((map) => ({
-      url: map((rs, props) => ambientTab(rs, props).location?.url),
-      search: map((rs, props) => ambientTab(rs, props).location?.query.search),
-    }))(SearchControl)
-  )
-);
+export default SearchControl;
