@@ -9,8 +9,7 @@ import { Desc } from "renderer/pages/PageStyles/games";
 import Filler from "renderer/basics/Filler";
 import PlatformIcons from "renderer/basics/PlatformIcons";
 import { urlForGame, ambientWind } from "common/util/navigation";
-import { hook } from "renderer/hocs/hook";
-import { Dispatch } from "common/types";
+import { useAppDispatch } from "renderer/hooks/redux";
 import { actions } from "common/actions";
 
 //-----------------------------------
@@ -89,87 +88,7 @@ const DarkTitle = styled.div`
   padding: 0.3em 0;
 `;
 
-class StandardGameCover extends React.PureComponent<Props> {
-  override render() {
-    const {
-      game,
-      showInfo,
-      className,
-      children,
-      showGifMarker = true,
-      disableLink = false,
-      // not for the DOM: only read by onContextMenu, but they must not
-      // end up in restProps
-      forceOwned,
-      showAdoptInstall,
-      ...restProps
-    } = this.props;
-
-    let coverContent: JSX.Element | null = null;
-
-    if (game) {
-      coverContent = (
-        <>
-          <GameCover game={game} showGifMarker={!showInfo && showGifMarker} />
-          <StandardSaleRibbon game={game} />
-          {showInfo ? (
-            <CoverInfo className="cover-hover">
-              <DarkBox>
-                <DarkTitle>{game.title}</DarkTitle>
-                <Desc>{truncate(game.shortText ?? "", { length: 70 })}</Desc>
-                <Filler />
-                <PlatformIcons target={game} />
-              </DarkBox>
-            </CoverInfo>
-          ) : null}
-        </>
-      );
-
-      if (!disableLink) {
-        coverContent = <a href={urlForGame(game.id)}>{coverContent}</a>;
-      }
-    }
-
-    return (
-      <CoverBox
-        {...restProps}
-        className={classNames(className, { showInfo })}
-        onContextMenu={this.onContextMenu}
-      >
-        {coverContent}
-        {children}
-      </CoverBox>
-    );
-  }
-
-  onContextMenu = (ev: React.MouseEvent) => {
-    const { game, dispatch, forceOwned, showAdoptInstall, showUploadBuild } =
-      this.props;
-    if (!game) {
-      return;
-    }
-    const { clientX, clientY } = ev;
-    ev.preventDefault();
-    // a parent with its own game menu (the browser context bar) would
-    // otherwise pop a second native menu that closes this one
-    ev.stopPropagation();
-    const wind = ambientWind();
-    dispatch(
-      actions.openGameContextMenu({
-        clientX,
-        clientY,
-        game,
-        forceOwned,
-        showAdoptInstall,
-        showUploadBuild,
-        wind,
-      })
-    );
-  };
-}
-
 interface Props {
-  dispatch: Dispatch;
   game: Game | undefined;
   showInfo?: boolean;
   className?: string;
@@ -184,4 +103,79 @@ interface Props {
   children?: JSX.Element | JSX.Element[];
 }
 
-export default hook()(StandardGameCover);
+const StandardGameCover = ({
+  game,
+  showInfo,
+  className,
+  children,
+  showGifMarker = true,
+  disableLink = false,
+  // not for the DOM: only read by onContextMenu, but they must not
+  // end up in restProps
+  forceOwned,
+  showAdoptInstall,
+  showUploadBuild,
+  ...restProps
+}: Props) => {
+  const dispatch = useAppDispatch();
+
+  const onContextMenu = (ev: React.MouseEvent) => {
+    if (!game) {
+      return;
+    }
+    const { clientX, clientY } = ev;
+    ev.preventDefault();
+    // a parent with its own game menu (the browser context bar) would
+    // otherwise pop a second native menu that closes this one
+    ev.stopPropagation();
+    dispatch(
+      actions.openGameContextMenu({
+        clientX,
+        clientY,
+        game,
+        forceOwned,
+        showAdoptInstall,
+        showUploadBuild,
+        wind: ambientWind(),
+      })
+    );
+  };
+
+  let coverContent: JSX.Element | null = null;
+
+  if (game) {
+    coverContent = (
+      <>
+        <GameCover game={game} showGifMarker={!showInfo && showGifMarker} />
+        <StandardSaleRibbon game={game} />
+        {showInfo ? (
+          <CoverInfo className="cover-hover">
+            <DarkBox>
+              <DarkTitle>{game.title}</DarkTitle>
+              <Desc>{truncate(game.shortText ?? "", { length: 70 })}</Desc>
+              <Filler />
+              <PlatformIcons target={game} />
+            </DarkBox>
+          </CoverInfo>
+        ) : null}
+      </>
+    );
+
+    if (!disableLink) {
+      coverContent = <a href={urlForGame(game.id)}>{coverContent}</a>;
+    }
+  }
+
+  return (
+    <CoverBox
+      {...restProps}
+      className={classNames(className, { showInfo })}
+      onContextMenu={onContextMenu}
+    >
+      {coverContent}
+      {children}
+    </CoverBox>
+  );
+};
+
+export default React.memo(StandardGameCover);

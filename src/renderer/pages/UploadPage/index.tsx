@@ -344,7 +344,6 @@ const UploadPage = ({ sequence }: MeatProps) => {
         </TitleBox>
         <Toolbar>
           <Filters
-            tab={tab}
             totals={
               totals
                 ? {

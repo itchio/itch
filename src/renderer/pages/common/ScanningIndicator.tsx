@@ -1,7 +1,7 @@
 import classNames from "classnames";
 import React from "react";
 import LoadingCircle from "renderer/basics/LoadingCircle";
-import { hook } from "renderer/hocs/hook";
+import { useAppSelector } from "renderer/hooks/redux";
 import styled from "renderer/styles";
 import { T, _ } from "renderer/t";
 
@@ -25,29 +25,21 @@ const ScanningIndicatorDiv = styled.div`
   }
 `;
 
-class ScanningIndicator extends React.PureComponent<Props> {
-  override render() {
-    const { progress } = this.props;
-    const active = progress != null;
+const ScanningIndicator = () => {
+  const progress = useAppSelector((rs) => rs.system.locationScanProgress);
+  const active = progress != null;
 
-    return (
-      <ScanningIndicatorDiv className={classNames({ active })}>
-        {active ? (
-          <>
-            <LoadingCircle progress={progress} />
-            <div className="spacer" />
-            {T(_("preferences.scan_install_locations.title"))}
-          </>
-        ) : null}
-      </ScanningIndicatorDiv>
-    );
-  }
-}
+  return (
+    <ScanningIndicatorDiv className={classNames({ active })}>
+      {active ? (
+        <>
+          <LoadingCircle progress={progress} />
+          <div className="spacer" />
+          {T(_("preferences.scan_install_locations.title"))}
+        </>
+      ) : null}
+    </ScanningIndicatorDiv>
+  );
+};
 
-interface Props {
-  progress: number | null | undefined;
-}
-
-export default hook((map) => ({
-  progress: map((rs) => rs.system.locationScanProgress),
-}))(ScanningIndicator);
+export default ScanningIndicator;

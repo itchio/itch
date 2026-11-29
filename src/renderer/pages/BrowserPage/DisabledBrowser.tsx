@@ -1,8 +1,7 @@
 import { actions } from "common/actions";
-import { Dispatch } from "common/types";
 import React from "react";
 import Link from "renderer/basics/Link";
-import { hook } from "renderer/hocs/hook";
+import { useAppDispatch } from "renderer/hooks/redux";
 import styled from "renderer/styles";
 import { T } from "renderer/t";
 
@@ -31,27 +30,23 @@ const Spacer = styled.div`
   width: 10px;
 `;
 
-class DisabledBrowser extends React.PureComponent<Props> {
-  override render() {
-    return (
-      <DisabledBrowserContainer>
-        <DisabledBrowserDiv>
-          {T(["browser.disabled"])}
-          <Spacer />
-          <Link label={T(["browser.reenable"])} onClick={this.onReenable} />
-        </DisabledBrowserDiv>
-      </DisabledBrowserContainer>
-    );
-  }
+const DisabledBrowser = () => {
+  const dispatch = useAppDispatch();
 
-  onReenable = () => {
-    const { dispatch } = this.props;
-    dispatch(actions.updatePreferences({ disableBrowser: false }));
-  };
-}
+  return (
+    <DisabledBrowserContainer>
+      <DisabledBrowserDiv>
+        {T(["browser.disabled"])}
+        <Spacer />
+        <Link
+          label={T(["browser.reenable"])}
+          onClick={() =>
+            dispatch(actions.updatePreferences({ disableBrowser: false }))
+          }
+        />
+      </DisabledBrowserDiv>
+    </DisabledBrowserContainer>
+  );
+};
 
-interface Props {
-  dispatch: Dispatch;
-}
-
-export default hook()(DisabledBrowser);
+export default DisabledBrowser;

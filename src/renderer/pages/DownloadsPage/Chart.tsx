@@ -11,80 +11,74 @@ const ChartWrapper = styled.div`
   pointer-events: none;
 `;
 
-class ChartGradient extends React.PureComponent<{}> {
-  override render() {
-    return (
-      <linearGradient id="downloadGradient" x1="0" x2="0" y1="0" y2="1">
-        <stop offset="0%" stopColor="rgb(158, 150, 131)" stopOpacity="0.2" />
-        <stop offset="50%" stopColor="rgb(158, 150, 131)" stopOpacity="0.2" />
-        <stop offset="100%" stopColor="rgb(158, 150, 131)" stopOpacity="0.1" />
-      </linearGradient>
-    );
-  }
+const ChartGradient = () => (
+  <linearGradient id="downloadGradient" x1="0" x2="0" y1="0" y2="1">
+    <stop offset="0%" stopColor="rgb(158, 150, 131)" stopOpacity="0.2" />
+    <stop offset="50%" stopColor="rgb(158, 150, 131)" stopOpacity="0.2" />
+    <stop offset="100%" stopColor="rgb(158, 150, 131)" stopOpacity="0.1" />
+  </linearGradient>
+);
+
+interface PlotProps {
+  data: number[];
+  width: number;
+  height: number;
 }
 
-class Chart extends React.PureComponent<Props> {
-  override render() {
-    return (
-      <ChartWrapper>
-        <ContainerDimensions>{this.renderContent}</ContainerDimensions>
-      </ChartWrapper>
-    );
+const Plot = ({ data, width, height }: PlotProps) => {
+  let max = 10; // enforce a minimum so we don't get NaNs
+  for (const point of data) {
+    if (point > max) {
+      max = point;
+    }
   }
+  max *= 1.1;
 
-  renderContent = ({ width, height }: { width: number; height: number }) => {
-    const { data } = this.props;
-    let clipPathId = "clipPath" + Date.now();
+  const xs = width / (data.length - 1);
+  const ys = height / max;
 
-    let max = 10; // enforce a minimum so we don't get NaNs
-    for (const point of data) {
-      if (point > max) {
-        max = point;
-      }
-    }
-    max *= 1.1;
+  let pathString = `M0,${height}`;
+  for (let x = 0; x < data.length; x++) {
+    const y = data[x];
+    pathString += `L${x * xs},${height - y * ys}`;
+  }
+  pathString += `L${data.length * xs},${height}`;
+  pathString += `L0,${height}`;
+  pathString += "Z";
 
-    const xs = width! / (data.length - 1);
-    const ys = height! / max;
-
-    let pathString = `M0,${height}`;
-    for (let x = 0; x < data.length; x++) {
-      let y = data[x];
-      pathString += `L${x * xs},${height! - y * ys}`;
-    }
-    pathString += `L${data.length * xs},${height}`;
-    pathString += `L0,${height}`;
-    pathString += "Z";
-
-    return (
-      <svg
-        width={width}
+  return (
+    <svg
+      width={width}
+      height={height}
+      version="1.1"
+      viewBox={`0 0 ${width} ${height}`}
+    >
+      <defs>
+        <ChartGradient />
+      </defs>
+      <path
+        d={pathString}
+        fill="url(#downloadGradient)"
         height={height}
-        version="1.1"
-        viewBox={`0 0 ${width} ${height}`}
-      >
-        <defs>
-          <clipPath id={clipPathId}>
-            <rect width={width} height={height} x={0} y={0} />
-          </clipPath>
-          <ChartGradient />
-        </defs>
-        <g clipPath={`#${clipPathId}`}>
-          <path
-            d={pathString}
-            fill="url(#downloadGradient)"
-            height={height}
-            width={width}
-            stroke="none"
-          />
-        </g>
-      </svg>
-    );
-  };
-}
+        width={width}
+        stroke="none"
+      />
+    </svg>
+  );
+};
 
 interface Props {
   data: number[];
 }
 
-export default Chart;
+const Chart = ({ data }: Props) => (
+  <ChartWrapper>
+    <ContainerDimensions>
+      {({ width, height }) => (
+        <Plot data={data} width={width} height={height} />
+      )}
+    </ContainerDimensions>
+  </ChartWrapper>
+);
+
+export default React.memo(Chart);

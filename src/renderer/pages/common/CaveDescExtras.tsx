@@ -25,41 +25,31 @@ const UploadTitleDiv = styled.div`
   font-weight: bold;
 `;
 
-class CaveDescExtras extends React.PureComponent<Props> {
-  override render() {
-    const { cave } = this.props;
-    return (
-      <CaveInfoRow>
-        <UploadTitleDiv>{formatUploadTitle(cave.upload)}</UploadTitleDiv>
-        <FilterSpacer />
-        {T([
-          "install_location.property.size_on_disk",
-          { size: fileSize(cave.installInfo.installedSize) },
-        ])}
-        <FilterSpacer />
-        <GameStatusGetter
-          game={cave.game}
-          caveId={cave.id}
-          render={this.renderPlayStats}
-        />
-      </CaveInfoRow>
-    );
-  }
-
-  renderPlayStats = (status: GameStatus) => {
-    const { cave } = this.props;
-    return (
-      <>
-        <TotalPlaytime game={cave.game} cave={status.cave} />
-        <FilterSpacer />
-        <LastPlayed game={cave.game} cave={status.cave} />
-      </>
-    );
-  };
-}
-
 interface Props {
   cave: Cave;
 }
+
+const CaveDescExtras = ({ cave }: Props) => (
+  <CaveInfoRow>
+    <UploadTitleDiv>{formatUploadTitle(cave.upload)}</UploadTitleDiv>
+    <FilterSpacer />
+    {T([
+      "install_location.property.size_on_disk",
+      { size: fileSize(cave.installInfo.installedSize) },
+    ])}
+    <FilterSpacer />
+    <GameStatusGetter
+      game={cave.game}
+      caveId={cave.id}
+      render={(status: GameStatus) => (
+        <>
+          <TotalPlaytime game={cave.game} cave={status.cave} />
+          <FilterSpacer />
+          <LastPlayed game={cave.game} cave={status.cave} />
+        </>
+      )}
+    />
+  </CaveInfoRow>
+);
 
 export default CaveDescExtras;

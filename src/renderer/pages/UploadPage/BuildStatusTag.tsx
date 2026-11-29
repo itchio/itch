@@ -53,67 +53,62 @@ interface Props {
   pushJob: PushJob | null;
 }
 
-export default class BuildStatusTag extends React.PureComponent<Props> {
-  override render() {
-    const { build, pushJob } = this.props;
+const BuildStatusTag = ({ build, pushJob }: Props) => {
+  if (pushJob) {
+    if (pushJob.status === "pushing") {
+      const pct = Math.round((pushJob.progress ?? 0) * 100);
+      return (
+        <Tag className="pushing">
+          {T(_("upload.status.pushing"))} · {pct}%
+        </Tag>
+      );
+    }
+    if (pushJob.status === "failed") {
+      return <Tag className="failed">{T(_("upload.status.failed"))}</Tag>;
+    }
+    if (pushJob.status === "cancelled") {
+      return <Tag className="cancelled">{T(_("upload.status.cancelled"))}</Tag>;
+    }
+    // status === "processing" falls through to the build-state branch
+    // below if a build is attached, otherwise to the bare processing tag.
+    if (!build) {
+      return (
+        <Tag className="processing">{T(_("upload.status.processing"))}</Tag>
+      );
+    }
+  }
 
-    if (pushJob) {
-      if (pushJob.status === "pushing") {
-        const pct = Math.round((pushJob.progress ?? 0) * 100);
+  if (!build) {
+    // No build, no push job — nothing to render.
+    return null;
+  }
+
+  switch (build.state) {
+    case BuildState.Completed: {
+      const isHead = build.upload != null && build.upload.buildId === build.id;
+      if (!isHead) {
         return (
-          <Tag className="pushing">
-            {T(_("upload.status.pushing"))} · {pct}%
+          <Tag
+            className="inactive"
+            data-rh={JSON.stringify(_("upload.status.inactive_hint"))}
+            data-rh-at="top"
+          >
+            {T(_("upload.status.inactive"))}
           </Tag>
         );
       }
-      if (pushJob.status === "failed") {
-        return <Tag className="failed">{T(_("upload.status.failed"))}</Tag>;
-      }
-      if (pushJob.status === "cancelled") {
-        return (
-          <Tag className="cancelled">{T(_("upload.status.cancelled"))}</Tag>
-        );
-      }
-      // status === "processing" falls through to the build-state branch
-      // below if a build is attached, otherwise to the bare processing tag.
-      if (!build) {
-        return (
-          <Tag className="processing">{T(_("upload.status.processing"))}</Tag>
-        );
-      }
+      return <Tag className="live">{T(_("upload.status.live"))}</Tag>;
     }
-
-    if (!build) {
-      // No build, no push job — nothing to render.
-      return null;
-    }
-
-    switch (build.state) {
-      case BuildState.Completed: {
-        const isHead =
-          build.upload != null && build.upload.buildId === build.id;
-        if (!isHead) {
-          return (
-            <Tag
-              className="inactive"
-              data-rh={JSON.stringify(_("upload.status.inactive_hint"))}
-              data-rh-at="top"
-            >
-              {T(_("upload.status.inactive"))}
-            </Tag>
-          );
-        }
-        return <Tag className="live">{T(_("upload.status.live"))}</Tag>;
-      }
-      case BuildState.Failed:
-        return <Tag className="failed">{T(_("upload.status.failed"))}</Tag>;
-      case BuildState.Queued:
-      case BuildState.Processing:
-      case BuildState.Started:
-      default:
-        return (
-          <Tag className="processing">{T(_("upload.status.processing"))}</Tag>
-        );
-    }
+    case BuildState.Failed:
+      return <Tag className="failed">{T(_("upload.status.failed"))}</Tag>;
+    case BuildState.Queued:
+    case BuildState.Processing:
+    case BuildState.Started:
+    default:
+      return (
+        <Tag className="processing">{T(_("upload.status.processing"))}</Tag>
+      );
   }
-}
+};
+
+export default React.memo(BuildStatusTag);

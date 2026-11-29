@@ -1,12 +1,12 @@
 import { actions } from "common/actions";
 import * as messages from "common/butlerd/messages";
 import { InstallLocationSummary } from "common/butlerd/messages";
-import { Dispatch, MenuTemplate } from "common/types";
+import { MenuTemplate } from "common/types";
 import { ambientWind, urlForInstallLocation } from "common/util/navigation";
 import React from "react";
 import Filler from "renderer/basics/Filler";
 import IconButton from "renderer/basics/IconButton";
-import { hook } from "renderer/hocs/hook";
+import { useAppDispatch } from "renderer/hooks/redux";
 import { makeGameStripe } from "renderer/pages/common/GameStripe";
 import LocationSizeBar from "renderer/pages/LocationsPage/LocationSizeBar";
 import { TitleBreak } from "renderer/pages/PageStyles/games";
@@ -21,58 +21,26 @@ const SizeTag = styled.div`
   font-size: ${(props) => props.theme.fontSizes.baseText};
 `;
 
-class LocationSummary extends React.PureComponent<Props> {
-  override render() {
-    const { location } = this.props;
+const getGame = LocationStripe.getGameCallback((cave) => cave.game);
 
-    return (
-      <LocationStripe
-        title={`${location.path}`}
-        renderTitleExtras={this.renderTitleExtras}
-        params={{
-          filters: {
-            installLocationId: location.id,
-          },
-        }}
-        href={`itch://locations/${location.id}`}
-        getGame={this.getGame}
-      />
-    );
+interface Props {
+  location: InstallLocationSummary;
+  numLocations: number;
+}
+
+const TitleExtras = ({ location, numLocations }: Props) => {
+  const dispatch = useAppDispatch();
+
+  let installedSize: string | undefined;
+  if (location.sizeInfo && location.sizeInfo.installedSize > 0) {
+    installedSize = fileSize(location.sizeInfo.installedSize);
   }
 
-  getGame = LocationStripe.getGameCallback((cave) => cave.game);
-  renderTitleExtras = () => {
-    const { location } = this.props;
-    let installedSize: string | undefined;
-    if (location && location.sizeInfo && location.sizeInfo.installedSize > 0) {
-      installedSize = fileSize(location.sizeInfo.installedSize);
-    }
-
-    return (
-      <>
-        <SizeTag>
-          {installedSize
-            ? T(
-                _("preferences.install_location.size_used_by_games", {
-                  installedSize,
-                })
-              )
-            : T(_("preferences.install_location.empty"))}
-        </SizeTag>
-        <Filler />
-        <TitleBreak />
-        <LocationSizeBar location={location} />
-        <IconButton icon="more_vert" onClick={this.onMoreActions} />
-      </>
-    );
-  };
-
-  onMoreActions = (e: React.MouseEvent<any>) => {
+  const onMoreActions = (e: React.MouseEvent<any>) => {
     e.preventDefault();
-    const { location, numLocations } = this.props;
     const mayDelete = numLocations > 1;
 
-    let template: MenuTemplate = [];
+    const template: MenuTemplate = [];
     template.push({
       localizedLabel: ["preferences.install_location.navigate"],
       action: actions.navigate({
@@ -90,7 +58,6 @@ class LocationSummary extends React.PureComponent<Props> {
       });
     }
 
-    const { dispatch } = this.props;
     dispatch(
       actions.popupContextMenu({
         wind: ambientWind(),
@@ -100,13 +67,40 @@ class LocationSummary extends React.PureComponent<Props> {
       })
     );
   };
-}
 
-interface Props {
-  dispatch: Dispatch;
+  return (
+    <>
+      <SizeTag>
+        {installedSize
+          ? T(
+              _("preferences.install_location.size_used_by_games", {
+                installedSize,
+              })
+            )
+          : T(_("preferences.install_location.empty"))}
+      </SizeTag>
+      <Filler />
+      <TitleBreak />
+      <LocationSizeBar location={location} />
+      <IconButton icon="more_vert" onClick={onMoreActions} />
+    </>
+  );
+};
 
-  location: InstallLocationSummary;
-  numLocations: number;
-}
+const LocationSummary = ({ location, numLocations }: Props) => (
+  <LocationStripe
+    title={`${location.path}`}
+    renderTitleExtras={() => (
+      <TitleExtras location={location} numLocations={numLocations} />
+    )}
+    params={{
+      filters: {
+        installLocationId: location.id,
+      },
+    }}
+    href={`itch://locations/${location.id}`}
+    getGame={getGame}
+  />
+);
 
-export default hook()(LocationSummary);
+export default React.memo(LocationSummary);

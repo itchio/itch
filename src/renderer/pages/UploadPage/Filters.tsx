@@ -1,10 +1,9 @@
 import classNames from "classnames";
-import { actions } from "common/actions";
-import { Dispatch, RootState } from "common/types";
-import { ambientTab, ambientWind } from "common/util/navigation";
+import { ambientTab } from "common/util/navigation";
 import React from "react";
-import { hookWithProps } from "renderer/hocs/hook";
-import { urlWithParams } from "renderer/hocs/tab-utils";
+import { dispatchTabEvolve, urlWithParams } from "renderer/hocs/tab-utils";
+import { useAppDispatch, useAppSelector } from "renderer/hooks/redux";
+import { useTab } from "renderer/hooks/useTab";
 import {
   FilterGroup,
   FilterOptionButton,
@@ -54,72 +53,54 @@ interface Totals {
   failed: number;
 }
 
-interface OwnProps {
+interface Props {
   totals?: Totals;
-  tab: string;
 }
 
-interface MappedProps {
-  status: StatusFilter;
-  url: string | undefined;
-  dispatch: Dispatch;
-}
+const Filters = ({ totals }: Props) => {
+  const tab = useTab();
+  const dispatch = useAppDispatch();
+  const url = useAppSelector((rs) => ambientTab(rs, { tab }).location?.url);
+  const status = useAppSelector((rs): StatusFilter => {
+    const s = ambientTab(rs, { tab }).location?.query.status;
+    if (s === "live" || s === "processing" || s === "failed") return s;
+    return "";
+  });
 
-type Props = OwnProps & MappedProps;
-
-class Filters extends React.PureComponent<Props> {
-  override render() {
-    const { status, totals } = this.props;
-    return (
-      <ToolbarFilterGroup>
-        {FILTERS.map((f) => {
-          const active = status === f.value;
-          return (
-            <FilterOptionButton
-              key={f.value}
-              className={classNames({ active })}
-              onClick={() => this.setStatus(f.value)}
-            >
-              <FilterOptionIcon
-                className={classNames({ inactive: !active })}
-                icon={active ? "checkbox-checked" : "filter"}
-              />
-              <span>
-                {T(_(f.labelKey))}
-                {totals ? <Count>{totals[f.totalKey]}</Count> : null}
-              </span>
-            </FilterOptionButton>
-          );
-        })}
-      </ToolbarFilterGroup>
-    );
-  }
-
-  setStatus = (status: StatusFilter) => {
-    const { dispatch, tab, url } = this.props;
+  const setStatus = (status: StatusFilter) => {
     if (!url) {
       // tab hasn't derived a location yet, nothing to evolve
       return;
     }
-    dispatch(
-      actions.evolveTab({
-        wind: ambientWind(),
-        tab,
-        url: urlWithParams(url, { status }),
-        replace: true,
-      })
+    dispatchTabEvolve(
+      { tab, dispatch },
+      { url: urlWithParams(url, { status }), replace: true }
     );
   };
-}
 
-export default hookWithProps(Filters)((map) => ({
-  status: map((rs: RootState, props: OwnProps) => {
-    const q = ambientTab(rs, props).location?.query;
-    const s = (q?.status ?? "") as StatusFilter;
-    if (s === "live" || s === "processing" || s === "failed") return s;
-    return "" as StatusFilter;
-  }),
-  url: map(
-    (rs: RootState, props: OwnProps) => ambientTab(rs, props).location?.url
-  ),
-}))(Filters);
+  return (
+    <ToolbarFilterGroup>
+      {FILTERS.map((f) => {
+        const active = status === f.value;
+        return (
+          <FilterOptionButton
+            key={f.value}
+            className={classNames({ active })}
+            onClick={() => setStatus(f.value)}
+          >
+            <FilterOptionIcon
+              className={classNames({ inactive: !active })}
+              icon={active ? "checkbox-checked" : "filter"}
+            />
+            <span>
+              {T(_(f.labelKey))}
+              {totals ? <Count>{totals[f.totalKey]}</Count> : null}
+            </span>
+          </FilterOptionButton>
+        );
+      })}
+    </ToolbarFilterGroup>
+  );
+};
+
+export default Filters;

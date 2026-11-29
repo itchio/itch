@@ -1,13 +1,12 @@
 import { GameUpdate } from "common/butlerd/messages";
-import { Dispatch } from "common/types";
-import { ambientWind, urlForGame } from "common/util/navigation";
+import { urlForGame } from "common/util/navigation";
 import React from "react";
 import Cover from "renderer/basics/Cover";
 import Filler from "renderer/basics/Filler";
 import Link from "renderer/basics/Link";
 import TimeAgo from "renderer/basics/TimeAgo";
 import { doesEventMeanBackground } from "renderer/helpers/whenClickNavigates";
-import { hook } from "renderer/hocs/hook";
+import { useAppDispatch } from "renderer/hooks/redux";
 import styled from "renderer/styles";
 import { T } from "renderer/t";
 import { actions } from "common/actions";
@@ -57,58 +56,19 @@ const VersionInfo = styled.div`
   color: ${(props) => props.theme.secondaryText};
 `;
 
-class GameUpdateRow extends React.PureComponent<Props> {
-  override render() {
-    const { update } = this.props;
-    const { game } = update;
-    const { upload, build } = update.choices[0];
+interface Props {
+  update: GameUpdate;
+}
 
-    let updatedAt = build ? build.updatedAt : upload.updatedAt;
-    let versionInfo = formatBuildVersionInfo(build);
+const GameUpdateRow = ({ update }: Props) => {
+  const dispatch = useAppDispatch();
+  const { game } = update;
+  const { upload, build } = update.choices[0];
 
-    return (
-      <GameUpdateRowDiv>
-        <GameCover>
-          <Cover
-            gameId={game.id}
-            coverUrl={game.coverUrl}
-            stillCoverUrl={game.stillCoverUrl}
-            showGifMarker={false}
-            onClick={this.onNavigate}
-            hover={false}
-          />
-        </GameCover>
-        <GameUpdateInfo>
-          <GameTitle onClick={this.onNavigate}>{game.title}</GameTitle>
-          <VersionInfo>
-            {versionInfo ? <>{versionInfo} — </> : null}
-            <StyledTimeAgo date={updatedAt} />
-          </VersionInfo>
-        </GameUpdateInfo>
-        <Filler />
-        <GameUpdateControls>
-          <Link
-            label={T([
-              update.direct
-                ? "pick_update_upload.buttons.update"
-                : "pick_update_upload.buttons.select_update",
-            ])}
-            onClick={this.onUpdate}
-          />
-        </GameUpdateControls>
-      </GameUpdateRowDiv>
-    );
-  }
+  const updatedAt = build ? build.updatedAt : upload.updatedAt;
+  const versionInfo = formatBuildVersionInfo(build);
 
-  onUpdate = () => {
-    const { update, dispatch } = this.props;
-    dispatch(actions.showGameUpdate({ update }));
-  };
-
-  onNavigate = (e: React.MouseEvent<any>) => {
-    const { update, dispatch } = this.props;
-    const { game } = update;
-
+  const onNavigate = (e: React.MouseEvent<any>) => {
     dispatch(
       actions.navigate({
         wind: "root",
@@ -117,11 +77,39 @@ class GameUpdateRow extends React.PureComponent<Props> {
       })
     );
   };
-}
 
-interface Props {
-  update: GameUpdate;
-  dispatch: Dispatch;
-}
+  return (
+    <GameUpdateRowDiv>
+      <GameCover>
+        <Cover
+          gameId={game.id}
+          coverUrl={game.coverUrl}
+          stillCoverUrl={game.stillCoverUrl}
+          showGifMarker={false}
+          onClick={onNavigate}
+          hover={false}
+        />
+      </GameCover>
+      <GameUpdateInfo>
+        <GameTitle onClick={onNavigate}>{game.title}</GameTitle>
+        <VersionInfo>
+          {versionInfo ? <>{versionInfo} — </> : null}
+          <StyledTimeAgo date={updatedAt} />
+        </VersionInfo>
+      </GameUpdateInfo>
+      <Filler />
+      <GameUpdateControls>
+        <Link
+          label={T([
+            update.direct
+              ? "pick_update_upload.buttons.update"
+              : "pick_update_upload.buttons.select_update",
+          ])}
+          onClick={() => dispatch(actions.showGameUpdate({ update }))}
+        />
+      </GameUpdateControls>
+    </GameUpdateRowDiv>
+  );
+};
 
-export default hook()(GameUpdateRow);
+export default React.memo(GameUpdateRow);
