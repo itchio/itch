@@ -658,9 +658,9 @@
     "collection.order.intro": "Пренаредете проектите в реда, който искате, и запазете. Можете да използвате и стрелките, докато фокусът е върху хватката за влачене.",
     "collection.order.remove": "Премахване от колекцията",
     "collection.order.undo": "Отмяна",
-    "collection.order.removed_notice": "{count, plural, one {# проект ще бъде премахнат} other {# проекта ще бъдат премахнати}} от тази колекция при запазването.",
     "collection.order.truncated": "Тази колекция е твърде голяма, за да бъде пренаредена напълно. Показани са само първите {count} проекта. Запазването ще остави другите както са.",
     "collection.order.empty": "Тази колекция е празна.",
     "collection.order.save": "Запазване на реда",
-    "collection.order.save_failed": "Редът не може да бъде запазен: {message}"
+    "collection.order.save_failed": "Редът не може да бъде запазен: {message}",
+    "upload.empty_filtered": "Няма компилации отговарящи на текущите филтри."
 }
