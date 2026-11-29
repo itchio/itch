@@ -1,30 +1,19 @@
 import { actions } from "common/actions";
-import { Dispatch } from "common/types";
 import { ambientTab, ambientWind } from "common/util/navigation";
 import React from "react";
 import FiltersContainer from "renderer/basics/FiltersContainer";
 import IconButton from "renderer/basics/IconButton";
-import { hookWithProps } from "renderer/hocs/hook";
-import { withTab } from "renderer/hocs/withTab";
+import { useAppDispatch, useAppSelector } from "renderer/hooks/redux";
+import { useTab } from "renderer/hooks/useTab";
 import { _ } from "renderer/t";
 
-class BrowserBar extends React.PureComponent<Props> {
-  override render() {
-    const { loading } = this.props;
-    return (
-      <FiltersContainer loading={!!loading}>
-        <IconButton
-          icon="more_vert"
-          hint={_("browser.more_menu")}
-          hintPosition="left"
-          onClick={this.onMore}
-        />
-      </FiltersContainer>
-    );
-  }
+const BrowserBar = () => {
+  const tab = useTab();
+  const dispatch = useAppDispatch();
+  const url = useAppSelector((rs) => ambientTab(rs, { tab }).location?.url);
+  const loading = useAppSelector((rs) => ambientTab(rs, { tab }).loading);
 
-  onMore = (ev: React.MouseEvent<HTMLElement>) => {
-    const { dispatch, tab, url } = this.props;
+  const onMore = (ev: React.MouseEvent<HTMLElement>) => {
     if (!url) {
       // tab hasn't derived a location yet, nothing to act on
       return;
@@ -56,19 +45,17 @@ class BrowserBar extends React.PureComponent<Props> {
       })
     );
   };
-}
 
-interface Props {
-  tab: string;
-  dispatch: Dispatch;
+  return (
+    <FiltersContainer loading={!!loading}>
+      <IconButton
+        icon="more_vert"
+        hint={_("browser.more_menu")}
+        hintPosition="left"
+        onClick={onMore}
+      />
+    </FiltersContainer>
+  );
+};
 
-  url: string | undefined;
-  loading: boolean | undefined;
-}
-
-export default withTab(
-  hookWithProps(BrowserBar)((map) => ({
-    url: map((rs, props) => ambientTab(rs, props).location?.url),
-    loading: map((rs, props) => ambientTab(rs, props).loading),
-  }))(BrowserBar)
-);
+export default BrowserBar;

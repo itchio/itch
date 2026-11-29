@@ -1,7 +1,11 @@
-import { useContext } from "react";
-import { tabContext } from "renderer/hocs/withTab";
+import React, { useContext } from "react";
 
-/** Id of the tab this component is rendered in (see HubScene/Meats). */
+const tabContext = React.createContext<string | undefined>(undefined);
+
+/** Wraps everything rendered inside a tab (see HubScene/Meats). */
+export const TabProvider = tabContext.Provider;
+
+/** Id of the tab this component is rendered in. */
 export function useTab(): string {
   const tab = useContext(tabContext);
   if (tab === undefined) {

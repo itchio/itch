@@ -1,22 +1,14 @@
 import { actions } from "common/actions";
-import { Space } from "common/helpers/space";
-import { Dispatch } from "common/types";
-import {
-  ambientWind,
-  ambientWindState,
-  ambientTab,
-} from "common/util/navigation";
+import { ambientTab, ambientWind } from "common/util/navigation";
 import { ITCH_URL_RE, isItchioOrigin } from "common/constants/urls";
 import { transformUrl } from "renderer/util/url";
-import React from "react";
+import React, { useEffect, useRef, useState } from "react";
 import IconButton from "renderer/basics/IconButton";
-import { hook, hookWithProps } from "renderer/hocs/hook";
-import store from "renderer/store";
 import * as styles from "renderer/styles";
 import styled, { controlHeight, css } from "renderer/styles";
-import { Watcher } from "common/util/watcher";
-import { watchStore } from "renderer/hooks/useWatcher";
-import { withTab } from "renderer/hocs/withTab";
+import { useAppDispatch, useAppSelector } from "renderer/hooks/redux";
+import { useTab } from "renderer/hooks/useTab";
+import { useWatcher } from "renderer/hooks/useWatcher";
 import { _ } from "renderer/t";
 import {
   dispatchTabEvolve,
@@ -94,276 +86,185 @@ const AddressDiv = styled.div`
   }
 `;
 
-function isHTMLInput(el: HTMLElement): el is HTMLInputElement {
-  return el.tagName === "INPUT";
+const Url = ({ url }: { url: string | undefined }) => {
+  if (!url) {
+    return null;
+  }
+
+  if (HTTPS_RE.test(url)) {
+    return (
+      <span>
+        <span className="security-theater-bit">{"https://"}</span>
+        {url.replace(HTTPS_RE, "")}
+      </span>
+    );
+  }
+
+  if (ITCH_RE.test(url)) {
+    return (
+      <span>
+        <span className="fluff-bit">{"itch://"}</span>
+        {url.replace(ITCH_RE, "")}
+      </span>
+    );
+  }
+
+  if (!HTTP_RE.test(url)) {
+    return null;
+  }
+
+  return <>{url}</>;
+};
+
+interface AddressBarProps {
+  loading: boolean;
 }
 
-class NavigationBar extends React.PureComponent<Props, State> {
-  fresh = true;
-  browserAddress: HTMLInputElement | HTMLElement | null = null;
-  private unwatch = () => {};
+const AddressBar = ({ loading }: AddressBarProps) => {
+  const tab = useTab();
+  const dispatch = useAppDispatch();
+  const url = useAppSelector((rs) => ambientTab(rs, { tab }).location?.url);
+  const internalPage = useAppSelector(
+    (rs) => ambientTab(rs, { tab }).location?.internalPage
+  );
 
-  // event handlers
-  goBack = () => {
-    dispatchTabGoBack(this.props);
-  };
-  showBackHistory = (ev: React.MouseEvent) => {
-    const { clientX, clientY } = ev;
-    ev.preventDefault();
-    dispatchOpenTabBackHistory(this.props, { clientX, clientY });
-  };
-  goForward = () => {
-    dispatchTabGoForward(this.props);
-  };
-  showForwardHistory = (ev: React.MouseEvent) => {
-    const { clientX, clientY } = ev;
-    ev.preventDefault();
-    dispatchOpenTabForwardHistory(this.props, { clientX, clientY });
-  };
-  stop = () => {
-    dispatchTabStop(this.props);
-  };
-  reload = () => {
-    dispatchTabReloaded(this.props);
-  };
+  // a new tab starts with the address ready to type in
+  const [editing, setEditing] = useState(internalPage === "new-tab");
+  const input = useRef<HTMLInputElement>(null);
 
-  constructor(props: Props, context: any) {
-    super(props, context);
-    this.state = {
-      editingAddress: false,
-      url: null,
-    };
+  // going somewhere else ends the edit
+  const [lastUrl, setLastUrl] = useState(url);
+  if (url !== lastUrl) {
+    setLastUrl(url);
+    setEditing(false);
   }
 
-  override componentDidMount() {
-    this.unwatch = watchStore(store, (w) => this.subscribe(w));
-  }
+  useEffect(() => {
+    if (editing) {
+      input.current?.focus();
+      input.current?.select();
+    }
+  }, [editing]);
 
-  override componentWillUnmount() {
-    this.unwatch();
-  }
-
-  subscribe(w: Watcher) {
-    w.on(actions.focusLocationBar, async (store, action) => {
-      const { wind, tab } = action.payload;
-      if (wind !== ambientWind()) {
+  useWatcher((w) => {
+    w.on(actions.focusLocationBar, async (_store, action) => {
+      if (action.payload.wind !== ambientWind()) {
         return;
       }
-      if (tab !== this.props.tab) {
+      if (action.payload.tab !== tab) {
         return;
       }
-      this.setState({
-        editingAddress: true,
-      });
-
-      const { browserAddress } = this;
-      if (browserAddress && isHTMLInput(browserAddress)) {
-        browserAddress.select();
-      }
+      setEditing(true);
+      // already editing: the effect won't run again, select here
+      input.current?.select();
     });
 
-    w.on(actions.blurLocationBar, async (store, action) => {
-      this.setState({ editingAddress: false });
+    w.on(actions.blurLocationBar, async () => {
+      setEditing(false);
     });
-  }
+  });
 
-  override render() {
-    const { canGoBack, canGoForward } = this.props;
-
-    return (
-      <NavigationBarDiv>
-        <IconButton
-          icon="arrow-left"
-          hint={_("browser.back")}
-          disabled={!canGoBack}
-          onClick={this.goBack}
-          onContextMenu={this.showBackHistory}
-        />
-        <IconButton
-          icon="arrow-right"
-          hint={_("browser.forward")}
-          disabled={!canGoForward}
-          onClick={this.goForward}
-          onContextMenu={this.showForwardHistory}
-        />
-        {this.renderAddressBar()}
-      </NavigationBarDiv>
-    );
-  }
-
-  renderAddressBar() {
-    const { loading, url } = this.props;
-
-    if (!this.props.showAddressBar) {
-      return null;
-    }
-
-    let { editingAddress } = this.state;
-
-    return (
-      <>
-        {loading ? (
-          <IconButton
-            icon="cross"
-            hint={_("browser.stop")}
-            onClick={this.stop}
-          />
-        ) : (
-          <IconButton
-            icon="repeat"
-            hint={_("browser.reload")}
-            onClick={this.reload}
-          />
-        )}
-        <AddressWrapper>
-          {editingAddress ? (
-            <AddressInput
-              className="browser-address"
-              type="search"
-              ref={this.onBrowserAddress as any}
-              defaultValue={url}
-              onKeyDown={this.addressKeyDown}
-              onBlur={this.addressBlur}
-            />
-          ) : (
-            <AddressDiv
-              className="browser-address"
-              ref={this.onBrowserAddress}
-              onClick={this.startEditingAddress}
-            >
-              {this.renderURL(url)}
-            </AddressDiv>
-          )}
-        </AddressWrapper>
-      </>
-    );
-  }
-
-  renderURL(url: string | undefined): JSX.Element | null {
-    if (!url) {
-      return null;
-    }
-
-    let isHTTP = HTTP_RE.test(url);
-    let isHTTPS = HTTPS_RE.test(url);
-    let isItch = ITCH_RE.test(url);
-
-    if (isHTTPS) {
-      return (
-        <span>
-          <span className="security-theater-bit">{"https://"}</span>
-          {url.replace(HTTPS_RE, "")}
-        </span>
-      );
-    }
-
-    if (isItch) {
-      return (
-        <span>
-          <span className="fluff-bit">{"itch://"}</span>
-          {url.replace(ITCH_RE, "")}
-        </span>
-      );
-    }
-
-    if (!(isHTTP || isHTTPS || isItch)) {
-      return null;
-    }
-
-    return <>{url}</>;
-  }
-
-  onBrowserAddress = (
-    browserAddress: HTMLElement | HTMLInputElement | null
-  ) => {
-    this.browserAddress = browserAddress;
-
-    if (!browserAddress) {
-      return;
-    }
-
-    const { internalPage } = this.props;
-    if (this.fresh && internalPage === "new-tab") {
-      this.fresh = false;
-      this.startEditingAddress();
-    }
-
-    if (isHTMLInput(browserAddress)) {
-      browserAddress.focus();
-      browserAddress.select();
-    }
-  };
-
-  addressKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+  const onKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === "Enter") {
-      const input = e.currentTarget.value;
-      const url = transformUrl(input);
+      const url = transformUrl(e.currentTarget.value);
 
       // If the supplied url is external to itch, then
       // open in a new external browser window
       if (isItchioOrigin(url) || ITCH_URL_RE.test(url)) {
-        dispatchTabEvolve(this.props, { url, replace: false });
+        dispatchTabEvolve({ tab, dispatch }, { url, replace: false });
       } else {
-        store.dispatch(actions.openInExternalBrowser({ url: url }));
+        dispatch(actions.openInExternalBrowser({ url }));
       }
-      this.setState({ editingAddress: false });
+      setEditing(false);
     } else if (e.key === "Escape") {
       e.preventDefault();
-      this.setState({ editingAddress: false });
+      setEditing(false);
     }
   };
 
-  addressBlur = () => {
-    const { browserAddress } = this;
-    if (browserAddress && isHTMLInput(browserAddress)) {
-      browserAddress.setSelectionRange(0, 0);
-    }
-  };
-
-  startEditingAddress = () => {
-    this.setState({ editingAddress: true });
-  };
-
-  static getDerivedStateFromProps(
-    props: Readonly<Props>,
-    state: State
-  ): Partial<State> | null {
-    if (props.url !== state.url) {
-      return {
-        url: props.url,
-        editingAddress: false,
-      };
-    }
-    return null;
-  }
-}
+  return (
+    <>
+      {loading ? (
+        <IconButton
+          icon="cross"
+          hint={_("browser.stop")}
+          onClick={() => dispatchTabStop({ tab, dispatch })}
+        />
+      ) : (
+        <IconButton
+          icon="repeat"
+          hint={_("browser.reload")}
+          onClick={() => dispatchTabReloaded({ tab, dispatch })}
+        />
+      )}
+      <AddressWrapper>
+        {editing ? (
+          <AddressInput
+            className="browser-address"
+            type="search"
+            ref={input}
+            defaultValue={url}
+            onKeyDown={onKeyDown}
+            onBlur={() => input.current?.setSelectionRange(0, 0)}
+          />
+        ) : (
+          <AddressDiv
+            className="browser-address"
+            onClick={() => setEditing(true)}
+          >
+            <Url url={url} />
+          </AddressDiv>
+        )}
+      </AddressWrapper>
+    </>
+  );
+};
 
 interface Props {
-  tab: string;
-  dispatch: Dispatch;
   loading: boolean;
   showAddressBar?: boolean;
-
-  url: string | undefined;
-  internalPage: string | undefined;
-  canGoBack: boolean | undefined;
-  canGoForward: boolean | undefined;
 }
 
-interface State {
-  url: string | null | undefined;
-  editingAddress: boolean;
-}
+const NavigationBar = ({ loading, showAddressBar }: Props) => {
+  const tab = useTab();
+  const dispatch = useAppDispatch();
+  const canGoBack = useAppSelector(
+    (rs) => ambientTab(rs, { tab }).status?.canGoBack
+  );
+  const canGoForward = useAppSelector(
+    (rs) => ambientTab(rs, { tab }).status?.canGoForward
+  );
 
-export default withTab(
-  hookWithProps(NavigationBar)((map) => ({
-    url: map((rs, props) => ambientTab(rs, props).location?.url),
-    internalPage: map(
-      (rs, props) => ambientTab(rs, props).location?.internalPage
-    ),
-    canGoBack: map((rs, props) => ambientTab(rs, props).status?.canGoBack),
-    canGoForward: map(
-      (rs, props) => ambientTab(rs, props).status?.canGoForward
-    ),
-  }))(NavigationBar)
-);
+  const showBackHistory = (ev: React.MouseEvent) => {
+    const { clientX, clientY } = ev;
+    ev.preventDefault();
+    dispatchOpenTabBackHistory({ tab, dispatch }, { clientX, clientY });
+  };
+  const showForwardHistory = (ev: React.MouseEvent) => {
+    const { clientX, clientY } = ev;
+    ev.preventDefault();
+    dispatchOpenTabForwardHistory({ tab, dispatch }, { clientX, clientY });
+  };
+
+  return (
+    <NavigationBarDiv>
+      <IconButton
+        icon="arrow-left"
+        hint={_("browser.back")}
+        disabled={!canGoBack}
+        onClick={() => dispatchTabGoBack({ tab, dispatch })}
+        onContextMenu={showBackHistory}
+      />
+      <IconButton
+        icon="arrow-right"
+        hint={_("browser.forward")}
+        disabled={!canGoForward}
+        onClick={() => dispatchTabGoForward({ tab, dispatch })}
+        onContextMenu={showForwardHistory}
+      />
+      {showAddressBar ? <AddressBar loading={loading} /> : null}
+    </NavigationBarDiv>
+  );
+};
+
+export default NavigationBar;

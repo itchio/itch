@@ -39,7 +39,6 @@ export default Thing;
 | Legacy                        | Hook                                               |
 | ----------------------------- | -------------------------------------------------- |
 | `hook()` / `hookWithProps()`  | `useAppSelector`, `useAppDispatch` (`hooks/redux`) |
-| `withTab`                     | `useTab()`                                         |
 | `injectIntl`                  | `useIntl()` from react-intl                        |
 | `watchStore` in mount/unmount | `useWatcher()`                                     |
 
@@ -49,6 +48,7 @@ export default Thing;
   whole slice like `rs.system`.
 - A selector must return the same reference for the same state. Don't build
   objects or arrays in it, and watch out for `NaN`.
+- The id of the tab a component is in: `useTab()`.
 - Tab state: `useAppSelector((rs) => ambientTab(rs, { tab }).location)`.
 - The logged-in profile: `useProfile()`.
 - Tab actions use the helpers in `hocs/tab-utils`:

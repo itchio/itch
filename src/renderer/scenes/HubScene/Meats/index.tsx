@@ -15,7 +15,7 @@ import { hook } from "renderer/hocs/hook";
 import modals from "renderer/modals";
 import styled from "renderer/styles";
 import Meat from "renderer/scenes/HubScene/Meats/Meat";
-import { TabProvider } from "renderer/hocs/withTab";
+import { TabProvider } from "renderer/hooks/useTab";
 
 const MeatContainer = styled.div`
   background: ${(props) => props.theme.meatBackground};
