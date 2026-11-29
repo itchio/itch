@@ -365,10 +365,8 @@ export function makeSeries<
   // the scroll position and never shows the other page's items.
   const Series = (props: Props) => {
     const tab = useTab();
-    const historyIndex = useAppSelector(
-      (rs) => ambientTab(rs, { tab }).currentIndex
-    );
-    return <SeriesContents key={historyIndex} {...props} />;
+    const visit = useAppSelector((rs) => ambientTab(rs, { tab }).visit ?? 0);
+    return <SeriesContents key={visit} {...props} />;
   };
 
   return Series;

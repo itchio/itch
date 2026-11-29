@@ -818,6 +818,12 @@ export interface TabInstance {
   /** number that increments when we reload a tab */
   sequence: number;
 
+  /**
+   * number that increments when the tab goes to another history entry.
+   * Unlike currentIndex it always changes, even when history is full
+   */
+  visit?: number;
+
   /** derived properties related to the current URL */
   location?: TabInstanceLocation;
 

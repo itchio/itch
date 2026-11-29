@@ -30,17 +30,13 @@ export function trimHistory(ti: TabInstance): TabInstance {
     return ti;
   }
 
-  let offset = maxHistorySize - historySize;
-  let newIndex = ti.currentIndex - offset;
-  let newHistory = ti.history.slice(offset);
-  if (newIndex < 0 || newIndex >= newHistory.length) {
-    newIndex = newHistory.length - 1;
-  }
+  // drop the oldest pages, but never the current one
+  const dropped = Math.min(historySize - maxHistorySize, ti.currentIndex);
 
   return {
     ...ti,
-    currentIndex: newIndex,
-    history: newHistory,
+    currentIndex: ti.currentIndex - dropped,
+    history: ti.history.slice(dropped, dropped + maxHistorySize),
   };
 }
 
@@ -184,12 +180,19 @@ const baseReducer = reducer<TabInstance>(initialState, (on) => {
       label = history[currentIndex].label;
     }
 
+    let { visit = 0 } = state;
     if (replace) {
+      let page = history[currentIndex];
+      if (page.url !== url) {
+        // scroll positions were for the old url
+        const { scrollTop, restoredScrollTop, ...rest } = page;
+        page = rest;
+      }
       history = [...history];
       history[currentIndex] = {
-        ...history[currentIndex],
+        ...page,
         url,
-        resource: resource || history[currentIndex].resource,
+        resource: resource || page.resource,
       };
     } else {
       history = [
@@ -197,6 +200,7 @@ const baseReducer = reducer<TabInstance>(initialState, (on) => {
         { url, resource, label },
       ];
       currentIndex = history.length - 1;
+      visit++;
     }
 
     // merge old & new data
@@ -204,6 +208,7 @@ const baseReducer = reducer<TabInstance>(initialState, (on) => {
       ...state,
       history,
       currentIndex,
+      visit,
     };
     return trimHistory(newState);
   });
@@ -215,6 +220,7 @@ const baseReducer = reducer<TabInstance>(initialState, (on) => {
       let newState = {
         ...state,
         currentIndex: index,
+        visit: (state.visit ?? 0) + 1,
       };
       let newPage = newState.history[newState.currentIndex];
       newState.history = [...newState.history];

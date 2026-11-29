@@ -53,6 +53,10 @@ export default function (
 
         let tabState: TabInstance = {
           ...data,
+          // only means something right after going back or forward
+          history: (data.history ?? []).map(
+            ({ restoredScrollTop, ...page }) => page
+          ),
           sleepy: true,
           sequence: 0,
         };
