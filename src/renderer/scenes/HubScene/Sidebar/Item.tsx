@@ -3,7 +3,7 @@ import classNames from "classnames";
 
 import { T } from "renderer/t";
 
-import { LocalizedString, TabInstance } from "common/types";
+import { LocalizedString } from "common/types";
 
 import Filler from "renderer/basics/Filler";
 import LoadingCircle from "renderer/basics/LoadingCircle";
@@ -128,98 +128,6 @@ const Bubble = styled.span`
   white-space: nowrap;
 `;
 
-class Item extends React.PureComponent<Props> {
-  onClick = (e: React.MouseEvent<HTMLElement>) => {
-    if (isSecretClick(e)) {
-      const { onExplore, tab } = this.props;
-      if (onExplore) {
-        onExplore(tab);
-        return;
-      }
-    }
-
-    // left (normal) click
-    const { onClick } = this.props;
-    if (onClick) {
-      onClick();
-    }
-  };
-
-  onMouseUp = (e: React.MouseEvent<HTMLElement>) => {
-    if (e.button === 1) {
-      // middle click
-      const { onClose } = this.props;
-      if (onClose) {
-        onClose();
-      }
-    }
-  };
-
-  onCloseClick = (e: React.MouseEvent<any>) => {
-    e.stopPropagation();
-
-    const { onClose } = this.props;
-    if (onClose) {
-      onClose();
-    }
-  };
-
-  override render() {
-    const { count, sublabel, progress, tab, label, active, url, resource } =
-      this.props;
-    const { onClose } = this.props;
-
-    const progressColor = "white";
-    const progressStyle = {
-      width: `${Math.max(0, Math.min(1, progress || 0)) * 100}%`,
-      backgroundColor: progressColor,
-    };
-
-    return (
-      <ItemDiv className={classNames({ active })}>
-        <ItemButton
-          className={classNames({ closable: !!onClose })}
-          data-rh-at="right"
-          data-rh={sublabel ? JSON.stringify(sublabel) : null}
-          onClick={this.onClick}
-          onMouseUp={this.onMouseUp}
-          onContextMenu={this.props.onContextMenu}
-          data-id={tab}
-          data-url={url}
-          data-resource={resource}
-        >
-          <Row>
-            <IconContainer>
-              {this.props.loading ? (
-                <LoadingCircle progress={-1} />
-              ) : this.props.iconImage ? (
-                <img className="icon-image" src={this.props.iconImage} />
-              ) : (
-                <Icon icon={this.props.icon || "tag"} />
-              )}
-            </IconContainer>
-            <ItemHeading>{T(label)}</ItemHeading>
-            {count > 0 ? <Bubble>{count}</Bubble> : null}
-            <Filler />
-            {progress !== null ? (
-              <ProgressOuter>
-                <div className="progress-inner" style={progressStyle} />
-              </ProgressOuter>
-            ) : null}
-          </Row>
-        </ItemButton>
-        {onClose ? (
-          <CloseButton
-            className="tab-close-button"
-            icon="cross"
-            onClick={this.onCloseClick}
-          />
-        ) : null}
-      </ItemDiv>
-    );
-  }
-}
-
 interface Props {
   tab: string;
   url: string | null;
@@ -239,7 +147,92 @@ interface Props {
   onClose?: (() => void) | null;
   onContextMenu?: React.MouseEventHandler<HTMLElement>;
   onExplore?: (tabId: string) => void;
-  tabInstance?: TabInstance;
 }
+
+const Item = ({
+  tab,
+  url,
+  resource,
+  label,
+  active,
+  count,
+  sublabel,
+  progress,
+  icon,
+  iconImage,
+  loading,
+  onClick,
+  onClose,
+  onContextMenu,
+  onExplore,
+}: Props) => {
+  const onButtonClick = (e: React.MouseEvent<HTMLElement>) => {
+    if (isSecretClick(e) && onExplore) {
+      onExplore(tab);
+      return;
+    }
+    onClick?.();
+  };
+
+  const onMouseUp = (e: React.MouseEvent<HTMLElement>) => {
+    if (e.button === 1) {
+      // middle click
+      onClose?.();
+    }
+  };
+
+  const onCloseClick = (e: React.MouseEvent<any>) => {
+    e.stopPropagation();
+    onClose?.();
+  };
+
+  const progressStyle = {
+    width: `${Math.max(0, Math.min(1, progress || 0)) * 100}%`,
+    backgroundColor: "white",
+  };
+
+  return (
+    <ItemDiv className={classNames({ active })}>
+      <ItemButton
+        className={classNames({ closable: !!onClose })}
+        data-rh-at="right"
+        data-rh={sublabel ? JSON.stringify(sublabel) : null}
+        onClick={onButtonClick}
+        onMouseUp={onMouseUp}
+        onContextMenu={onContextMenu}
+        data-id={tab}
+        data-url={url}
+        data-resource={resource}
+      >
+        <Row>
+          <IconContainer>
+            {loading ? (
+              <LoadingCircle progress={-1} />
+            ) : iconImage ? (
+              <img className="icon-image" src={iconImage} />
+            ) : (
+              <Icon icon={icon || "tag"} />
+            )}
+          </IconContainer>
+          <ItemHeading>{T(label)}</ItemHeading>
+          {count > 0 ? <Bubble>{count}</Bubble> : null}
+          <Filler />
+          {progress !== null ? (
+            <ProgressOuter>
+              <div className="progress-inner" style={progressStyle} />
+            </ProgressOuter>
+          ) : null}
+        </Row>
+      </ItemButton>
+      {onClose ? (
+        <CloseButton
+          className="tab-close-button"
+          icon="cross"
+          onClick={onCloseClick}
+        />
+      ) : null}
+    </ItemDiv>
+  );
+};
 
 export default Item;

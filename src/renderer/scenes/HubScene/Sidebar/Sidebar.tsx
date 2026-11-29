@@ -1,5 +1,4 @@
 import classNames from "classnames";
-import { arrayMove } from "common/util/array-move";
 import { selectHasInFlightPush } from "common/reducers/upload";
 import {
   ambientNavigation,
@@ -11,7 +10,7 @@ import Filler from "renderer/basics/Filler";
 import Floater from "renderer/basics/Floater";
 import Icon from "renderer/basics/Icon";
 import IconButton from "renderer/basics/IconButton";
-import { hook } from "renderer/hocs/hook";
+import { useAppDispatch, useAppSelector } from "renderer/hooks/redux";
 import Logo from "renderer/scenes/HubScene/Sidebar/Logo";
 import Search from "renderer/scenes/HubScene/Sidebar/Search";
 import {
@@ -22,9 +21,8 @@ import SortableTabList from "renderer/scenes/HubScene/Sidebar/SortableTabList";
 import styled, * as styles from "renderer/styles";
 import { T, _ } from "renderer/t";
 import { actions } from "common/actions";
-import { Dispatch, LocalizedString } from "common/types";
+import { LocalizedString } from "common/types";
 import { titleBarHeight } from "common/constants/windows";
-import equal from "react-fast-compare";
 import PrimeDownload from "renderer/scenes/HubScene/Sidebar/PrimeDownload";
 
 const SidebarDiv = styled.div`
@@ -69,37 +67,38 @@ const SidebarItems = styled.div`
   }
 `;
 
-class Sidebar extends React.PureComponent<Props, State> {
-  constructor(props: Sidebar["props"], context: any) {
-    super(props, context);
-    this.state = {
-      openTabs: props.openTabs,
-    };
-  }
+interface SidebarLinkProps {
+  url: string;
+  icon: string;
+  label: LocalizedString;
+  indicator?: JSX.Element | null;
+}
 
-  closeAllTabs = () => {
-    const { dispatch } = this.props;
-    dispatch(
-      actions.closeAllTabs({
-        wind: ambientWind(),
-      })
-    );
-  };
+const SidebarLink = ({ url, icon, label, indicator }: SidebarLinkProps) => {
+  const active = useAppSelector((rs) => {
+    const ti = ambientWindState(rs).tabInstances[ambientNavigation(rs).tab];
+    return ti?.history[ti.currentIndex]?.url.startsWith(url) ?? false;
+  });
 
-  newTab = () => {
-    const { dispatch } = this.props;
-    dispatch(
-      actions.newTab({
-        wind: ambientWind(),
-      })
-    );
-  };
+  return (
+    <SidebarSection>
+      <a href={url} className={classNames({ active })}>
+        <Icon icon={icon} /> {T(label)}
+        {indicator ? (
+          <span style={{ marginLeft: "auto" }}>{indicator}</span>
+        ) : null}
+      </a>
+    </SidebarSection>
+  );
+};
 
-  onSortEnd = (oldIndex: number, newIndex: number) => {
-    this.setState({
-      openTabs: arrayMove(this.state.openTabs, oldIndex, newIndex),
-    });
-    const { dispatch } = this.props;
+const Tabs = () => {
+  const dispatch = useAppDispatch();
+  const tab = useAppSelector((rs) => ambientNavigation(rs).tab);
+  const openTabs = useAppSelector((rs) => ambientNavigation(rs).openTabs);
+
+  // the renderer store applies this right away, no local copy needed
+  const onSortEnd = (oldIndex: number, newIndex: number) => {
     dispatch(
       actions.moveTab({
         wind: ambientWind(),
@@ -109,154 +108,103 @@ class Sidebar extends React.PureComponent<Props, State> {
     );
   };
 
-  override render() {
-    const { enableTabs } = this.props;
-
-    return (
-      <SidebarDiv id="sidebar" role="navigation">
-        <WindowControlsSpacer />
-        <Logo />
-
-        <Search />
-
-        {enableTabs ? this.renderTabs() : this.renderShortcuts()}
-        {this.renderShortcutsRest()}
-      </SidebarDiv>
-    );
-  }
-
-  renderTabs(): JSX.Element {
-    return (
-      <>
-        <SidebarItems>
-          <SidebarSection>
-            <SidebarHeading>{T(["sidebar.category.tabs"])}</SidebarHeading>
-            <Filler />
-            <IconButton
-              icon="delete"
-              id="sidebar-close-all-tabs"
-              hint={_("sidebar.close_all_tabs")}
-              hintPosition="left"
-              onClick={this.closeAllTabs}
-            />
-            <IconButton
-              id="new-tab-icon"
-              icon="plus"
-              hint={_("sidebar.new_tab")}
-              hintPosition="left"
-              onClick={this.newTab}
-            />
-          </SidebarSection>
-
-          <SortableTabList
-            items={this.state.openTabs}
-            currentTab={this.props.tab}
-            onSortEnd={this.onSortEnd}
-          />
-        </SidebarItems>
-      </>
-    );
-  }
-
-  renderShortcuts(): JSX.Element {
-    return (
-      <>
-        <SidebarItems>
-          {this.renderLink("itch://featured", "earth", ["sidebar.explore"])}
-          {this.renderLink("itch://library", "heart-filled", [
-            "sidebar.library",
-          ])}
-          {this.renderLink("itch://collections", "video_collection", [
-            "sidebar.collections",
-          ])}
-          {this.renderLink("itch://dashboard", "archive", [
-            "sidebar.dashboard",
-          ])}
-          {this.renderLink(
-            "itch://upload",
-            "upload",
-            ["sidebar.upload"],
-            this.props.uploadActive ? <Floater tiny /> : null
-          )}
-        </SidebarItems>
-      </>
-    );
-  }
-
-  renderShortcutsRest(): JSX.Element {
-    return (
-      <>
-        <div style={{ flexGrow: 1 }} />
-        <PrimeDownload />
-        <SidebarItems className="no-shrink">
-          {this.renderLink("itch://downloads", "download", [
-            "sidebar.downloads",
-          ])}
-          {this.renderLink("itch://preferences", "cog", [
-            "sidebar.preferences",
-          ])}
-        </SidebarItems>
-      </>
-    );
-  }
-
-  renderLink(
-    url: string,
-    icon: string,
-    label: LocalizedString,
-    indicator?: JSX.Element | null
-  ): JSX.Element {
-    return (
+  return (
+    <SidebarItems>
       <SidebarSection>
-        <a
-          href={url}
-          className={classNames({ active: this.props.url.startsWith(url) })}
-        >
-          <Icon icon={icon} /> {T(label)}
-          {indicator ? (
-            <span style={{ marginLeft: "auto" }}>{indicator}</span>
-          ) : null}
-        </a>
+        <SidebarHeading>{T(["sidebar.category.tabs"])}</SidebarHeading>
+        <Filler />
+        <IconButton
+          icon="delete"
+          id="sidebar-close-all-tabs"
+          hint={_("sidebar.close_all_tabs")}
+          hintPosition="left"
+          onClick={() =>
+            dispatch(actions.closeAllTabs({ wind: ambientWind() }))
+          }
+        />
+        <IconButton
+          id="new-tab-icon"
+          icon="plus"
+          hint={_("sidebar.new_tab")}
+          hintPosition="left"
+          onClick={() => dispatch(actions.newTab({ wind: ambientWind() }))}
+        />
       </SidebarSection>
-    );
-  }
 
-  static getDerivedStateFromProps(
-    props: Props,
-    state: State
-  ): Partial<State> | null {
-    if (!equal(props.openTabs, state.openTabs)) {
-      return {
-        openTabs: props.openTabs,
-      };
-    }
+      <SortableTabList
+        items={openTabs}
+        currentTab={tab}
+        onSortEnd={onSortEnd}
+      />
+    </SidebarItems>
+  );
+};
 
-    return null;
-  }
-}
+const UploadLink = () => {
+  const uploadActive = useAppSelector((rs) => selectHasInFlightPush(rs.upload));
+  return (
+    <SidebarLink
+      url="itch://upload"
+      icon="upload"
+      label={["sidebar.upload"]}
+      indicator={uploadActive ? <Floater tiny /> : null}
+    />
+  );
+};
 
-interface Props {
-  tab: string;
-  openTabs: string[];
-  enableTabs: boolean;
-  url: string;
-  uploadActive: boolean;
+const Shortcuts = () => (
+  <SidebarItems>
+    <SidebarLink
+      url="itch://featured"
+      icon="earth"
+      label={["sidebar.explore"]}
+    />
+    <SidebarLink
+      url="itch://library"
+      icon="heart-filled"
+      label={["sidebar.library"]}
+    />
+    <SidebarLink
+      url="itch://collections"
+      icon="video_collection"
+      label={["sidebar.collections"]}
+    />
+    <SidebarLink
+      url="itch://dashboard"
+      icon="archive"
+      label={["sidebar.dashboard"]}
+    />
+    <UploadLink />
+  </SidebarItems>
+);
 
-  dispatch: Dispatch;
-}
+const Sidebar = () => {
+  const enableTabs = useAppSelector((rs) => rs.preferences.enableTabs);
 
-interface State {
-  openTabs: string[];
-}
+  return (
+    <SidebarDiv id="sidebar" role="navigation">
+      <WindowControlsSpacer />
+      <Logo />
 
-export default hook((map) => ({
-  tab: map((rs) => ambientNavigation(rs).tab),
-  openTabs: map((rs) => ambientNavigation(rs).openTabs),
-  enableTabs: map((rs) => rs.preferences.enableTabs),
-  url: map((rs) => {
-    const ws = ambientWindState(rs);
-    const ti = ws.tabInstances[ambientNavigation(rs).tab];
-    return ti.history[ti.currentIndex].url;
-  }),
-  uploadActive: map((rs) => selectHasInFlightPush(rs.upload)),
-}))(Sidebar);
+      <Search />
+
+      {enableTabs ? <Tabs /> : <Shortcuts />}
+      <div style={{ flexGrow: 1 }} />
+      <PrimeDownload />
+      <SidebarItems className="no-shrink">
+        <SidebarLink
+          url="itch://downloads"
+          icon="download"
+          label={["sidebar.downloads"]}
+        />
+        <SidebarLink
+          url="itch://preferences"
+          icon="cog"
+          label={["sidebar.preferences"]}
+        />
+      </SidebarItems>
+    </SidebarDiv>
+  );
+};
+
+export default Sidebar;

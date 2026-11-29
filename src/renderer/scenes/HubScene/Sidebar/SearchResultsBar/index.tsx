@@ -1,9 +1,8 @@
 import classNames from "classnames";
 import { actions } from "common/actions";
-import { Dispatch } from "common/types";
 import { ambientWind, urlForSearch } from "common/util/navigation";
-import React from "react";
-import { hook } from "renderer/hocs/hook";
+import React, { useEffect, useRef } from "react";
+import { useAppDispatch } from "renderer/hooks/redux";
 import SearchResult, {
   LocalSearchSection,
   SetSearchHighlightFunc,
@@ -101,113 +100,91 @@ const SearchOnItchio = styled.button`
   }
 `;
 
-class SearchResultsBar extends React.PureComponent<Props> {
-  override render() {
-    const { open, query } = this.props;
-    if (!open || !query) {
-      return null;
-    }
-
-    return (
-      <ResultsContainer className={classNames("results-container", { open })}>
-        {this.resultsGrid()}
-      </ResultsContainer>
-    );
-  }
-
-  resultList: Element | null = null;
-  onResultList = (el: Element | null) => {
-    this.resultList = el;
-  };
-
-  override componentDidUpdate(prevProps: Props) {
-    if (this.props.query !== prevProps.query && this.resultList) {
-      this.resultList.scrollTop = 0;
-    }
-  }
-
-  onSearchOnItchio = () => {
-    const { dispatch } = this.props;
-    dispatch(actions.closeSearch({}));
-    dispatch(
-      actions.navigate({
-        wind: ambientWind(),
-        url: urlForSearch(this.props.query),
-      })
-    );
-  };
-
-  onSearchOnItchioMouseDown = (event: React.MouseEvent<HTMLButtonElement>) => {
-    // Keep the search input focused until this button's click handler runs.
-    event.preventDefault();
-  };
-
-  resultsGrid() {
-    const { highlight, query, loading, sections } = this.props;
-
-    const items: React.ReactElement<any>[] = [];
-
-    items.push(
-      <SearchOnItchio
-        key="search-on-itchio"
-        className={classNames({ chosen: highlight === 0 })}
-        onClick={this.onSearchOnItchio}
-        onMouseDown={this.onSearchOnItchioMouseDown}
-        onMouseMove={() => this.props.setSearchHighlight(0)}
-      >
-        <span className="query">{T(["search.on_itchio", { query }])}</span>
-        <span className="icon icon-arrow-right" />
-      </SearchOnItchio>
-    );
-
-    if (loading) {
-      items.push(
-        <LocalEmptyState key="loading">
-          {T(["sidebar.loading"])}
-        </LocalEmptyState>
-      );
-    } else if (!sections || sections.length === 0) {
-      items.push(
-        <LocalEmptyState key="no-local-results">
-          {T(["search.empty.no_local_results"])}
-        </LocalEmptyState>
-      );
-    } else {
-      let index = 1;
-      sections.forEach((section) => {
-        items.push(
-          <SectionLabel key={section.labelKey}>
-            {T([section.labelKey])}
-          </SectionLabel>
-        );
-        section.results.forEach((result) => {
-          items.push(
-            <SearchResult
-              key={`${result.kind}-${result.id}`}
-              result={result}
-              index={index}
-              chosen={index === highlight}
-              setSearchHighlight={this.props.setSearchHighlight}
-            />
-          );
-          index++;
-        });
-      });
-    }
-
-    return <ResultList ref={this.onResultList}>{items}</ResultList>;
-  }
-}
-
 interface Props {
   open: boolean;
   highlight: number;
   query: string;
   sections: LocalSearchSection[];
   loading: boolean;
-
-  dispatch: Dispatch;
   setSearchHighlight: SetSearchHighlightFunc;
 }
 
-export default hook()(SearchResultsBar);
+const SearchResultsBar = ({
+  open,
+  highlight,
+  query,
+  sections,
+  loading,
+  setSearchHighlight,
+}: Props) => {
+  const dispatch = useAppDispatch();
+  const resultList = useRef<HTMLDivElement>(null);
+
+  // new results start from the top
+  useEffect(() => {
+    if (resultList.current) {
+      resultList.current.scrollTop = 0;
+    }
+  }, [query]);
+
+  if (!open || !query) {
+    return null;
+  }
+
+  const onSearchOnItchio = () => {
+    dispatch(actions.closeSearch({}));
+    dispatch(
+      actions.navigate({
+        wind: ambientWind(),
+        url: urlForSearch(query),
+      })
+    );
+  };
+
+  // results are numbered across sections, 0 is the "search itch.io" row
+  let index = 0;
+
+  return (
+    <ResultsContainer className={classNames("results-container", { open })}>
+      <ResultList ref={resultList}>
+        <SearchOnItchio
+          className={classNames({ chosen: highlight === 0 })}
+          onClick={onSearchOnItchio}
+          // keep the search input focused until the click handler runs
+          onMouseDown={(ev) => ev.preventDefault()}
+          onMouseMove={() => setSearchHighlight(0)}
+        >
+          <span className="query">{T(["search.on_itchio", { query }])}</span>
+          <span className="icon icon-arrow-right" />
+        </SearchOnItchio>
+        {loading ? (
+          <LocalEmptyState>{T(["sidebar.loading"])}</LocalEmptyState>
+        ) : sections.length === 0 ? (
+          <LocalEmptyState>
+            {T(["search.empty.no_local_results"])}
+          </LocalEmptyState>
+        ) : (
+          sections.map((section) => (
+            <React.Fragment key={section.labelKey}>
+              <SectionLabel>{T([section.labelKey])}</SectionLabel>
+              {section.results.map((result) => {
+                index++;
+                return (
+                  <SearchResult
+                    key={`${result.kind}-${result.id}`}
+                    result={result}
+                    index={index}
+                    chosen={index === highlight}
+                    setSearchHighlight={setSearchHighlight}
+                  />
+                );
+              })}
+            </React.Fragment>
+          ))
+        )}
+      </ResultList>
+    </ResultsContainer>
+  );
+};
+
+export default SearchResultsBar;

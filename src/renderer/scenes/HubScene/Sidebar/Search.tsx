@@ -1,31 +1,25 @@
 import classNames from "classnames";
 import { actions } from "common/actions";
 import * as messages from "common/butlerd/messages";
-import { Dispatch } from "common/types";
 import {
   urlForBundle,
   urlForCollection,
   urlForGame,
   urlForSearch,
 } from "common/util/navigation";
-import React from "react";
+import React, { useLayoutEffect, useMemo, useRef, useState } from "react";
 import Floater from "renderer/basics/Floater";
 import { rcall } from "renderer/butlerd/rcall";
 import { doAsync } from "renderer/helpers/doAsync";
-import { hook } from "renderer/hocs/hook";
-import { Watcher } from "common/util/watcher";
-import { watchStore } from "renderer/hooks/useWatcher";
-import store from "renderer/store";
+import { useAppDispatch } from "renderer/hooks/redux";
+import { useProfile } from "renderer/hooks/useProfile";
+import { useWatcher } from "renderer/hooks/useWatcher";
 import SearchResultsBar from "renderer/scenes/HubScene/Sidebar/SearchResultsBar";
-import {
-  LocalSearchResult,
-  LocalSearchSection,
-} from "renderer/scenes/HubScene/Sidebar/SearchResultsBar/SearchResult";
+import { LocalSearchSection } from "renderer/scenes/HubScene/Sidebar/SearchResultsBar/SearchResult";
 import styled, * as styles from "renderer/styles";
 import { TString } from "renderer/t";
 import { debounce } from "common/util/rate-limit";
-import { IntlShape } from "react-intl";
-import { injectIntl } from "renderer/hocs/injectIntl";
+import { useIntl } from "react-intl";
 
 const SearchContainerContainer = styled.section`
   .relative-wrapper {
@@ -78,284 +72,203 @@ const SearchContainer = styled.div`
   }
 `;
 
-class Search extends React.PureComponent<Props, State> {
-  input: HTMLInputElement | null = null;
-  private unwatch = () => {};
+const Search = () => {
+  const dispatch = useAppDispatch();
+  const intl = useIntl();
+  const profile = useProfile();
 
-  constructor(props: Search["props"], context: any) {
-    super(props, context);
-    this.state = {
-      open: false,
-      loading: false,
-      highlight: 0,
-      sections: [],
-      query: "",
-      enterPending: false,
-    };
-  }
+  const [open, setOpen] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [highlight, setHighlight] = useState(0);
+  const [sections, setSections] = useState<LocalSearchSection[]>([]);
+  const [query, setQuery] = useState("");
+  const [enterPending, setEnterPending] = useState(false);
 
-  trigger = debounce((query: string) => {
-    if (!this.input || query !== this.input.value) {
-      return;
-    }
-    const { profileId } = this.props;
+  const input = useRef<HTMLInputElement>(null);
 
-    if (query == "") {
-      this.setState({
-        sections: [],
-        loading: false,
-      });
-      return;
-    }
+  // a search answers later, it has to see what the input says by then
+  const latest = useRef<{
+    query: string | null;
+    enterPending: boolean;
+    open: boolean;
+    profileId: number;
+  }>({ query, enterPending, open, profileId: profile.id });
+  useLayoutEffect(() => {
+    latest.current = { query, enterPending, open, profileId: profile.id };
+  });
 
-    if (!profileId) {
-      // search only mounts in the (logged-in) hub scene, so this
-      // shouldn't happen - but don't fire a profile-less local search
-      return;
-    }
+  const setOpened = (open: boolean) => {
+    setOpen(open);
+    dispatch(actions.searchVisibilityChanged({ open }));
+  };
 
-    doAsync(async () => {
-      this.setState({ loading: true });
-      try {
-        const res = await rcall(messages.SearchLocal, {
-          profileId,
-          query,
-        });
-        if (query === this.state.query) {
-          this.setState({ sections: buildSections(res, query) });
-        }
-      } catch {
-        if (query === this.state.query) {
-          this.setState({ sections: [] });
-        }
-      } finally {
-        if (query !== this.state.query) {
+  const close = () => {
+    input.current?.blur();
+    setOpened(false);
+  };
+
+  const openItchioSearch = (query: string) => {
+    close();
+    dispatch(actions.navigate({ wind: "root", url: urlForSearch(query) }));
+  };
+
+  const trigger = useMemo(
+    () =>
+      debounce((query: string) => {
+        if (!input.current || query !== input.current.value) {
           return;
         }
-        this.setState({ loading: false, highlight: 0 });
-        if (this.state.enterPending) {
-          this.setState({ enterPending: false });
-          if (this.state.open) {
-            this.openItchioSearch(query);
-          }
+
+        if (query == "") {
+          setSections([]);
+          setLoading(false);
+          return;
         }
-      }
+
+        doAsync(async () => {
+          setLoading(true);
+          try {
+            const res = await rcall(messages.SearchLocal, {
+              profileId: latest.current.profileId,
+              query,
+            });
+            if (query === latest.current.query) {
+              setSections(buildSections(res, query));
+            }
+          } catch {
+            if (query === latest.current.query) {
+              setSections([]);
+            }
+          } finally {
+            if (query === latest.current.query) {
+              setLoading(false);
+              setHighlight(0);
+              if (latest.current.enterPending) {
+                setEnterPending(false);
+                if (latest.current.open) {
+                  openItchioSearch(query);
+                }
+              }
+            }
+          }
+        });
+      }, 100),
+    []
+  );
+
+  useLayoutEffect(
+    () => () => {
+      trigger.cancel();
+      // a search already sent to butler can still answer, it matches no query
+      latest.current = { ...latest.current, query: null };
+    },
+    [trigger]
+  );
+
+  useWatcher((watcher) => {
+    watcher.on(actions.focusSearch, async () => {
+      input.current?.focus();
+      input.current?.select();
+      setOpened(true);
     });
-  }, 100);
 
-  onFocus = (e: React.FocusEvent<HTMLInputElement>) => {
-    this.setOpened(true);
+    watcher.on(actions.commandBack, async () => close());
+    watcher.on(actions.closeSearch, async () => close());
+  });
+
+  const results = sections.flatMap((section) => section.results);
+
+  const moveHighlight = (offset: number) => {
+    // the "search itch.io" row counts as a result when there's a query
+    const numResults = results.length + (query ? 1 : 0);
+    setHighlight((highlight) =>
+      Math.max(0, Math.min(highlight + offset, numResults - 1))
+    );
   };
 
-  onBlur = (e: React.FocusEvent<HTMLInputElement>) => {
-    this.setOpened(false);
+  const openHighlightedResult = () => {
+    const result = results[highlight - 1];
+    if (!result) {
+      openItchioSearch(query);
+      return;
+    }
+
+    close();
+    dispatch(actions.navigate({ wind: "root", url: result.url }));
   };
 
-  onChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const onChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const query = e.currentTarget.value;
-    this.setState({
-      query,
-      loading: query !== "",
-      highlight: 0,
-      enterPending: false,
-    });
-    this.trigger(query);
+    setQuery(query);
+    setLoading(query !== "");
+    setHighlight(0);
+    setEnterPending(false);
+    trigger(query);
   };
 
-  flatResults(): LocalSearchResult[] {
-    const out: LocalSearchResult[] = [];
-    for (const section of this.state.sections) {
-      out.push(...section.results);
-    }
-    return out;
-  }
-
-  searchHighlightOffset(offset: number) {
-    let highlight = this.state.highlight + offset;
-    const numResults = this.flatResults().length + (this.state.query ? 1 : 0);
-
-    if (numResults == 0) {
-      highlight = 0;
-    } else {
-      if (highlight >= numResults) {
-        highlight = numResults - 1;
-      }
-      if (highlight < 0) {
-        highlight = 0;
-      }
-    }
-
-    this.setState({ highlight });
-  }
-
-  setSearchHighlight = (index: number) => {
-    this.setState({ highlight: index });
-  };
-
-  onKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+  const onKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     const { key } = e;
-
-    let passthrough = false;
 
     if (key === "Escape") {
       // default behavior is to clear - don't
     } else if (key === "ArrowDown") {
-      this.searchHighlightOffset(1);
+      moveHighlight(1);
       // default behavior is to jump to end of input - don't
     } else if (key === "ArrowUp") {
-      this.searchHighlightOffset(-1);
+      moveHighlight(-1);
       // default behavior is to jump to start of input - don't
     } else if (key === "Enter") {
-      if (this.state.loading) {
-        this.setState({ enterPending: true });
+      if (loading) {
+        setEnterPending(true);
       } else {
-        this.openHighlightedResult();
+        openHighlightedResult();
       }
     } else {
-      passthrough = true;
-    }
-
-    if (!passthrough) {
-      e.preventDefault();
-      e.stopPropagation();
-      return false;
-    }
-    return true;
-  };
-
-  openHighlightedResult = () => {
-    const { highlight } = this.state;
-    const result = this.flatResults()[highlight - 1];
-    if (!result) {
-      this.openItchioSearch();
       return;
     }
 
-    this.setOpened(false);
-    if (this.input) {
-      this.input.blur();
-    }
-    this.props.dispatch(
-      actions.navigate({
-        wind: "root",
-        url: result.url,
-      })
-    );
+    e.preventDefault();
+    e.stopPropagation();
   };
 
-  openItchioSearch = (query = this.state.query) => {
-    this.setOpened(false);
-    if (this.input) {
-      this.input.blur();
-    }
-    this.props.dispatch(
-      actions.navigate({
-        wind: "root",
-        url: urlForSearch(query),
-      })
-    );
-  };
-
-  override componentDidMount() {
-    this.unwatch = watchStore(store, (watcher) => this.subscribe(watcher));
-  }
-
-  override componentWillUnmount() {
-    this.unwatch();
-  }
-
-  subscribe(watcher: Watcher) {
-    watcher.on(actions.focusSearch, async (store, action) => {
-      if (this.input) {
-        this.input.focus();
-        this.input.select();
-      }
-      this.setOpened(true);
-    });
-
-    watcher.on(actions.commandBack, async (store, action) => {
-      if (this.input) {
-        this.input.blur();
-      }
-      this.setOpened(false);
-    });
-
-    watcher.on(actions.closeSearch, async (store, action) => {
-      if (this.input) {
-        this.input.blur();
-      }
-      this.setOpened(false);
-    });
-  }
-
-  override render() {
-    const { intl } = this.props;
-    const { loading, open } = this.state;
-
-    return (
-      <SearchContainerContainer>
-        <SearchContainer className={classNames({ open })}>
-          <input
-            id="search"
-            ref={this.gotInput}
-            type="search"
-            placeholder={TString(intl, ["search.placeholder"]) + "..."}
-            onKeyDown={this.onKeyDown}
-            onChange={this.onChange}
-            onBlur={this.onBlur}
-            onFocus={this.onFocus}
-          />
-          {loading ? (
-            <div
-              className={classNames("search-icon search-icon-loading", {
-                "enter-pending": this.state.enterPending,
-              })}
-            >
-              <Floater tiny />
-            </div>
-          ) : (
-            <span className="icon icon-search search-icon" />
-          )}
-          <div className="relative-wrapper">
-            <SearchResultsBar
-              sections={this.state.sections}
-              loading={this.state.loading}
-              open={this.state.open}
-              query={this.state.query}
-              highlight={this.state.highlight}
-              setSearchHighlight={this.setSearchHighlight}
-            />
+  return (
+    <SearchContainerContainer>
+      <SearchContainer className={classNames({ open })}>
+        <input
+          id="search"
+          ref={input}
+          type="search"
+          placeholder={TString(intl, ["search.placeholder"]) + "..."}
+          onKeyDown={onKeyDown}
+          onChange={onChange}
+          onBlur={() => setOpened(false)}
+          onFocus={() => setOpened(true)}
+        />
+        {loading ? (
+          <div
+            className={classNames("search-icon search-icon-loading", {
+              "enter-pending": enterPending,
+            })}
+          >
+            <Floater tiny />
           </div>
-        </SearchContainer>
-      </SearchContainerContainer>
-    );
-  }
-
-  gotInput = (input: HTMLInputElement) => {
-    this.input = input;
-  };
-
-  setOpened(open: boolean) {
-    this.setState({ open });
-    const { dispatch } = this.props;
-    dispatch(actions.searchVisibilityChanged({ open }));
-  }
-}
-
-interface Props {
-  profileId: number | null;
-  dispatch: Dispatch;
-  intl: IntlShape;
-}
-
-interface State {
-  highlight: number;
-  loading: boolean;
-  open: boolean;
-  sections: LocalSearchSection[];
-  query: string;
-  enterPending: boolean;
-}
+        ) : (
+          <span className="icon icon-search search-icon" />
+        )}
+        <div className="relative-wrapper">
+          <SearchResultsBar
+            sections={sections}
+            loading={loading}
+            open={open}
+            query={query}
+            highlight={highlight}
+            setSearchHighlight={setHighlight}
+          />
+        </div>
+      </SearchContainer>
+    </SearchContainerContainer>
+  );
+};
 
 function buildSections(
   res: messages.SearchLocalResult,
@@ -423,6 +336,4 @@ function buildSections(
   return sections.sort((a, b) => score(a) - score(b));
 }
 
-export default hook((map) => ({
-  profileId: map((rs) => (rs.profile.profile ? rs.profile.profile.id : null)),
-}))(injectIntl(Search));
+export default Search;

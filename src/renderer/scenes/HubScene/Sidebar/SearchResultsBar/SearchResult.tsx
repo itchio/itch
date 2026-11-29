@@ -1,11 +1,11 @@
 import classNames from "classnames";
 import { actions } from "common/actions";
-import { Dispatch, LocalizedString } from "common/types";
+import { LocalizedString } from "common/types";
 import { ambientWind } from "common/util/navigation";
-import React from "react";
+import React, { useEffect, useRef } from "react";
 import Cover from "renderer/basics/Cover";
 import { whenClickNavigates } from "renderer/helpers/whenClickNavigates";
-import { hook } from "renderer/hocs/hook";
+import { useAppDispatch } from "renderer/hooks/redux";
 import styled, * as styles from "renderer/styles";
 import { T } from "renderer/t";
 
@@ -104,60 +104,32 @@ const iconForKind: Record<LocalSearchResultKind, string> = {
   collection: "video_collection",
 };
 
-class SearchResult extends React.PureComponent<Props> {
-  private divRef = React.createRef<HTMLDivElement>();
+export type SetSearchHighlightFunc = (index: number) => void;
 
-  override componentDidUpdate() {
-    if (this.props.chosen && this.divRef.current) {
-      this.divRef.current.scrollIntoView({ block: "nearest" });
+interface Props {
+  result: LocalSearchResult;
+  chosen: boolean;
+  index: number;
+  setSearchHighlight: SetSearchHighlightFunc;
+}
+
+const SearchResult = ({ result, chosen, index, setSearchHighlight }: Props) => {
+  const dispatch = useAppDispatch();
+  const div = useRef<HTMLDivElement>(null);
+
+  // keeps the keyboard selection in view
+  useEffect(() => {
+    if (chosen) {
+      div.current?.scrollIntoView({ block: "nearest" });
     }
-  }
+  }, [chosen]);
 
-  override render() {
-    const { result, chosen } = this.props;
-
-    return (
-      <SearchResultDiv
-        ref={this.divRef}
-        className={classNames("search-result", { chosen })}
-        data-result-kind={result.kind}
-        data-result-id={result.id}
-        onMouseDown={this.onClick}
-        onMouseMove={this.onMouseMove}
-      >
-        <SectionDiv>
-          <TitleDiv>
-            <Title>{result.title}</Title>
-          </TitleDiv>
-          {result.subtitle ? <ShortText>{T(result.subtitle)}</ShortText> : null}
-        </SectionDiv>
-        <div className="cover-container">
-          {result.coverUrl ? (
-            <Cover
-              hover={false}
-              showGifMarker={false}
-              className="cover"
-              gameId={result.kind === "game" ? result.id : 0}
-              coverUrl={result.coverUrl}
-              stillCoverUrl={result.stillCoverUrl}
-            />
-          ) : (
-            <IconPlaceholder
-              className={`icon icon-${iconForKind[result.kind]}`}
-            />
-          )}
-        </div>
-      </SearchResultDiv>
-    );
-  }
-
-  onClick = (ev: React.MouseEvent<any>) => {
+  const onClick = (ev: React.MouseEvent<any>) => {
     whenClickNavigates(ev, ({ background }) => {
       if (background) {
         ev.preventDefault();
       }
 
-      const { result, dispatch } = this.props;
       dispatch(
         actions.navigate({
           wind: ambientWind(),
@@ -169,19 +141,39 @@ class SearchResult extends React.PureComponent<Props> {
     });
   };
 
-  onMouseMove = (ev: React.MouseEvent<any>) => {
-    this.props.setSearchHighlight(this.props.index);
-  };
-}
+  return (
+    <SearchResultDiv
+      ref={div}
+      className={classNames("search-result", { chosen })}
+      data-result-kind={result.kind}
+      data-result-id={result.id}
+      onMouseDown={onClick}
+      onMouseMove={() => setSearchHighlight(index)}
+    >
+      <SectionDiv>
+        <TitleDiv>
+          <Title>{result.title}</Title>
+        </TitleDiv>
+        {result.subtitle ? <ShortText>{T(result.subtitle)}</ShortText> : null}
+      </SectionDiv>
+      <div className="cover-container">
+        {result.coverUrl ? (
+          <Cover
+            hover={false}
+            showGifMarker={false}
+            className="cover"
+            gameId={result.kind === "game" ? result.id : 0}
+            coverUrl={result.coverUrl}
+            stillCoverUrl={result.stillCoverUrl}
+          />
+        ) : (
+          <IconPlaceholder
+            className={`icon icon-${iconForKind[result.kind]}`}
+          />
+        )}
+      </div>
+    </SearchResultDiv>
+  );
+};
 
-export type SetSearchHighlightFunc = (index: number) => void;
-
-interface Props {
-  result: LocalSearchResult;
-  chosen: boolean;
-  index: number;
-  dispatch: Dispatch;
-  setSearchHighlight: SetSearchHighlightFunc;
-}
-
-export default hook()(SearchResult);
+export default React.memo(SearchResult);
