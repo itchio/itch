@@ -3,15 +3,9 @@ import { actions } from "common/actions";
 import * as colors from "common/constants/colors";
 import { specToButton } from "common/helpers/spec-to-button";
 import modals from "renderer/modals";
-import {
-  Action,
-  Dispatch,
-  Modal,
-  ModalButton,
-  ModalButtonSpec,
-} from "common/types";
+import { Action, Modal, ModalButton, ModalButtonSpec } from "common/types";
 import { ambientWind, ambientWindState } from "common/util/navigation";
-import React from "react";
+import React, { useCallback, useLayoutEffect, useRef } from "react";
 import HintTooltip from "renderer/App/HintTooltip";
 import Button from "renderer/basics/Button";
 import { HoverCover } from "renderer/basics/Cover";
@@ -24,16 +18,12 @@ import RowButton, {
   Tag,
 } from "renderer/basics/RowButton";
 import TimeAgo from "renderer/basics/TimeAgo";
-import { hook } from "renderer/hocs/hook";
-import { Watcher } from "common/util/watcher";
-import { watchStore } from "renderer/hooks/useWatcher";
-import store from "renderer/store";
+import { useAppDispatch, useAppSelector } from "renderer/hooks/redux";
+import { useWatcher } from "renderer/hooks/useWatcher";
 import { modalWidgets } from "renderer/modal-widgets";
 import styled, * as styles from "renderer/styles";
 import { T } from "renderer/t";
 import { isSecretClick } from "common/helpers/secret-click";
-
-type Flavor = "normal" | "big";
 
 const ModalDialog = styled.dialog.withConfig({
   displayName: "AppModals-Dialog",
@@ -263,49 +253,263 @@ const BigButtonsDiv = styled.div`
   gap: 12px;
 `;
 
-class Modals extends React.PureComponent<Props, State> {
-  dialogRef = React.createRef<HTMLDialogElement>();
-  private unwatch = () => {};
+type WidgetPayload = typeof actions.modalResponse.payload;
+type OnButton = (button: ModalButton) => void;
 
-  constructor(props: Modals["props"], context: any) {
-    super(props, context);
-    this.state = {
-      widgetPayload: null,
-    };
+interface ButtonsProps {
+  buttons: ModalButtonSpec[];
+  onButton: OnButton;
+}
+
+const BigButtons = ({ buttons, onButton }: ButtonsProps) => (
+  <BigButtonsDiv>
+    {buttons.map((buttonSpec, index) => {
+      const button = specToButton(buttonSpec);
+      const { label, className = "", icon, id, tags, timeAgo } = button;
+
+      return (
+        <RowButton
+          id={id}
+          className={className}
+          key={index}
+          icon={icon}
+          onClick={() => onButton(button)}
+        >
+          <BigButtonContent>
+            <BigButtonRow>{T(label)}</BigButtonRow>
+
+            {tags || timeAgo ? (
+              <BigButtonRow>
+                {tags
+                  ? tags.map((tag, i) => (
+                      <Tag key={i}>
+                        {tag.icon ? <Icon icon={tag.icon} /> : null}
+                        {tag.label ? T(tag.label) : null}
+                      </Tag>
+                    ))
+                  : null}
+                {timeAgo ? (
+                  <Tag>
+                    <TimeAgo date={timeAgo.date} />
+                  </Tag>
+                ) : null}
+              </BigButtonRow>
+            ) : null}
+          </BigButtonContent>
+        </RowButton>
+      );
+    })}
+  </BigButtonsDiv>
+);
+
+const NormalButtons = ({ buttons, onButton }: ButtonsProps) => {
+  const leftButtons: JSX.Element[] = [];
+  const rightButtons: JSX.Element[] = [];
+
+  buttons.forEach((buttonSpec, index) => {
+    const button = specToButton(buttonSpec);
+    const { label, className = "", icon, id } = button;
+
+    (button.left ? leftButtons : rightButtons).push(
+      <Button
+        id={id}
+        primary={className !== "secondary"}
+        key={index}
+        onClick={() => onButton(button)}
+        icon={icon}
+        label={T(label)}
+      />
+    );
+  });
+
+  return (
+    <ButtonsDiv>
+      {leftButtons}
+      <Filler />
+      {rightButtons}
+    </ButtonsDiv>
+  );
+};
+
+const ModalCover = ({ modal }: { modal: Modal }) => {
+  const { coverUrl, stillCoverUrl } = modal;
+
+  if (!(stillCoverUrl || coverUrl)) {
+    return null;
   }
 
-  override componentDidMount() {
-    this.unwatch = watchStore(store, (watcher) => this.subscribe(watcher));
-    this.syncDialogState();
-    this.dialogRef.current?.addEventListener("cancel", this.onDialogCancel);
-    this.dialogRef.current?.addEventListener("close", this.onDialogClose);
-  }
+  return (
+    <div className="cover-container">
+      <HoverCover
+        gameId={0}
+        className="cover"
+        coverUrl={coverUrl}
+        stillCoverUrl={stillCoverUrl}
+      />
+    </div>
+  );
+};
 
-  override componentWillUnmount() {
-    this.unwatch();
-    this.dialogRef.current?.removeEventListener("cancel", this.onDialogCancel);
-    this.dialogRef.current?.removeEventListener("close", this.onDialogClose);
-  }
+interface ModalContentProps {
+  modal: Modal;
+  onButton: OnButton;
+  updatePayload: (payload: WidgetPayload) => void;
+}
 
-  override componentDidUpdate() {
-    this.syncDialogState();
-  }
+const ModalContent = ({
+  modal,
+  onButton,
+  updatePayload,
+}: ModalContentProps) => {
+  const dispatch = useAppDispatch();
+  const {
+    bigButtons = [],
+    buttons = [],
+    title = "",
+    message = "",
+    detail,
+    widget,
+  } = modal;
+  const Widget = widget ? modalWidgets[widget] : null;
 
-  syncDialogState() {
-    const { modal } = this.props;
-    const dialog = this.dialogRef.current;
-    if (!dialog) return;
-
-    if (modal && !dialog.open) {
-      dialog.showModal();
-    } else if (!modal && dialog.open) {
-      dialog.close();
+  const onDebugClick = (e: React.MouseEvent<any>) => {
+    if (isSecretClick(e)) {
+      dispatch(
+        actions.openModal(
+          modals.exploreJson.make({
+            wind: "root",
+            title: "Modal payload",
+            message: "",
+            widgetParams: {
+              data: modal,
+            },
+            fullscreen: true,
+          })
+        )
+      );
     }
-  }
+  };
 
-  subscribe(watcher: Watcher) {
+  return (
+    <ModalsDiv className="modal-div">
+      <HeaderDiv>
+        <span className="title" onClick={onDebugClick}>
+          {T(title)}
+        </span>
+        <Filler />
+        {modal.unclosable ? null : (
+          <IconButton
+            icon="cross"
+            onClick={() =>
+              dispatch(actions.closeModal({ wind: ambientWind() }))
+            }
+          />
+        )}
+      </HeaderDiv>
+
+      {message !== "" ? (
+        <div className="body">
+          <div className="message">
+            <div>{T(message)}</div>
+            {detail && <div className="secondary">{T(detail)}</div>}
+          </div>
+        </div>
+      ) : null}
+
+      {bigButtons.length > 0 ? (
+        <div className="big-wrapper">
+          <ModalCover modal={modal} />
+          <BigButtons buttons={bigButtons} onButton={onButton} />
+        </div>
+      ) : null}
+
+      {Widget ? <Widget modal={modal} updatePayload={updatePayload} /> : null}
+
+      {buttons.length > 0 ? (
+        <NormalButtons buttons={buttons} onButton={onButton} />
+      ) : null}
+    </ModalsDiv>
+  );
+};
+
+const Modals = () => {
+  const dispatch = useAppDispatch();
+  const modal = useAppSelector(
+    (rs): Modal | undefined => ambientWindState(rs)?.modals[0]
+  );
+  // what the widget wants sent back when a "widgetResponse" button is used.
+  // Only read on click, and widgets set it while they render, so it's a ref
+  const widgetPayload = useRef<WidgetPayload>(null);
+  const updatePayload = useCallback((payload: WidgetPayload) => {
+    widgetPayload.current = payload;
+  }, []);
+  const dialog = useRef<HTMLDialogElement>(null);
+
+  const onButton: OnButton = (button) => {
+    const action =
+      button.action === "widgetResponse"
+        ? actions.modalResponse(widgetPayload.current)
+        : (button.action as Action<any>);
+    dispatch(actions.closeModal({ wind: ambientWind(), action }));
+  };
+
+  // for the listeners below, which are set up once
+  const latest = useRef({ modal, onButton });
+  useLayoutEffect(() => {
+    latest.current = { modal, onButton };
+  });
+
+  // keeps the native dialog in step with the store
+  useLayoutEffect(() => {
+    const el = dialog.current;
+    if (!el) {
+      return;
+    }
+    if (modal && !el.open) {
+      el.showModal();
+    } else if (!modal && el.open) {
+      el.close();
+    }
+  });
+
+  useLayoutEffect(() => {
+    const el = dialog.current;
+    if (!el) {
+      return;
+    }
+
+    // escape
+    const onCancel = (e: Event) => {
+      if (latest.current.modal?.unclosable) {
+        e.preventDefault();
+      }
+    };
+
+    const onClose = () => {
+      // the close event is fired from a queued task, so by the time it runs a
+      // new modal may already have re-opened the dialog (closeModal with a
+      // follow-up action that opens another modal) - that close is stale and
+      // must not close the new modal
+      if (el.open) {
+        return;
+      }
+      const { modal } = latest.current;
+      if (modal) {
+        dispatch(actions.closeModal({ wind: ambientWind(), id: modal.id }));
+      }
+    };
+
+    el.addEventListener("cancel", onCancel);
+    el.addEventListener("close", onClose);
+    return () => {
+      el.removeEventListener("cancel", onCancel);
+      el.removeEventListener("close", onClose);
+    };
+  }, []);
+
+  useWatcher((watcher) => {
     watcher.on(actions.commandOk, async () => {
-      const { modal } = this.props;
+      const { modal, onButton } = latest.current;
       if (!modal) {
         return;
       }
@@ -316,302 +520,35 @@ class Modals extends React.PureComponent<Props, State> {
       }
 
       if (modal.buttons && modal.buttons.length > 0) {
-        let primaryButtons = modal.buttons.map(specToButton);
-        primaryButtons = primaryButtons.filter(
-          (b) => !b.className || !/secondary/.test(b.className)
-        );
+        const primaryButtons = modal.buttons
+          .map(specToButton)
+          .filter((b) => !b.className || !/secondary/.test(b.className));
         // if there's more than one primary button, or none at all, 'ok' does nothing
         if (primaryButtons.length === 1) {
-          const onClick = this.buttonOnClick(primaryButtons[0]);
-          onClick();
+          onButton(primaryButtons[0]);
         }
       }
     });
-  }
+  });
 
-  onDialogCancel = (e: Event) => {
-    const { modal } = this.props;
-    if (modal?.unclosable) {
-      e.preventDefault();
-    }
-  };
+  return (
+    <ModalDialog ref={dialog}>
+      {modal && (
+        <div
+          className={classNames("content", { fullscreen: modal.fullscreen })}
+        >
+          <ModalContent
+            modal={modal}
+            onButton={onButton}
+            updatePayload={updatePayload}
+          />
+        </div>
+      )}
+      {/* the dialog is in the browser's top layer, where Layout's
+          tooltip instance can't paint */}
+      {modal && <HintTooltip />}
+    </ModalDialog>
+  );
+};
 
-  onDialogClose = () => {
-    // the close event is fired from a queued task, so by the time it runs a
-    // new modal may already have re-opened the dialog (closeModal with a
-    // follow-up action that opens another modal) - that close is stale and
-    // must not close the new modal
-    if (this.dialogRef.current?.open) {
-      return;
-    }
-    const { modal, dispatch } = this.props;
-    if (modal) {
-      dispatch(actions.closeModal({ wind: ambientWind(), id: modal.id }));
-    }
-  };
-
-  override render() {
-    const { modal } = this.props;
-
-    return (
-      <ModalDialog ref={this.dialogRef}>
-        {modal && (
-          <div
-            className={classNames("content", { fullscreen: modal.fullscreen })}
-          >
-            {this.renderContent()}
-          </div>
-        )}
-        {/* the dialog is in the browser's top layer, where Layout's
-            tooltip instance can't paint */}
-        {modal && <HintTooltip />}
-      </ModalDialog>
-    );
-  }
-
-  renderContent() {
-    const { modal, dispatch } = this.props;
-
-    if (!modal) {
-      return null;
-    }
-
-    const {
-      bigButtons = [],
-      buttons = [],
-      title = "",
-      message = "",
-      detail,
-      widget,
-    } = modal;
-    return (
-      <ModalsDiv className="modal-div">
-        <HeaderDiv>
-          <span className="title" onClick={this.onDebugClick}>
-            {T(title)}
-          </span>
-          <Filler />
-          {modal.unclosable ? null : (
-            <IconButton icon="cross" onClick={this.onCloseModal} />
-          )}
-        </HeaderDiv>
-
-        {message !== "" ? (
-          <div className="body">
-            <div className="message">
-              <div>{T(message)}</div>
-              {detail && <div className="secondary">{T(detail)}</div>}
-            </div>
-          </div>
-        ) : null}
-
-        {bigButtons.length > 0 ? (
-          <div className="big-wrapper">
-            {this.renderCover(modal)}
-            {this.renderButtons(bigButtons, "big")}
-          </div>
-        ) : null}
-
-        {widget ? this.renderWidget(widget, modal) : null}
-
-        {this.renderButtons(buttons, "normal")}
-      </ModalsDiv>
-    );
-  }
-
-  onCloseModal = () => {
-    const { dispatch } = this.props;
-    dispatch(
-      actions.closeModal({
-        wind: ambientWind(),
-      })
-    );
-  };
-
-  onDebugClick = (e: React.MouseEvent<any>) => {
-    if (isSecretClick(e)) {
-      const { dispatch } = this.props;
-      dispatch(
-        actions.openModal(
-          modals.exploreJson.make({
-            wind: "root",
-            title: "Modal payload",
-            message: "",
-            widgetParams: {
-              data: this.props.modal,
-            },
-            fullscreen: true,
-          })
-        )
-      );
-      return;
-    }
-  };
-
-  renderCover(modal: Modal): JSX.Element | null {
-    const { coverUrl, stillCoverUrl } = modal;
-
-    if (!(stillCoverUrl || coverUrl)) {
-      return null;
-    }
-
-    return (
-      <div className="cover-container">
-        <HoverCover
-          gameId={0}
-          className="cover"
-          coverUrl={coverUrl}
-          stillCoverUrl={stillCoverUrl}
-        />
-      </div>
-    );
-  }
-
-  renderButtons(buttons: ModalButtonSpec[], flavor: Flavor) {
-    if (buttons.length === 0) {
-      return null;
-    }
-
-    switch (flavor) {
-      case "big":
-        return this.renderBigButtons(buttons);
-      case "normal":
-        return this.renderNormalButtons(buttons);
-      default:
-        return <div>?</div>;
-    }
-  }
-
-  renderBigButtons(buttons: ModalButtonSpec[]) {
-    return (
-      <BigButtonsDiv>
-        {buttons.map((buttonSpec, index) => {
-          const button = specToButton(buttonSpec);
-          const { label, className = "", icon, id, tags, timeAgo } = button;
-          let onClick = this.buttonOnClick(button);
-
-          return (
-            <RowButton
-              id={id}
-              className={className}
-              key={index}
-              icon={icon}
-              onClick={onClick}
-            >
-              <BigButtonContent>
-                <BigButtonRow>{T(label)}</BigButtonRow>
-
-                {tags || timeAgo ? (
-                  <BigButtonRow>
-                    {tags
-                      ? tags.map((tag, i) => {
-                          return (
-                            <Tag key={i}>
-                              {tag.icon ? <Icon icon={tag.icon} /> : null}
-                              {tag.label ? T(tag.label) : null}
-                            </Tag>
-                          );
-                        })
-                      : null}
-                    {timeAgo ? (
-                      <Tag>
-                        <TimeAgo date={timeAgo.date} />
-                      </Tag>
-                    ) : null}
-                  </BigButtonRow>
-                ) : null}
-              </BigButtonContent>
-            </RowButton>
-          );
-        })}
-      </BigButtonsDiv>
-    );
-  }
-
-  renderNormalButtons(buttons: ModalButtonSpec[]) {
-    let leftButtons: JSX.Element[] = [];
-    let rightButtons: JSX.Element[] = [];
-
-    let index = 0;
-    for (const buttonSpec of buttons) {
-      const button = specToButton(buttonSpec);
-      const { label, className = "", icon, id } = button;
-      let onClick = this.buttonOnClick(button);
-
-      let list = button.left ? leftButtons : rightButtons;
-      list.push(
-        <Button
-          id={id}
-          primary={className !== "secondary"}
-          key={index}
-          onClick={onClick}
-          icon={icon}
-          label={T(label)}
-        />
-      );
-      index++;
-    }
-
-    return (
-      <ButtonsDiv>
-        {leftButtons}
-        <Filler />
-        {rightButtons}
-      </ButtonsDiv>
-    );
-  }
-
-  buttonOnClick(button: ModalButton): () => void {
-    const { dispatch } = this.props;
-    const { action } = button;
-
-    let onClick: () => void;
-    if (action === "widgetResponse") {
-      onClick = () => {
-        const action = actions.modalResponse(this.state.widgetPayload);
-        dispatch(actions.closeModal({ wind: ambientWind(), action }));
-      };
-    } else {
-      onClick = () =>
-        dispatch(
-          actions.closeModal({
-            wind: ambientWind(),
-            action: action as Action<any>,
-          })
-        );
-    }
-    return onClick;
-  }
-
-  renderWidget(widget: string, modal: Modal): JSX.Element | null {
-    const Component = modalWidgets[widget];
-    if (!Component) {
-      return null;
-    }
-    return <Component modal={modal} updatePayload={this.updatePayload} />;
-  }
-
-  updatePayload = (payload: typeof actions.modalResponse.payload) => {
-    this.setState({ widgetPayload: payload });
-  };
-}
-
-interface Props {
-  modal: Modal | undefined;
-  dispatch: Dispatch;
-}
-
-interface State {
-  widgetPayload?: typeof actions.modalResponse.payload;
-}
-
-export default hook((map) => ({
-  modal: map((rs) => {
-    const s = ambientWindState(rs);
-    if (s) {
-      return s.modals[0];
-    } else {
-      return undefined;
-    }
-  }),
-}))(Modals);
+export default Modals;
