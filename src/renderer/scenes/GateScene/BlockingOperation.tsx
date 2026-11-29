@@ -1,13 +1,13 @@
 import { actions } from "common/actions";
 import urls from "common/constants/urls";
 import { fileSize } from "common/format/filesize";
-import { Dispatch, SetupOperation } from "common/types";
+import { SetupOperation } from "common/types";
 import React from "react";
 import Button from "renderer/basics/Button";
 import Icon from "renderer/basics/Icon";
 import Link from "renderer/basics/Link";
 import LoadingCircle from "renderer/basics/LoadingCircle";
-import { hook } from "renderer/hocs/hook";
+import { useAppDispatch, useAppSelector } from "renderer/hooks/redux";
 import styled from "renderer/styles";
 import { T } from "renderer/t";
 import DownloadProgressSpan from "renderer/basics/DownloadProgressSpan";
@@ -55,92 +55,24 @@ const Spacer = styled.div`
   min-width: 8px;
 `;
 
-class BlockingOperation extends React.PureComponent<Props> {
-  override render() {
-    const { dispatch, blockingOperation, windows } = this.props;
+interface Props {
+  blockingOperation: SetupOperation;
+}
 
-    const { message, icon, progressInfo } = blockingOperation;
-    const hasError = icon === "error";
-    let iconElement: JSX.Element;
-    if (hasError) {
-      iconElement = <Icon icon={icon} />;
-    } else {
-      iconElement = (
-        <LoadingCircle
-          wide
-          progress={progressInfo ? progressInfo.progress : -1}
-        />
-      );
-    }
+const BlockingOperation = ({ blockingOperation }: Props) => {
+  const dispatch = useAppDispatch();
+  const windows = useAppSelector((rs) => rs.system.windows);
 
-    const {
-      bps = 0,
-      eta = 0,
-      doneBytes = 0,
-      totalBytes = 0,
-    } = progressInfo ? progressInfo : {};
+  const { message, icon, progressInfo } = blockingOperation;
+  const hasError = icon === "error";
+  const {
+    bps = 0,
+    eta = 0,
+    doneBytes = 0,
+    totalBytes = 0,
+  } = progressInfo ?? {};
 
-    return (
-      <BlockingOperationDiv>
-        <div className="message">
-          {iconElement ? (
-            <>
-              {iconElement}
-              <Spacer />
-            </>
-          ) : null}
-          {T(message)}
-        </div>
-        {doneBytes > 0 ? (
-          <div className="progress">
-            {fileSize(doneBytes)} / {fileSize(totalBytes)}
-            {bps !== 0 || eta !== 0 ? (
-              <>
-                {" @ "}
-                <DownloadProgressSpan
-                  eta={eta}
-                  bps={bps}
-                  downloadsPaused={false}
-                />
-              </>
-            ) : null}
-          </div>
-        ) : null}
-        {hasError ? (
-          <>
-            <div className="error-actions">
-              <Button
-                icon="repeat"
-                label={T(["login.action.retry_setup"])}
-                onClick={this.onRetrySetup}
-              />
-              <Spacer />
-              <Button
-                icon="bug"
-                label={T(["grid.item.open_debug_log"])}
-                onClick={this.viewBlockingOperationLog}
-              />
-            </div>
-            {windows ? (
-              <p className="antivirus-message">
-                <Icon icon="lifebuoy" />
-                <Spacer />
-                {T(["login.status.antivirus_warning"])}
-                <Spacer />
-                <Link
-                  label={T(["toast.actions.learn_more"])}
-                  onClick={this.learnAboutAntivirus}
-                />
-              </p>
-            ) : null}
-          </>
-        ) : null}
-      </BlockingOperationDiv>
-    );
-  }
-
-  viewBlockingOperationLog = () => {
-    const { dispatch, blockingOperation } = this.props;
+  const viewLog = () => {
     dispatch(
       actions.openModal(
         modals.showError.make({
@@ -159,25 +91,72 @@ class BlockingOperation extends React.PureComponent<Props> {
     );
   };
 
-  onRetrySetup = () => {
-    const { dispatch } = this.props;
-    dispatch(actions.retrySetup({}));
-  };
+  return (
+    <BlockingOperationDiv>
+      <div className="message">
+        {hasError ? (
+          <Icon icon={icon} />
+        ) : (
+          <LoadingCircle
+            wide
+            progress={progressInfo ? progressInfo.progress : -1}
+          />
+        )}
+        <Spacer />
+        {T(message)}
+      </div>
+      {doneBytes > 0 ? (
+        <div className="progress">
+          {fileSize(doneBytes)} / {fileSize(totalBytes)}
+          {bps !== 0 || eta !== 0 ? (
+            <>
+              {" @ "}
+              <DownloadProgressSpan
+                eta={eta}
+                bps={bps}
+                downloadsPaused={false}
+              />
+            </>
+          ) : null}
+        </div>
+      ) : null}
+      {hasError ? (
+        <>
+          <div className="error-actions">
+            <Button
+              icon="repeat"
+              label={T(["login.action.retry_setup"])}
+              onClick={() => dispatch(actions.retrySetup({}))}
+            />
+            <Spacer />
+            <Button
+              icon="bug"
+              label={T(["grid.item.open_debug_log"])}
+              onClick={viewLog}
+            />
+          </div>
+          {windows ? (
+            <p className="antivirus-message">
+              <Icon icon="lifebuoy" />
+              <Spacer />
+              {T(["login.status.antivirus_warning"])}
+              <Spacer />
+              <Link
+                label={T(["toast.actions.learn_more"])}
+                onClick={() =>
+                  dispatch(
+                    actions.openInExternalBrowser({
+                      url: urls.windowsAntivirus,
+                    })
+                  )
+                }
+              />
+            </p>
+          ) : null}
+        </>
+      ) : null}
+    </BlockingOperationDiv>
+  );
+};
 
-  learnAboutAntivirus = () => {
-    const { dispatch } = this.props;
-    dispatch(actions.openInExternalBrowser({ url: urls.windowsAntivirus }));
-  };
-}
-
-// props
-
-interface Props {
-  blockingOperation: SetupOperation;
-  windows: boolean;
-  dispatch: Dispatch;
-}
-
-export default hook((map) => ({
-  windows: map((rs) => rs.system.windows),
-}))(BlockingOperation);
+export default BlockingOperation;

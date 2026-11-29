@@ -1,7 +1,6 @@
-import React from "react";
-const Profiler = require("react").unstable_Profiler;
+import React, { useState } from "react";
 import { IntlProvider } from "react-intl";
-import { hook } from "renderer/hocs/hook";
+import { useAppSelector } from "renderer/hooks/redux";
 import { theme, ThemeProvider, StyleSheetManager } from "renderer/styles";
 import AppContents from "renderer/App/AppContents";
 import equal from "react-fast-compare";
@@ -16,121 +15,108 @@ const defaultRichTextElements = {
   code: (chunks: React.ReactNode) => <code>{chunks}</code>,
 };
 
-class App extends React.PureComponent<Props, State> {
-  constructor(props: App["props"], context: any) {
-    super(props, context);
-    this.state = {
-      localeVersion: 1,
-      locale: "en",
-      messages: {},
-      localeMessages: {},
-      fallbackMessages: {},
-    };
+type Messages = { [id: string]: string };
+
+interface IntlState {
+  // what the store had when this was built
+  locale: string;
+  localeMessages: Messages;
+  fallbackMessages: Messages;
+
+  // what IntlProvider gets
+  resolvedLocale: string;
+  messages: Messages;
+  version: number;
+}
+
+function buildIntlState(
+  locale: string,
+  localeMessages: Messages,
+  fallbackMessages: Messages,
+  version: number
+): IntlState {
+  let resolvedLocale = locale;
+  let resolvedMessages = localeMessages;
+  if (!isLocaleValid(locale)) {
+    console.warn(`Invalid locale "${locale}", falling back to English`);
+    resolvedLocale = "en";
+    resolvedMessages = fallbackMessages;
   }
 
-  override render() {
-    if (enableProfiling) {
-      return (
-        <Profiler id="app" onRender={this.logProfile}>
-          {this.realRender()}
-        </Profiler>
-      );
-    } else {
-      return this.realRender();
-    }
-  }
-
-  logProfile: React.ProfilerOnRenderCallback = (
-    id,
-    phase,
-    actualTime,
-    baseTime,
-    startTime,
-    commitTime
-  ) => {
-    console.log(`${id}'s ${phase} phase:`);
-    console.log(`Actual time: ${actualTime}`);
-    console.log(`Base time: ${baseTime}`);
-    console.log(`Start time: ${startTime}`);
-    console.log(`Commit time: ${commitTime}`);
+  return {
+    locale,
+    localeMessages,
+    fallbackMessages,
+    resolvedLocale,
+    messages: { ...fallbackMessages, ...resolvedMessages },
+    version,
   };
+}
 
-  realRender() {
-    const { localeVersion, locale, messages } = this.state;
+const logProfile: React.ProfilerOnRenderCallback = (
+  id,
+  phase,
+  actualTime,
+  baseTime,
+  startTime,
+  commitTime
+) => {
+  console.log(`${id}'s ${phase} phase:`);
+  console.log(`Actual time: ${actualTime}`);
+  console.log(`Base time: ${baseTime}`);
+  console.log(`Start time: ${startTime}`);
+  console.log(`Commit time: ${commitTime}`);
+};
 
-    return (
-      <IntlProvider
-        key={localeVersion}
-        locale={locale}
-        messages={messages}
-        defaultRichTextElements={defaultRichTextElements}
-      >
-        <StyleSheetManager disableVendorPrefixes>
-          <ThemeProvider theme={theme}>
-            <AppContents />
-          </ThemeProvider>
-        </StyleSheetManager>
-      </IntlProvider>
+const App = () => {
+  const locale = useAppSelector((rs) => normalizeLocale(rs.i18n.lang));
+  const localeMessages = useAppSelector((rs): Messages => {
+    const { strings, lang } = rs.i18n;
+    return strings[lang] || strings[lang.substring(0, 2)] || emptyObj;
+  });
+  const fallbackMessages = useAppSelector(
+    (rs): Messages => rs.i18n.strings.en || emptyObj
+  );
+
+  // the store hands out new objects for the same strings, so compare by
+  // value: a new version remounts everything under IntlProvider
+  const [intl, setIntl] = useState(() =>
+    buildIntlState(locale, localeMessages, fallbackMessages, 1)
+  );
+  if (
+    locale !== intl.locale ||
+    !equal(localeMessages, intl.localeMessages) ||
+    !equal(fallbackMessages, intl.fallbackMessages)
+  ) {
+    setIntl(
+      buildIntlState(locale, localeMessages, fallbackMessages, intl.version + 1)
     );
   }
 
-  static getDerivedStateFromProps(
-    props: App["props"],
-    state: App["state"]
-  ): App["state"] | null {
-    if (
-      props.locale !== state.locale ||
-      !equal(props.localeMessages, state.localeMessages) ||
-      !equal(props.fallbackMessages, state.fallbackMessages)
-    ) {
-      let locale = props.locale;
-      let localeMessages = props.localeMessages;
+  const contents = (
+    <IntlProvider
+      key={intl.version}
+      locale={intl.resolvedLocale}
+      messages={intl.messages}
+      defaultRichTextElements={defaultRichTextElements}
+    >
+      <StyleSheetManager disableVendorPrefixes>
+        <ThemeProvider theme={theme}>
+          <AppContents />
+        </ThemeProvider>
+      </StyleSheetManager>
+    </IntlProvider>
+  );
 
-      if (!isLocaleValid(locale)) {
-        console.warn(`Invalid locale "${locale}", falling back to English`);
-        locale = "en";
-        localeMessages = props.fallbackMessages;
-      }
-
-      return {
-        locale,
-        localeMessages,
-        fallbackMessages: props.fallbackMessages,
-        localeVersion: state.localeVersion + 1,
-        messages: {
-          ...props.fallbackMessages,
-          ...localeMessages,
-        },
-      };
-    }
-    return null;
+  if (enableProfiling) {
+    return (
+      <React.Profiler id="app" onRender={logProfile}>
+        {contents}
+      </React.Profiler>
+    );
   }
-}
-
-interface Props {
-  locale: string;
-  localeMessages: {
-    [id: string]: string;
-  };
-  fallbackMessages: {
-    [id: string]: string;
-  };
-}
-
-interface State {
-  messages: {
-    [id: string]: string;
-  };
-  localeVersion: number;
-
-  locale: string;
-  localeMessages: {
-    [id: string]: string;
-  };
-  fallbackMessages: {
-    [id: string]: string;
-  };
-}
+  return contents;
+};
 
 const emptyObj = {};
 
@@ -148,11 +134,4 @@ function normalizeLocale(locale: string): string {
   return locale.replace(/_/g, "-");
 }
 
-export default hook((map) => ({
-  locale: map((rs) => normalizeLocale(rs.i18n.lang)),
-  localeMessages: map((rs) => {
-    const { strings, lang } = rs.i18n;
-    return strings[lang] || strings[lang.substring(0, 2)] || emptyObj;
-  }),
-  fallbackMessages: map((rs) => rs.i18n.strings.en || emptyObj),
-}))(App);
+export default App;
