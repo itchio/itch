@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useLayoutEffect, useRef, useState } from "react";
 import classNames from "classnames";
 import { lighten } from "polished";
 import styled, { css, singleLine, squircle } from "renderer/styles";
@@ -111,33 +111,28 @@ const OptionCheckmark = styled.span`
   }
 `;
 
-class OptionWrapper extends React.PureComponent<
-  React.HTMLAttributes<HTMLDivElement>
-> {
-  el: HTMLElement | null = null;
-
-  override render() {
-    return <OptionWrapperDiv {...this.props} ref={this.gotEl} />;
-  }
-
-  gotEl = (el: HTMLElement | null) => {
-    this.el = el;
-    if (this.el) {
-      this.updateScroll();
-    }
-  };
-
-  override componentDidUpdate() {
-    this.updateScroll();
-  }
-
-  updateScroll() {
-    const { className } = this.props;
-    if (this.el && /focused/.test(className ?? "")) {
-      (this.el as any).scrollIntoViewIfNeeded();
-    }
-  }
+interface OptionWrapperProps extends React.HTMLAttributes<HTMLDivElement> {
+  focused: boolean;
+  /** changes on every keyboard move, even one that stays on this option */
+  keyboardMoves: number;
 }
+
+const OptionWrapper = ({
+  focused,
+  keyboardMoves,
+  ...restProps
+}: OptionWrapperProps) => {
+  const el = useRef<HTMLDivElement>(null);
+
+  // keeps the focused option in view while moving with the keyboard
+  useLayoutEffect(() => {
+    if (focused) {
+      (el.current as any)?.scrollIntoViewIfNeeded();
+    }
+  }, [focused, keyboardMoves]);
+
+  return <OptionWrapperDiv {...restProps} ref={el} />;
+};
 
 export const Bar = styled.div`
   height: auto;
@@ -206,147 +201,172 @@ const keyboardFocusTimeout = 250;
 // unique DOM ids for aria-controls/aria-activedescendant wiring
 let instanceSeed = 0;
 
-export default class SimpleSelect<
-  OptionType extends BaseOptionType
-> extends React.PureComponent<Props<OptionType>, State<OptionType>> {
-  idPrefix: string;
+type OnChange<OptionType> = (value: OptionType) => void;
 
-  constructor(props: Props<OptionType>) {
-    super(props);
-    this.idPrefix = `simple-select-${++instanceSeed}`;
-    this.state = {
-      open: false,
-      focusedValue: props.options.find((o) => !o.isHeader),
-      search: "",
-      lastSearchAt: Date.now(),
-      lastKeyboardFocusAt: 0,
-    };
+interface Props<OptionType> {
+  options: OptionType[];
+  /** undefined when nothing is selected (yet) */
+  value: OptionType | undefined;
+  onChange: OnChange<OptionType>;
+  isLoading?: boolean;
+  OptionComponent?: React.ComponentType<OptionComponentProps<OptionType>>;
+  className?: string;
+  /** id of the element labelling this select, for screen readers */
+  ariaLabelledBy?: string;
+}
+
+// options arrays are often rebuilt by parent re-renders, so a stored
+// option reference can go stale; match by value, not identity
+function indexOfOption<OptionType extends BaseOptionType>(
+  options: OptionType[],
+  target: OptionType | undefined
+): number {
+  if (!target) {
+    return -1;
   }
+  return options.findIndex((x) => x === target || equal(x.value, target.value));
+}
 
-  override componentDidUpdate(prevProps: Props<OptionType>) {
-    const { open, focusedValue } = this.state;
-    // the option list can change while the menu stays open - e.g. an action
-    // option reveals more options and removes itself. if the focused option
-    // is gone, keyboard nav and aria-activedescendant would break, so move
-    // focus to the first newly-revealed option (falling back to the first
-    // selectable one).
+// nearest selectable (non-header) option index, scanning dir first,
+// then the opposite way; -1 if none
+function nearestSelectable(
+  options: BaseOptionType[],
+  from: number,
+  dir: 1 | -1
+): number {
+  for (let i = from; i >= 0 && i < options.length; i += dir) {
+    if (!options[i].isHeader) {
+      return i;
+    }
+  }
+  for (let i = from; i >= 0 && i < options.length; i -= dir) {
+    if (!options[i].isHeader) {
+      return i;
+    }
+  }
+  return -1;
+}
+
+const SimpleSelect = <OptionType extends BaseOptionType>({
+  options,
+  value,
+  onChange,
+  isLoading,
+  OptionComponent = DefaultOptionComponent,
+  className,
+  ariaLabelledBy,
+}: Props<OptionType>) => {
+  const [idPrefix] = useState(() => `simple-select-${++instanceSeed}`);
+  const [open, setOpen] = useState(false);
+  /** undefined when there are no options to focus */
+  const [focusedValue, setFocusedValue] = useState<OptionType | undefined>(() =>
+    options.find((o) => !o.isHeader)
+  );
+
+  // type-ahead and focus bookkeeping, nothing here is rendered
+  const search = useRef("");
+  const lastSearchAt = useRef(Date.now());
+  const lastKeyboardFocusAt = useRef(0);
+  // a type-ahead started while closed, applied once the options are in the DOM
+  const pendingSearch = useRef<string | null>(null);
+
+  const listboxId = `${idPrefix}-listbox`;
+  const optionId = (index: number) => `${idPrefix}-option-${index}`;
+
+  const [keyboardMoves, setKeyboardMoves] = useState(0);
+  const focusFromKeyboard = (option: OptionType) => {
+    setFocusedValue(option);
+    setKeyboardMoves((n) => n + 1);
+    lastKeyboardFocusAt.current = Date.now();
+  };
+
+  // lower-cased display text of an option: plain string labels directly,
+  // localized labels via their rendered DOM text (only available when open)
+  const optionText = (option: OptionType, index: number): string => {
+    if (typeof option.label === "string") {
+      return option.label.toLowerCase();
+    }
+    const el = document.getElementById(optionId(index));
+    if (el) {
+      return el.textContent.trim().toLowerCase();
+    }
+    return "";
+  };
+
+  const applySearch = (text: string) => {
+    search.current = text;
+    lastSearchAt.current = Date.now();
+
+    const match = options.find(
+      (x, i) => !x.isHeader && !x.onSelect && optionText(x, i).startsWith(text)
+    );
+    if (match) {
+      focusFromKeyboard(match);
+    }
+  };
+
+  // the option list can change while the menu stays open - e.g. an action
+  // option reveals more options and removes itself. if the focused option
+  // is gone, keyboard nav and aria-activedescendant would break, so move
+  // focus to the first newly-revealed option (falling back to the first
+  // selectable one).
+  const prevOptions = useRef(options);
+  useLayoutEffect(() => {
+    const prev = prevOptions.current;
+    prevOptions.current = options;
     if (!open || !focusedValue) {
       return;
     }
-    if (this.indexOfOption(focusedValue) !== -1) {
+    if (indexOfOption(options, focusedValue) !== -1) {
       return;
     }
-    const prevValues = new Set(
-      prevProps.options.map((o) => JSON.stringify(o.value))
-    );
-    const fresh = this.props.options.find(
+    const prevValues = new Set(prev.map((o) => JSON.stringify(o.value)));
+    const fresh = options.find(
       (o) =>
         !o.isHeader && !o.onSelect && !prevValues.has(JSON.stringify(o.value))
     );
     if (fresh) {
-      this.setState({ focusedValue: fresh });
+      setFocusedValue(fresh);
       return;
     }
-    const idx = this.nearestSelectable(0, 1);
-    this.setState({
-      focusedValue: idx >= 0 ? this.props.options[idx] : undefined,
-    });
-  }
+    const idx = nearestSelectable(options, 0, 1);
+    setFocusedValue(idx >= 0 ? options[idx] : undefined);
+  });
 
-  listboxId() {
-    return `${this.idPrefix}-listbox`;
-  }
-
-  optionId(index: number) {
-    return `${this.idPrefix}-option-${index}`;
-  }
-
-  // options arrays are often rebuilt by parent re-renders, so a stored
-  // option reference can go stale; match by value, not identity
-  indexOfOption(target: OptionType | undefined): number {
-    if (!target) {
-      return -1;
+  // after the effect above, so a type-ahead match is what ends up focused
+  useLayoutEffect(() => {
+    if (open && pendingSearch.current !== null) {
+      const text = pendingSearch.current;
+      pendingSearch.current = null;
+      applySearch(text);
     }
-    return this.props.options.findIndex(
-      (x) => x === target || equal(x.value, target.value)
-    );
-  }
+  }, [open]);
 
-  // nearest selectable (non-header) option index, scanning dir first,
-  // then the opposite way; -1 if none
-  nearestSelectable(from: number, dir: 1 | -1): number {
-    const { options } = this.props;
-    for (let i = from; i >= 0 && i < options.length; i += dir) {
-      if (!options[i].isHeader) {
-        return i;
-      }
+  const openMenu = () => {
+    setOpen(true);
+    setFocusedValue(value);
+  };
+
+  const closeMenu = () => {
+    setOpen(false);
+    // a type-ahead doesn't carry over to the next time the menu is used
+    search.current = "";
+  };
+
+  // run an action option's callback (menu stays open), or select the
+  // option and close
+  const choose = (option: OptionType | undefined) => {
+    if (option?.onSelect) {
+      option.onSelect();
+      return;
     }
-    for (let i = from; i >= 0 && i < options.length; i -= dir) {
-      if (!options[i].isHeader) {
-        return i;
-      }
+    closeMenu();
+    if (option != null) {
+      onChange(option);
     }
-    return -1;
-  }
+  };
 
-  override render() {
-    const {
-      value,
-      options,
-      OptionComponent = DefaultOptionComponent,
-      isLoading,
-      className,
-      ariaLabelledBy,
-    } = this.props;
-    const { open, focusedValue } = this.state;
-
-    const focusedIndex = this.indexOfOption(focusedValue);
-
-    return (
-      <SimpleSelectDiv className={className}>
-        <SimpleSelectButton
-          type="button"
-          role="combobox"
-          aria-expanded={open}
-          aria-haspopup="listbox"
-          aria-labelledby={ariaLabelledBy}
-          aria-controls={this.listboxId()}
-          aria-activedescendant={
-            open && focusedIndex >= 0 ? this.optionId(focusedIndex) : undefined
-          }
-          onClick={this.onToggle}
-          onKeyDown={this.onKeyDown}
-          onBlur={this.onBlur}
-        >
-          <ValueWrapper>
-            {value ? (
-              <OptionComponent option={value} />
-            ) : (
-              <DummyOption>Select...</DummyOption>
-            )}
-            <Filler />
-            {isLoading ? (
-              <>
-                <Floater />
-                <FloaterSpacer />
-              </>
-            ) : null}
-            <Bar aria-hidden="true" />
-            <IconWrapper aria-hidden="true">
-              {/* not the Icon component: its aria-label would leak the
-                  icon's internal name into the combobox value */}
-              <span className="icon icon-caret-down" />
-            </IconWrapper>
-          </ValueWrapper>
-        </SimpleSelectButton>
-        <OptionsAnchorDiv>{this.renderOptions()}</OptionsAnchorDiv>
-      </SimpleSelectDiv>
-    );
-  }
-
-  onKeyDown = (ev: React.KeyboardEvent<HTMLElement>) => {
-    const { open } = this.state;
-
+  const onKeyDown = (ev: React.KeyboardEvent<HTMLElement>) => {
     if (
       ev.key === "ArrowUp" ||
       ev.key === "PageUp" ||
@@ -357,29 +377,20 @@ export default class SimpleSelect<
     ) {
       ev.preventDefault();
       if (!open) {
-        this.open();
+        openMenu();
         return;
       }
 
-      const { options } = this.props;
-      let { focusedValue } = this.state;
-      if (!focusedValue) {
-        focusedValue = this.props.value;
-      }
-
-      if (!focusedValue) {
+      const current = focusedValue ?? value;
+      if (!current) {
         // nothing focused or selected yet: focus the first selectable option
-        const idx = this.nearestSelectable(0, 1);
+        const idx = nearestSelectable(options, 0, 1);
         if (idx >= 0) {
-          this.setState({
-            focusedValue: options[idx],
-            lastKeyboardFocusAt: Date.now(),
-          });
+          focusFromKeyboard(options[idx]);
         }
         return;
       }
-      let currentIndex = this.indexOfOption(focusedValue);
-      let newIndex = currentIndex;
+      let newIndex = indexOfOption(options, current);
       // which way to look when we land on a group header
       let dir: 1 | -1 = 1;
 
@@ -406,16 +417,12 @@ export default class SimpleSelect<
         newIndex = options.length - 1;
       }
 
-      newIndex = this.nearestSelectable(newIndex, dir);
+      newIndex = nearestSelectable(options, newIndex, dir);
       if (newIndex < 0) {
         return;
       }
 
-      let newFocusedValue = options[newIndex];
-      this.setState({
-        focusedValue: newFocusedValue,
-        lastKeyboardFocusAt: Date.now(),
-      });
+      focusFromKeyboard(options[newIndex]);
       return;
     }
 
@@ -424,9 +431,9 @@ export default class SimpleSelect<
       // toggle the menu right back open (or fire a spurious onChange)
       ev.preventDefault();
       if (open) {
-        this.commitFocused();
+        choose(focusedValue);
       } else {
-        this.open();
+        openMenu();
       }
       return;
     }
@@ -434,7 +441,7 @@ export default class SimpleSelect<
     if (ev.key === "Escape") {
       if (open) {
         ev.preventDefault();
-        this.close();
+        closeMenu();
       }
       return;
     }
@@ -444,214 +451,139 @@ export default class SimpleSelect<
     if (ev.key.length === 1 && !ev.ctrlKey && !ev.metaKey && !ev.altKey) {
       ev.preventDefault();
 
-      const state = this.state;
       const searchActive =
-        state.search !== "" &&
-        Date.now() - state.lastSearchAt <= searchClearThreshold;
+        search.current !== "" &&
+        Date.now() - lastSearchAt.current <= searchClearThreshold;
 
       // space acts like Enter (open/commit), unless it's continuing a
       // type-ahead search for a label with a space in it
       if (ev.key === " " && !searchActive) {
         if (open) {
-          this.commitFocused();
+          choose(focusedValue);
         } else {
-          this.open();
+          openMenu();
         }
         return;
       }
 
-      const prefix = searchActive ? state.search : "";
-      const search = (prefix + ev.key).toLowerCase();
-
-      const applySearch = () => {
-        this.setState({
-          search,
-          lastSearchAt: Date.now(),
-        });
-
-        const focusedValue = this.props.options.find(
-          (x, i) =>
-            !x.isHeader &&
-            !x.onSelect &&
-            this.optionText(x, i).startsWith(search)
-        );
-        if (focusedValue) {
-          this.setState({ focusedValue, lastKeyboardFocusAt: Date.now() });
-        }
-      };
+      const prefix = searchActive ? search.current : "";
+      const text = (prefix + ev.key).toLowerCase();
 
       if (open) {
-        applySearch();
+        applySearch(text);
       } else {
         // open first so localized option text is in the DOM to match against
-        this.setState(
-          { open: true, focusedValue: this.props.value },
-          applySearch
-        );
+        pendingSearch.current = text;
+        openMenu();
       }
     }
   };
 
-  // lower-cased display text of an option: plain string labels directly,
-  // localized labels via their rendered DOM text (only available when open)
-  optionText(option: OptionType, index: number): string {
-    if (typeof option.label === "string") {
-      return option.label.toLowerCase();
-    }
-    const el = document.getElementById(this.optionId(index));
-    if (el) {
-      return el.textContent.trim().toLowerCase();
-    }
-    return "";
-  }
-
-  renderOptions() {
-    const { open } = this.state;
-    if (!open) {
-      return null;
-    }
-    const { focusedValue } = this.state;
-    const {
-      options,
-      value,
-      OptionComponent = DefaultOptionComponent,
-    } = this.props;
-
-    const focusedIndex = this.indexOfOption(focusedValue);
-    const selectedIndex = this.indexOfOption(value);
-
-    return (
-      <OptionsDiv role="listbox" id={this.listboxId()}>
-        {options.map((option, i) => {
-          if (option.isHeader) {
-            return (
-              <GroupHeaderDiv
-                key={i}
-                // keeps option ids aligned with indices for aria/type-ahead
-                id={this.optionId(i)}
-                role="presentation"
-                // don't blur the trigger button (which would close the menu)
-                onMouseDown={this.onOptionMouseDown}
-              >
-                {T(option.label)}
-              </GroupHeaderDiv>
-            );
-          }
-          const focused = i === focusedIndex;
-          const selected = i === selectedIndex;
-          return (
-            <OptionWrapper
-              key={i}
-              id={this.optionId(i)}
-              role="option"
-              aria-selected={selected}
-              className={classNames({ focused, selected })}
-              data-value={JSON.stringify(option.value)}
-              onMouseDown={this.onOptionMouseDown}
-              onClick={this.onOptionClick}
-              onMouseEnter={this.onOptionMouseEnter}
-            >
-              <OptionCheckmark
-                aria-hidden="true"
-                className={classNames("icon icon-checkmark", { selected })}
-              />
-              <OptionComponent key={i} option={option} />
-            </OptionWrapper>
-          );
-        })}
-      </OptionsDiv>
-    );
-  }
-
-  onOptionMouseDown = (ev: React.MouseEvent<HTMLDivElement>) => {
-    // options live outside the trigger button now: without this, mousedown
-    // would blur the button and close the menu before the click lands.
-    // per-option (not on the listbox) so the scrollbar stays draggable
+  // options live outside the trigger button now: without this, mousedown
+  // would blur the button and close the menu before the click lands.
+  // per-option (not on the listbox) so the scrollbar stays draggable
+  const onOptionMouseDown = (ev: React.MouseEvent<HTMLDivElement>) => {
     ev.preventDefault();
   };
 
-  onOptionClick = (ev: React.MouseEvent<HTMLDivElement>) => {
-    ev.stopPropagation();
-    const option = this.getValueForWrapper(ev.currentTarget);
-    if (option?.onSelect) {
-      // action option: run its callback and leave the menu open
-      option.onSelect();
-      return;
-    }
-    if (option) {
-      this.props.onChange(option);
-    }
-    this.close();
-  };
+  const focusedIndex = indexOfOption(options, focusedValue);
+  const selectedIndex = indexOfOption(options, value);
 
-  // commit the focused option: run its action callback (menu stays open) or
-  // select its value and close
-  commitFocused() {
-    const focused = this.state.focusedValue;
-    if (focused?.onSelect) {
-      focused.onSelect();
-      return;
-    }
-    this.close();
-    if (focused != null) {
-      this.props.onChange(focused);
-    }
-  }
+  return (
+    <SimpleSelectDiv className={className}>
+      <SimpleSelectButton
+        type="button"
+        role="combobox"
+        aria-expanded={open}
+        aria-haspopup="listbox"
+        aria-labelledby={ariaLabelledBy}
+        aria-controls={listboxId}
+        aria-activedescendant={
+          open && focusedIndex >= 0 ? optionId(focusedIndex) : undefined
+        }
+        onClick={() => (open ? closeMenu() : openMenu())}
+        onKeyDown={onKeyDown}
+        onBlur={closeMenu}
+      >
+        <ValueWrapper>
+          {value ? (
+            <OptionComponent option={value} />
+          ) : (
+            <DummyOption>Select...</DummyOption>
+          )}
+          <Filler />
+          {isLoading ? (
+            <>
+              <Floater />
+              <FloaterSpacer />
+            </>
+          ) : null}
+          <Bar aria-hidden="true" />
+          <IconWrapper aria-hidden="true">
+            {/* not the Icon component: its aria-label would leak the
+                icon's internal name into the combobox value */}
+            <span className="icon icon-caret-down" />
+          </IconWrapper>
+        </ValueWrapper>
+      </SimpleSelectButton>
+      <OptionsAnchorDiv>
+        {open ? (
+          <OptionsDiv role="listbox" id={listboxId}>
+            {options.map((option, i) => {
+              if (option.isHeader) {
+                return (
+                  <GroupHeaderDiv
+                    key={i}
+                    // keeps option ids aligned with indices for aria/type-ahead
+                    id={optionId(i)}
+                    role="presentation"
+                    // don't blur the trigger button (which would close the menu)
+                    onMouseDown={onOptionMouseDown}
+                  >
+                    {T(option.label)}
+                  </GroupHeaderDiv>
+                );
+              }
+              const focused = i === focusedIndex;
+              const selected = i === selectedIndex;
+              return (
+                <OptionWrapper
+                  key={i}
+                  id={optionId(i)}
+                  role="option"
+                  aria-selected={selected}
+                  className={classNames({ focused, selected })}
+                  focused={focused}
+                  keyboardMoves={keyboardMoves}
+                  onMouseDown={onOptionMouseDown}
+                  onClick={(ev) => {
+                    ev.stopPropagation();
+                    choose(option);
+                  }}
+                  onMouseEnter={() => {
+                    // the mouse resting over the list must not steal focus
+                    // back right after a keyboard move scrolled it
+                    if (
+                      Date.now() - lastKeyboardFocusAt.current >=
+                      keyboardFocusTimeout
+                    ) {
+                      setFocusedValue(option);
+                    }
+                  }}
+                >
+                  <OptionCheckmark
+                    aria-hidden="true"
+                    className={classNames("icon icon-checkmark", { selected })}
+                  />
+                  <OptionComponent option={option} />
+                </OptionWrapper>
+              );
+            })}
+          </OptionsDiv>
+        ) : null}
+      </OptionsAnchorDiv>
+    </SimpleSelectDiv>
+  );
+};
 
-  onOptionMouseEnter = (ev: React.MouseEvent<HTMLDivElement>) => {
-    if (Date.now() - this.state.lastKeyboardFocusAt < keyboardFocusTimeout) {
-      return;
-    }
-
-    this.setState({ focusedValue: this.getValueForWrapper(ev.currentTarget) });
-  };
-
-  getValueForWrapper(el: HTMLElement) {
-    let dataValue = JSON.parse(el.dataset.value ?? "null") as any;
-    const { options } = this.props;
-    return options.find((o) => o.value === dataValue);
-  }
-
-  onToggle = () => {
-    if (this.state.open) {
-      this.close();
-    } else {
-      this.open();
-    }
-  };
-
-  onBlur = () => {
-    this.close();
-  };
-
-  open() {
-    this.setState({ open: true, focusedValue: this.props.value });
-  }
-
-  close() {
-    this.setState({ open: false });
-  }
-}
-
-type OnChange<OptionType> = (value: OptionType) => void;
-
-interface Props<OptionType> {
-  options: OptionType[];
-  /** undefined when nothing is selected (yet) */
-  value: OptionType | undefined;
-  onChange: OnChange<OptionType>;
-  isLoading?: boolean;
-  OptionComponent?: React.ComponentType<OptionComponentProps<OptionType>>;
-  className?: string;
-  /** id of the element labelling this select, for screen readers */
-  ariaLabelledBy?: string;
-}
-
-interface State<OptionType> {
-  open: boolean;
-  /** undefined when there are no options to focus */
-  focusedValue: OptionType | undefined;
-  search: string;
-  lastSearchAt: number;
-  lastKeyboardFocusAt: number;
-}
+export default SimpleSelect;
