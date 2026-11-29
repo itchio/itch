@@ -171,15 +171,14 @@ const flavorIcons: { [key: string]: string } = {
 
 // flavors that run on one OS. payloads (ROMs, .love, carts) don't, so the
 // host platform butler scanned for says nothing about them
-const platformFlavors = new Set<string>([
-  Flavor.NativeLinux,
-  Flavor.NativeWindows,
-  Flavor.NativeMacos,
-  Flavor.AppMacos,
-  Flavor.Script,
-  Flavor.ScriptWindows,
-  Flavor.MSI,
-]);
+const flavorPlatforms: { [key: string]: Platform } = {
+  [Flavor.NativeLinux]: Platform.Linux,
+  [Flavor.NativeWindows]: Platform.Windows,
+  [Flavor.NativeMacos]: Platform.OSX,
+  [Flavor.AppMacos]: Platform.OSX,
+  [Flavor.ScriptWindows]: Platform.Windows,
+  [Flavor.MSI]: Platform.Windows,
+};
 
 // butler has no launcher for most payloads and opens their folder instead
 function opensFolder(action: Action, target: LaunchTarget | null): boolean {
@@ -296,19 +295,18 @@ class PickManifestAction extends React.PureComponent<Props, State> {
     if (size) {
       detail.push(<span key="size">{fileSize(size)}</span>);
     }
-    const platform = target?.host.runtime.platform;
+    // an older butler sends no runners
+    const runner = target?.runners?.[0];
     const flavor = target?.strategy.candidate?.flavor;
-    if (
-      platform &&
-      platformLabels[platform] &&
-      flavor &&
-      platformFlavors.has(flavor)
-    ) {
+    const platform = runner?.platform ?? (flavor && flavorPlatforms[flavor]);
+    if (platform && platformLabels[platform]) {
       detail.push(<span key="platform">{T([platformLabels[platform]])}</span>);
     }
-    if (target?.host.wrapper) {
+    if (runner) {
       detail.push(
-        <span key="wine">{T(["prompt.manifest_action.via_wine"])}</span>
+        <span key="runner">
+          {T(["prompt.manifest_action.via_runner", { name: runner.name }])}
+        </span>
       );
     }
     if (opensFolder(action, target)) {

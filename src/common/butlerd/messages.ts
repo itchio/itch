@@ -15,10 +15,39 @@ export interface LaunchTarget {
    * For implicit launch targets, a minimal one will be generated.
    */
   action: Action;
-  /** Host this launch target was found for */
-  host: Host;
+  /**
+   * Deprecated. The runtime the target is run as: its first runner's
+   * when it has runners, otherwise the machine's. Clients should tell
+   * how a target runs from runners, and what it is from the strategy's
+   * candidate.
+   */
+  host: LaunchHost;
+  /**
+   * What can run this target when the machine doesn't run it itself,
+   * preferred first. Empty when the machine runs it.
+   */
+  runners: LaunchRunner[];
   /** Detailed launch strategy */
   strategy: StrategyResult;
+}
+
+/**
+ * undocumented
+ */
+export interface LaunchHost {
+  /** os + arch, e.g. windows-i386, linux-amd64 */
+  runtime: Runtime;
+}
+
+/**
+ * Something that runs executables built for another platform, like wine
+ * runs windows ones.
+ */
+export interface LaunchRunner {
+  /** Identifies the runner, for example "wine" */
+  name: string;
+  /** The platform whose executables it runs */
+  platform: Platform;
 }
 
 /**
@@ -433,14 +462,32 @@ export const SearchUsers = createRequest<SearchUsersParams, SearchUsersResult>(
 );
 
 /**
+ * undocumented
+ */
+export enum SearchLocalKind {
+  Games = "games",
+  Bundles = "bundles",
+  Collections = "collections",
+}
+
+/**
  * Result for Search.Local
  */
 export interface SearchLocalResult {
-  /** Games in the profile's library matching the query */
+  /**
+   * Games in the profile's library matching the query. Empty when
+   * games were not searched for.
+   */
   games: Game[];
-  /** Bundles owned by the profile matching the query */
+  /**
+   * Bundles owned by the profile matching the query. Empty when
+   * bundles were not searched for.
+   */
   bundles: Bundle[];
-  /** Collections in the profile's collection list matching the query */
+  /**
+   * Collections in the profile's collection list matching the query.
+   * Empty when collections were not searched for.
+   */
   collections: Collection[];
 }
 
@@ -2126,8 +2173,8 @@ export const SnoozeCave = createRequest<SnoozeCaveParams, SnoozeCaveResult>(
  */
 export interface LaunchGetTargetsResult {
   /**
-   * All launch targets found for the cave, in host preference order
-   * (targets for the native host come first)
+   * All launch targets found for the cave. Manifest actions are listed
+   * in manifest order.
    */
   targets: LaunchTarget[];
 }
@@ -3031,48 +3078,6 @@ export const PublishSteamSyncCancel = createRequest<
 >("Publish.SteamSync.Cancel");
 
 /**
- * undocumented
- */
-export interface Host {
-  /** os + arch, e.g. windows-i386, linux-amd64 */
-  runtime: Runtime;
-  /** wrapper tool (wine, etc.) that butler can launch itself */
-  wrapper?: Wrapper;
-  /** undocumented */
-  remoteLaunchName?: string;
-}
-
-/**
- * undocumented
- */
-export interface Wrapper {
-  /** wrapper {HERE} game.exe --launch-editor */
-  beforeTarget: string[];
-  /** wrapper game.exe {HERE} --launch-editor */
-  betweenTargetAndArgs: string[];
-  /** wrapper game.exe --launch-editor {HERE} */
-  afterArgs: string[];
-  /** full path to the wrapper, like "wine" */
-  wrapperBinary: string;
-  /** additional environment variables */
-  env: { [key: string]: string };
-  /**
-   * When this is true, the wrapper can't function like this:
-   *
-   * $ wine /path/to/game.exe
-   *
-   * It needs to function like this:
-   *
-   * $ cd /path/to
-   * $ wine game.exe
-   *
-   * This is at least true for wine, which cannot find required DLLs
-   * otherwise. This might be true for other wrappers, so it's an option here.
-   */
-  needRelativeTarget: boolean;
-}
-
-/**
  * A Verdict contains a wealth of information on how to "launch" or "open" a specific
  * folder.
  */
@@ -3110,6 +3115,8 @@ export interface Candidate {
   linuxInfo?: LinuxInfo;
   /** MacosInfo contains information specific to native macOS candidates */
   macosInfo?: MacosInfo;
+  /** AndroidInfo contains information specific to Android packages */
+  androidInfo?: AndroidInfo;
   /** LoveInfo contains information specific to Love2D bundles (`.love` files) */
   loveInfo?: LoveInfo;
   /** ScriptInfo contains information specific to shell scripts (`.sh`, `.bat` etc.) */
@@ -3129,7 +3136,8 @@ export interface Candidate {
    * "renpy" for its python and zsync, "electron" or "nwjs" for crashpad
    * and sandbox processes, "dotnet" for createdump, "java" for a bundled
    * JRE, "node" for anything under node_modules, "unity" and "unreal"
-   * for their crash handlers. Filter drops helpers.
+   * for their crash handlers, "android" for a split package, which only
+   * installs along with its base. Filter drops helpers.
    */
   helper?: string;
 }
@@ -3194,6 +3202,8 @@ export enum Flavor {
   ROM = "rom",
   // Playdate game bundle: the folder holding pdxinfo
   PlaydatePdx = "playdate-pdx",
+  // Android application package (.apk)
+  Android = "android",
 }
 
 /**
@@ -3254,8 +3264,22 @@ export enum WindowsInstallerType {
   Inno = "inno",
   // NSIS installers
   Nullsoft = "nsis",
-  // Self-extracting installers that 7-zip knows how to extract
+  // Any other self-extracting archive spellbook recognizes (Info-Zip,
+  // WinZip, InstallShield, WISE, ...)
   Archive = "archive",
+  // 7-Zip SFX module with a 7z archive appended
+  SevenZip = "7zip",
+  // WinRAR SFX module with a RAR or zip archive appended
+  WinRAR = "winrar",
+  // Stub with a cabinet appended, such as RPG Maker XP/VX/VX Ace
+  // "compress game data" exports
+  Cab = "cab",
+  // IExpress (wextract) package, cabinet stored as a resource. GameMaker
+  // Studio 1.x "single runtime executable" exports are these: they
+  // extract to a temporary folder and run the game from there.
+  IExpress = "iexpress",
+  // Clickteam Install Creator
+  Clickteam = "clickteam",
 }
 
 /**
@@ -3265,6 +3289,79 @@ export enum WindowsInstallerType {
 export interface MacosInfo {
   /** All CPU architectures found in the binary (for universal/fat binaries) */
   architectures?: Arch[];
+}
+
+/**
+ * Contains information specific to Android packages. Compatibility fields are
+ * what the package declares, not what was tested: an app that never mentions a
+ * gamepad may still work with one.
+ */
+export interface AndroidInfo {
+  /** Application id, stable across versions of the same app */
+  package?: string;
+  /** Name of this split when the package is one part of an app */
+  split?: string;
+  /** True when the app can't be installed without further split packages */
+  splitRequired?: boolean;
+  /** Internal version. The system refuses to update to a lower one. */
+  versionCode?: number;
+  /** Version shown to users. Empty when it is a resource reference. */
+  versionName?: string;
+  /** Lowest API level the package installs on. Zero when undeclared. */
+  minSdk?: number;
+  /** API level the package was built for */
+  targetSdk?: number;
+  /**
+   * Directories under lib/, such as arm64-v8a. Empty means no native code,
+   * which runs on any architecture.
+   */
+  abis?: string[];
+  /** Lowest OpenGL ES version the package requires, such as "3.0" */
+  glesVersion?: string;
+  /** Device features the package requires to install */
+  requiredFeatures?: string[];
+  /** Device features the package can use but does not need */
+  optionalFeatures?: string[];
+  /** Fully qualified component to start */
+  launcherActivity?: string;
+  /** Launcher surfaces the package declares across its activities */
+  launcherCategories?: string[];
+  /** Screen orientation of the launcher activity, in manifest notation */
+  orientation?: string;
+  /** Permissions the package requests */
+  permissions?: string[];
+  /** True for a debuggable build */
+  debuggable?: boolean;
+  /**
+   * True when the package links Google Play services, which some handhelds
+   * lack. It may still run without them.
+   */
+  playServices?: boolean;
+  /**
+   * Who signed the package. The system only updates an installed app from
+   * a package with the same signer.
+   */
+  signer?: AndroidSigner;
+}
+
+/**
+ * AndroidSigner identifies the certificate that signed an Android package
+ */
+export interface AndroidSigner {
+  /**
+   * SHA-256 of the DER certificate, in hex. Empty when no certificate could
+   * be read. Nothing here checks the signature, and certificates are
+   * public, so a forged package can claim any signer. A mismatch means
+   * something, a match proves nothing: only the system's check at install
+   * time does.
+   */
+  sha256?: string;
+  /** Certificate subject */
+  subject?: string;
+  /** Signature schemes present: "v1", "v2", "v3", "v3.1" */
+  schemes: string[];
+  /** True for the certificate build tools generate per machine */
+  debug?: boolean;
 }
 
 /**
@@ -3285,6 +3382,13 @@ export interface LinuxInfo {
    * build) or "eabi" (soft-float). Empty for other architectures.
    */
   abi?: string;
+  /**
+   * True when the executable is an AppImage: a runtime stub with the
+   * application packed behind it. The rest of this record describes
+   * the stub, not the application. Running it needs FUSE unless the
+   * image is unpacked first.
+   */
+  appImage?: boolean;
   /**
    * Program interpreter (PT_INTERP), such as /lib/ld-linux-armhf.so.3
    * or /lib/ld-musl-aarch64.so.1. Names the C library and ABI the
@@ -3321,6 +3425,12 @@ export interface LinuxInfo {
    * host substitute its own SDL at load time (SDL_DYNAMIC_API).
    */
   sdlDynamicApi?: boolean;
+  /**
+   * True when the SDL the executable imports ships with it, as a
+   * library next to it or in a lib directory. Display then includes
+   * that library's backends. Only filled when DeepProbe is set.
+   */
+  sdlShipped?: boolean;
   /**
    * Windowing and graphics libraries the executable, or the SDL it
    * bundles, can load: "x11", "wayland", "kmsdrm", "glfw", "egl", "gl",
@@ -3396,6 +3506,8 @@ export enum Engine {
   Python = "python",
   LibGDX = "libgdx",
   LWJGL = "lwjgl",
+  Flutter = "flutter",
+  Cordova = "cordova",
 }
 
 /**
@@ -4226,6 +4338,7 @@ export enum Platform {
   OSX = "osx",
   Windows = "windows",
   Linux = "linux",
+  Android = "android",
   Unknown = "unknown",
 }
 
@@ -4486,6 +4599,13 @@ export interface SearchLocalParams {
   profileId: number;
   /** undocumented */
   query: string;
+  /** What to search for. Everything, when empty or not specified. */
+  types?: SearchLocalKind[];
+  /**
+   * Maximum number of results for each of the types searched, at most
+   * 100. When not specified: 4 games, 3 bundles and 3 collections.
+   */
+  limit?: number;
 }
 
 /**
@@ -5495,6 +5615,13 @@ export interface LaunchGetTargetsParams {
    * the default sniff; leave it off unless the client acts on it.
    */
   deepProbe?: boolean;
+  /**
+   * The client runs an AppImage from a tree unpacked next to it
+   * (X.AppImage.d/AppRun) rather than mounting the image. An image
+   * whose tree has an AppRun is left out of the targets so the AppRun
+   * is listed in its place.
+   */
+  unpackedAppImages?: boolean;
 }
 
 /**
@@ -5534,7 +5661,7 @@ export interface LaunchParams {
   /**
    * Launch target to use, skipping the target picker. Matched against
    * manifest action names first, then against target paths (relative to
-   * the install folder); the first match in host preference order wins.
+   * the install folder); the first match wins.
    * Takes precedence over the launchTarget cave setting. If it matches
    * no target, the launch fails with CodeLaunchTargetNotFound.
    */
@@ -5563,6 +5690,11 @@ export interface LaunchParams {
    * target being launched, or the target will not be found.
    */
   runtimes?: string[];
+  /**
+   * Pass the same value that produced the target being launched, see
+   * @@LaunchGetTargetsParams.
+   */
+  unpackedAppImages?: boolean;
   /**
    * Client-supplied defaults for knobs that both the explicit params and
    * the cave's settings leave unset, typically sourced from a frontend's

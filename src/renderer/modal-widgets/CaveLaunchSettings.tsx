@@ -454,22 +454,22 @@ class CaveLaunchSettings extends React.PureComponent<Props, State> {
     const options: TargetOption[] = [
       { label: ["manage_cave.launch_settings.use_default"], value: NO_TARGET },
     ];
-    // the same action shows up once per host (wine adds a windows host on
-    // linux), butler launches the first match, so list each key once
-    const seen = new Set<string>();
+    const keys = new Set<string>();
     for (const target of targets ?? []) {
-      const { action, host } = target;
+      const { action } = target;
       if (!action.path) {
         continue;
       }
       const key = launchTargetKey(action);
-      if (seen.has(key)) {
-        continue;
-      }
-      seen.add(key);
+      keys.add(key);
       const path = normalizeTargetPath(action.path);
-      const detail = host.wrapper
-        ? ["manage_cave.launch_settings.launch_target.detail_wine", { path }]
+      // an older butler sends no runners
+      const runner = target.runners?.[0];
+      const detail = runner
+        ? [
+            "manage_cave.launch_settings.launch_target.detail_runner",
+            { path, name: runner.name },
+          ]
         : path;
       options.push({
         label: [
@@ -481,8 +481,8 @@ class CaveLaunchSettings extends React.PureComponent<Props, State> {
       });
     }
 
-    const stale = saved !== NO_TARGET && targets !== null && !seen.has(saved);
-    if (saved !== NO_TARGET && !seen.has(saved)) {
+    const stale = saved !== NO_TARGET && targets !== null && !keys.has(saved);
+    if (saved !== NO_TARGET && !keys.has(saved)) {
       options.push({
         label: saved,
         value: saved,
