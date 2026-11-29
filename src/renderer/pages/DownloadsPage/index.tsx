@@ -1,18 +1,17 @@
 import { actions } from "common/actions";
-import { Download, GameUpdate } from "common/butlerd/messages";
-import { Dispatch } from "common/types";
+import { Download } from "common/butlerd/messages";
 import {
   getFinishedDownloads,
   getPendingDownloads,
 } from "main/reactors/downloads/getters";
-import React from "react";
+import React, { useEffect } from "react";
 import Button from "renderer/basics/Button";
 import EmptyState from "renderer/basics/EmptyState";
 import Link from "renderer/basics/Link";
 import LoadingCircle from "renderer/basics/LoadingCircle";
-import { hook } from "renderer/hocs/hook";
 import { dispatchTabPageUpdate } from "renderer/hocs/tab-utils";
-import { withTab } from "renderer/hocs/withTab";
+import { useAppDispatch, useAppSelector } from "renderer/hooks/redux";
+import { useTab } from "renderer/hooks/useTab";
 import { FilterSpacer } from "renderer/pages/common/SortsAndFilters";
 import GameUpdateRow from "renderer/pages/DownloadsPage/GameUpdateRow";
 import Row from "renderer/pages/DownloadsPage/Row";
@@ -66,28 +65,151 @@ const DownloadsContentDiv = styled.div`
   }
 `;
 
-class DownloadsPage extends React.PureComponent<Props> {
-  override componentDidMount() {
-    dispatchTabPageUpdate(this.props, {
-      label: ["sidebar.downloads"],
-    });
+const Controls = () => {
+  const dispatch = useAppDispatch();
+  const paused = useAppSelector((rs) => rs.downloads.paused);
+  const onTogglePause = () => {
+    dispatch(actions.setDownloadsPaused({ paused: !paused }));
+  };
+
+  return (
+    <div className="global-controls">
+      {paused ? (
+        <PauseResumeButton icon="triangle-right" onClick={onTogglePause}>
+          {T(["status.downloads.resume_downloads"])}
+        </PauseResumeButton>
+      ) : (
+        <PauseResumeButton icon="pause" onClick={onTogglePause}>
+          {T(["status.downloads.pause_downloads"])}
+        </PauseResumeButton>
+      )}
+    </div>
+  );
+};
+
+const FirstItem = ({ item }: { item: Download | undefined }) => {
+  if (!item) {
+    return null;
   }
 
-  override render() {
-    return <DownloadsDiv>{this.renderContents()}</DownloadsDiv>;
+  return (
+    <>
+      <div className="section-bar">
+        <Title>{T(["status.downloads.category.active"])}</Title>
+      </div>
+
+      <Row key={item.id} item={item} first />
+    </>
+  );
+};
+
+const QueuedItems = ({ items }: { items: Download[] }) => {
+  if (items.length === 0) {
+    return null;
   }
 
-  renderContents() {
-    const { items, finishedItems, updates, dispatch } = this.props;
+  return (
+    <>
+      <div className="section-bar">
+        <Title>{T(["status.downloads.category.queued"])}</Title>
+      </div>
+      {items.map((item) => (
+        <Row key={item.id} item={item} />
+      ))}
+    </>
+  );
+};
 
-    const allEmpty =
-      items.length === 0 &&
-      finishedItems.length === 0 &&
-      Object.keys(updates).length === 0;
-    if (allEmpty) {
-      return (
+const RecentActivity = ({ items }: { items: Download[] }) => {
+  const dispatch = useAppDispatch();
+
+  if (items.length === 0) {
+    return null;
+  }
+
+  return (
+    <>
+      <div className="section-bar">
+        <Title className="finished-header">
+          {T(["status.downloads.category.recent_activity"])}
+        </Title>
+        <FilterSpacer />
+        <Link
+          className="downloads-clear-all"
+          onClick={() => dispatch(actions.clearFinishedDownloads({}))}
+        >
+          {T(["status.downloads.clear_all_finished"])}
+        </Link>
+      </div>
+      {items.map((item) => (
+        <Row key={item.id} item={item} finished />
+      ))}
+    </>
+  );
+};
+
+const Updates = () => {
+  const dispatch = useAppDispatch();
+  const updates = useAppSelector((rs) => rs.gameUpdates.updates);
+  const checking = useAppSelector((rs) => rs.gameUpdates.checking);
+  const progress = useAppSelector((rs) => rs.gameUpdates.progress);
+
+  if (Object.keys(updates).length === 0 && !checking) {
+    return null;
+  }
+
+  return (
+    <>
+      <div className="section-bar">
+        <Title className="finished-header">
+          <span>
+            {T(["status.downloads.updates_available"])} (
+            {Object.keys(updates).length})
+          </span>
+        </Title>
+        <FilterSpacer />
+        {Object.values(updates).some((update) => update.direct) ? (
+          <Link
+            label={T(["status.downloads.update_all"])}
+            onClick={() => dispatch(actions.queueAllGameUpdates({}))}
+          />
+        ) : null}
+        {checking ? (
+          <>
+            <div className="spacer" />
+            <LoadingCircle progress={progress} />
+          </>
+        ) : null}
+      </div>
+      {Object.entries(updates).map(([k, update]) => (
+        <GameUpdateRow key={k} update={update} />
+      ))}
+    </>
+  );
+};
+
+const DownloadsPage = (_props: MeatProps) => {
+  const tab = useTab();
+  const dispatch = useAppDispatch();
+  const items = useAppSelector((rs) => getPendingDownloads(rs.downloads));
+  const finishedItems = useAppSelector((rs) =>
+    getFinishedDownloads(rs.downloads)
+  );
+  const hasUpdates = useAppSelector(
+    (rs) => Object.keys(rs.gameUpdates.updates).length > 0
+  );
+
+  useEffect(() => {
+    dispatchTabPageUpdate({ tab, dispatch }, { label: ["sidebar.downloads"] });
+  }, []);
+
+  const allEmpty =
+    items.length === 0 && finishedItems.length === 0 && !hasUpdates;
+  if (allEmpty) {
+    return (
+      <DownloadsDiv>
         <DownloadsContentDiv>
-          {this.renderControls()}
+          <Controls />
           <EmptyState
             className="no-active-downloads"
             icon="download"
@@ -95,186 +217,28 @@ class DownloadsPage extends React.PureComponent<Props> {
             smallText={_("status.downloads.no_active_downloads_subtext")}
             buttonIcon="earth"
             buttonText={_("status.downloads.find_games_button")}
-            buttonAction={this.visitFeatured}
+            buttonAction={() =>
+              dispatch(
+                actions.navigate({ wind: "root", url: "itch://featured" })
+              )
+            }
           />
         </DownloadsContentDiv>
-      );
-    }
+      </DownloadsDiv>
+    );
+  }
 
-    const firstItem = items[0];
-    const queuedItems = items.slice(1);
-
-    return (
+  return (
+    <DownloadsDiv>
       <DownloadsContentDiv>
-        {this.renderControls()}
-        {this.renderFirstItem(firstItem)}
-        {this.renderQueuedItems(queuedItems)}
-        {this.renderRecentActivity()}
-        {this.renderUpdates()}
+        <Controls />
+        <FirstItem item={items[0]} />
+        <QueuedItems items={items.slice(1)} />
+        <RecentActivity items={finishedItems} />
+        <Updates />
       </DownloadsContentDiv>
-    );
-  }
+    </DownloadsDiv>
+  );
+};
 
-  visitFeatured = () => {
-    const { dispatch } = this.props;
-    dispatch(actions.navigate({ wind: "root", url: "itch://featured" }));
-  };
-
-  renderFirstItem(firstItem: Download | undefined): JSX.Element | null {
-    if (!firstItem) {
-      return null;
-    }
-
-    return (
-      <>
-        <div className="section-bar">
-          <Title>{T(["status.downloads.category.active"])}</Title>
-        </div>
-
-        <Row key={firstItem.id} item={firstItem} first />
-      </>
-    );
-  }
-
-  renderQueuedItems(queuedItems: Download[]): JSX.Element | null {
-    if (queuedItems.length === 0) {
-      return null;
-    }
-
-    return (
-      <>
-        <div className="section-bar">
-          <Title>{T(["status.downloads.category.queued"])}</Title>
-        </div>
-        {queuedItems.map((item) => (
-          <Row key={item.id} item={item} />
-        ))}
-      </>
-    );
-  }
-
-  renderUpdates(): JSX.Element | null {
-    const { updates, updateCheckHappening, updateCheckProgress } = this.props;
-
-    if (Object.keys(updates).length === 0 && !updateCheckHappening) {
-      return null;
-    }
-
-    return (
-      <>
-        <div className="section-bar">
-          <Title className="finished-header">
-            <span>
-              {T(["status.downloads.updates_available"])} (
-              {Object.keys(updates).length})
-            </span>
-          </Title>
-          <FilterSpacer />
-          {Object.values(updates).some((update) => update.direct) ? (
-            <Link
-              label={T(["status.downloads.update_all"])}
-              onClick={this.onUpdateAll}
-            />
-          ) : null}
-          {updateCheckHappening ? (
-            <>
-              <div className="spacer" />
-              <LoadingCircle progress={updateCheckProgress} />
-            </>
-          ) : null}
-        </div>
-        {Object.entries(updates).map(([k, update]) => (
-          <GameUpdateRow key={k} update={update} />
-        ))}
-      </>
-    );
-  }
-
-  renderControls(): JSX.Element {
-    return (
-      <>
-        <div className="global-controls">
-          {this.props.downloadsPaused ? (
-            <PauseResumeButton
-              icon="triangle-right"
-              onClick={this.onTogglePause}
-            >
-              {T(["status.downloads.resume_downloads"])}
-            </PauseResumeButton>
-          ) : (
-            <PauseResumeButton icon="pause" onClick={this.onTogglePause}>
-              {T(["status.downloads.pause_downloads"])}
-            </PauseResumeButton>
-          )}
-        </div>
-      </>
-    );
-  }
-
-  onTogglePause = () => {
-    const { downloadsPaused, dispatch } = this.props;
-    dispatch(actions.setDownloadsPaused({ paused: !downloadsPaused }));
-  };
-
-  renderRecentActivity(): JSX.Element | null {
-    const { finishedItems, dispatch } = this.props;
-
-    if (finishedItems.length === 0) {
-      return null;
-    }
-
-    return (
-      <>
-        <div key="finished-header" className="section-bar">
-          <Title className="finished-header">
-            {T(["status.downloads.category.recent_activity"])}
-          </Title>
-          <FilterSpacer />
-          <Link
-            className="downloads-clear-all"
-            onClick={this.clearFinishedDownloads}
-          >
-            {T(["status.downloads.clear_all_finished"])}
-          </Link>
-        </div>
-        {finishedItems.map((item) => (
-          <Row key={item.id} item={item} finished />
-        ))}
-      </>
-    );
-  }
-
-  clearFinishedDownloads = () => {
-    const { dispatch } = this.props;
-    dispatch(actions.clearFinishedDownloads({}));
-  };
-
-  onUpdateAll = () => {
-    const { dispatch } = this.props;
-    dispatch(actions.queueAllGameUpdates({}));
-  };
-}
-
-interface Props extends MeatProps {
-  tab: string;
-  dispatch: Dispatch;
-  items: Download[];
-  finishedItems: Download[];
-  updates: {
-    [caveId: string]: GameUpdate;
-  };
-  updateCheckHappening: boolean;
-  updateCheckProgress: number;
-  downloadsPaused: boolean;
-}
-
-export default withTab(
-  hook((map) => ({
-    items: map((rs) => getPendingDownloads(rs.downloads)),
-    finishedItems: map((rs) => getFinishedDownloads(rs.downloads)),
-    updates: map((rs) => rs.gameUpdates.updates),
-    updateCheckHappening: map((rs) => rs.gameUpdates.checking),
-    updateCheckProgress: map((rs) => rs.gameUpdates.progress),
-    downloadsPaused: map((rs) => rs.downloads.paused),
-  }))(DownloadsPage)
-);
+export default DownloadsPage;

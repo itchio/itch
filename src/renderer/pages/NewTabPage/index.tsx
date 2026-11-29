@@ -1,9 +1,8 @@
-import { Dispatch } from "common/types";
-import React from "react";
+import React, { useEffect } from "react";
 import Icon from "renderer/basics/Icon";
-import { hook } from "renderer/hocs/hook";
 import { dispatchTabPageUpdate } from "renderer/hocs/tab-utils";
-import { withTab } from "renderer/hocs/withTab";
+import { useAppDispatch } from "renderer/hooks/redux";
+import { useTab } from "renderer/hooks/useTab";
 import BrowserBar from "renderer/pages/BrowserPage/BrowserBar";
 import {
   NewTabItem as NewTabItemData,
@@ -81,53 +80,40 @@ const ItemIcon = ({ item }: { item: NewTabItemData }) => {
   return null;
 };
 
-class NewTabPage extends React.PureComponent<Props> {
-  override render() {
-    return (
-      <NewTabPageDiv>
-        <BrowserBar />
-        <NewTabMain>
-          <NewTabGrid>
-            {newTabPrimaryItems.map((item) => {
-              const { label, url } = item;
+const Items = ({ items }: { items: NewTabItemData[] }) => (
+  <>
+    {items.map((item) => (
+      <NewTabItem key={item.url} href={item.url}>
+        <ItemIcon item={item} />
+        <span>{T(item.label)}</span>
+      </NewTabItem>
+    ))}
+  </>
+);
 
-              return (
-                <NewTabItem key={url} href={url}>
-                  <ItemIcon item={item} />
-                  <span>{T(label)}</span>
-                </NewTabItem>
-              );
-            })}
-          </NewTabGrid>
+const NewTabPage = (_props: MeatProps) => {
+  const tab = useTab();
+  const dispatch = useAppDispatch();
 
-          <NewTabGrid>
-            <Title>{T(["new_tab.titles.buttons"])}</Title>
-            {newTabSecondaryItems.map((item) => {
-              const { label, url } = item;
+  useEffect(() => {
+    dispatchTabPageUpdate({ tab, dispatch }, { label: ["sidebar.new_tab"] });
+  }, []);
 
-              return (
-                <NewTabItem key={url} href={url}>
-                  <ItemIcon item={item} />
-                  <span>{T(label)}</span>
-                </NewTabItem>
-              );
-            })}
-          </NewTabGrid>
-        </NewTabMain>
-      </NewTabPageDiv>
-    );
-  }
+  return (
+    <NewTabPageDiv>
+      <BrowserBar />
+      <NewTabMain>
+        <NewTabGrid>
+          <Items items={newTabPrimaryItems} />
+        </NewTabGrid>
 
-  override componentDidMount() {
-    dispatchTabPageUpdate(this.props, {
-      label: ["sidebar.new_tab"],
-    });
-  }
-}
+        <NewTabGrid>
+          <Title>{T(["new_tab.titles.buttons"])}</Title>
+          <Items items={newTabSecondaryItems} />
+        </NewTabGrid>
+      </NewTabMain>
+    </NewTabPageDiv>
+  );
+};
 
-interface Props extends MeatProps {
-  tab: string;
-  dispatch: Dispatch;
-}
-
-export default withTab(hook()(NewTabPage));
+export default NewTabPage;

@@ -1,25 +1,20 @@
 import urls from "common/constants/urls";
-import { Dispatch } from "common/types";
-import React from "react";
-import { hook } from "renderer/hocs/hook";
+import { useEffect } from "react";
 import { dispatchTabEvolve } from "renderer/hocs/tab-utils";
-import { withTab } from "renderer/hocs/withTab";
+import { useAppDispatch } from "renderer/hooks/redux";
+import { useTab } from "renderer/hooks/useTab";
 import { MeatProps } from "renderer/scenes/HubScene/Meats/types";
 
-class FeaturedPage extends React.PureComponent<Props> {
-  override render(): JSX.Element | null {
-    dispatchTabEvolve(this.props, {
-      replace: true,
-      url: urls.itchio,
-    });
+// itch://featured is only an alias, it sends the tab to the site
+const FeaturedPage = (_props: MeatProps) => {
+  const tab = useTab();
+  const dispatch = useAppDispatch();
 
-    return null;
-  }
-}
+  useEffect(() => {
+    dispatchTabEvolve({ tab, dispatch }, { replace: true, url: urls.itchio });
+  }, []);
 
-interface Props extends MeatProps {
-  tab: string;
-  dispatch: Dispatch;
-}
+  return null;
+};
 
-export default withTab(hook()(FeaturedPage));
+export default FeaturedPage;

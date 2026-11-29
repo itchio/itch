@@ -1,20 +1,19 @@
 import { actions } from "common/actions";
 import { showInExplorerString } from "common/format/show-in-explorer";
-import { Dispatch } from "common/types";
 import { ambientTab, ambientWind } from "common/util/navigation";
 import React, { useEffect, useState } from "react";
 import ErrorState from "renderer/basics/ErrorState";
 import IconButton from "renderer/basics/IconButton";
 import Link from "renderer/basics/Link";
 import LoadingCircle from "renderer/basics/LoadingCircle";
-import { hookWithProps } from "renderer/hocs/hook";
 import {
   dispatchTabPageUpdate,
   dispatchTabReloaded,
   dispatchTabEvolve,
   urlWithParams,
 } from "renderer/hocs/tab-utils";
-import { withTab } from "renderer/hocs/withTab";
+import { useAppDispatch, useAppSelector } from "renderer/hooks/redux";
+import { useTab } from "renderer/hooks/useTab";
 import Log from "renderer/pages/AppLogPage/Log";
 import { MeatProps } from "renderer/scenes/HubScene/Meats/types";
 import styled, * as styles from "renderer/styles";
@@ -45,14 +44,12 @@ const ControlsDiv = styled.div`
   align-items: center;
 `;
 
-interface Props extends MeatProps {
-  tab: string;
-  dispatch: Dispatch;
-  file?: string;
-}
-
-const AppLogPage = (props: Props) => {
-  const { tab, dispatch, file, sequence } = props;
+const AppLogPage = ({ sequence }: MeatProps) => {
+  const tab = useTab();
+  const dispatch = useAppDispatch();
+  const file = useAppSelector(
+    (rs) => ambientTab(rs, { tab }).location?.query.file
+  );
   const [log, setLog] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
@@ -175,8 +172,4 @@ const AppLogPage = (props: Props) => {
   );
 };
 
-export default withTab(
-  hookWithProps(AppLogPage)((map) => ({
-    file: map((rs, props) => ambientTab(rs, props).location?.query.file),
-  }))(AppLogPage)
-);
+export default AppLogPage;
