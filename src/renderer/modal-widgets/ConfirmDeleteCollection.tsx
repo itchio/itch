@@ -4,13 +4,12 @@ import {
   ConfirmDeleteCollectionParams,
   ConfirmDeleteCollectionResponse,
 } from "common/modals/types";
-import { Dispatch } from "common/types";
 import { ambientWind } from "common/util/navigation";
-import React from "react";
+import React, { useState } from "react";
 import Button from "renderer/basics/Button";
 import Checkbox from "renderer/basics/Checkbox";
 import Filler from "renderer/basics/Filler";
-import { hook } from "renderer/hocs/hook";
+import { useAppDispatch } from "renderer/hooks/redux";
 import { ModalButtons } from "renderer/basics/modal-styles";
 import { ModalWidgetDiv } from "renderer/modal-widgets/styles";
 import styled from "renderer/styles";
@@ -37,67 +36,51 @@ const Footer = styled(ModalButtons)`
   gap: 8px;
 `;
 
-interface State {
-  confirmed: boolean;
-}
+type Props = ModalWidgetProps<
+  ConfirmDeleteCollectionParams,
+  ConfirmDeleteCollectionResponse
+>;
 
-class ConfirmDeleteCollection extends React.PureComponent<Props, State> {
-  override state: State = { confirmed: false };
+const ConfirmDeleteCollection = ({ modal }: Props) => {
+  const dispatch = useAppDispatch();
+  const [confirmed, setConfirmed] = useState(false);
+  const { collection, tab } = modal.widgetParams;
 
-  override render() {
-    const { collection } = this.props.modal.widgetParams;
-    const { confirmed } = this.state;
-
-    return (
-      <Container>
-        <p>
-          {T(["prompt.delete_collection.message", { title: collection.title }])}
-        </p>
-        <CheckRow>
-          <Checkbox checked={confirmed} onChange={this.onConfirmChange} />
-          <span>{T(["prompt.delete_collection.understand"])}</span>
-        </CheckRow>
-        <Footer>
-          <Filler />
-          <Button onClick={this.onCancel}>{T(["prompt.action.cancel"])}</Button>
-          <Button icon="delete" disabled={!confirmed} onClick={this.onDelete}>
-            {T(["prompt.delete_collection.confirm"])}
-          </Button>
-        </Footer>
-      </Container>
-    );
-  }
-
-  onConfirmChange = (ev: React.ChangeEvent<HTMLInputElement>) => {
-    this.setState({ confirmed: ev.target.checked });
+  const onCancel = () => {
+    dispatch(actions.closeModal({ wind: ambientWind(), id: modal.id }));
   };
 
-  onCancel = () => {
-    const { dispatch } = this.props;
-    dispatch(
-      actions.closeModal({ wind: ambientWind(), id: this.props.modal.id })
-    );
-  };
-
-  onDelete = () => {
-    const { dispatch } = this.props;
-    const { collection, tab } = this.props.modal.widgetParams;
+  const onDelete = () => {
     dispatch(
       actions.closeModal({
         wind: ambientWind(),
-        id: this.props.modal.id,
+        id: modal.id,
         action: actions.deleteCollection({ collectionId: collection.id, tab }),
       })
     );
   };
-}
 
-interface Props
-  extends ModalWidgetProps<
-    ConfirmDeleteCollectionParams,
-    ConfirmDeleteCollectionResponse
-  > {
-  dispatch: Dispatch;
-}
+  return (
+    <Container>
+      <p>
+        {T(["prompt.delete_collection.message", { title: collection.title }])}
+      </p>
+      <CheckRow>
+        <Checkbox
+          checked={confirmed}
+          onChange={(ev) => setConfirmed(ev.target.checked)}
+        />
+        <span>{T(["prompt.delete_collection.understand"])}</span>
+      </CheckRow>
+      <Footer>
+        <Filler />
+        <Button onClick={onCancel}>{T(["prompt.action.cancel"])}</Button>
+        <Button icon="delete" disabled={!confirmed} onClick={onDelete}>
+          {T(["prompt.delete_collection.confirm"])}
+        </Button>
+      </Footer>
+    </Container>
+  );
+};
 
-export default hook()(ConfirmDeleteCollection);
+export default ConfirmDeleteCollection;

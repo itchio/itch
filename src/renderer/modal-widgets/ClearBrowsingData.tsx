@@ -4,121 +4,15 @@ import {
   ClearBrowsingDataParams,
   ClearBrowsingDataResponse,
 } from "common/modals/types";
-import { partitionForUser } from "common/util/partition-for-user";
 import { electron } from "renderer/bridge";
-import React from "react";
+import React, { useEffect, useLayoutEffect, useState } from "react";
 import Checkbox from "renderer/basics/Checkbox";
 import LoadingCircle from "renderer/basics/LoadingCircle";
-import { hook } from "renderer/hocs/hook";
+import { useAppSelector } from "renderer/hooks/redux";
 import { ModalWidgetDiv } from "renderer/modal-widgets/styles";
 import styled from "renderer/styles";
 import { T } from "renderer/t";
 import { ModalWidgetProps } from "common/modals";
-
-class ClearBrowsingData extends React.PureComponent<Props, State> {
-  constructor(props: ClearBrowsingData["props"], context: any) {
-    super(props, context);
-    this.state = {
-      fetchedCacheSize: false,
-      clearCache: true,
-      clearCookies: false,
-    };
-    this.doUpdatePayload(this.state);
-  }
-
-  override componentDidMount() {
-    const { userId } = this.props;
-    if (userId == null) {
-      return;
-    }
-
-    electron.getUserCacheSize(userId).then((cacheSize) => {
-      this.setState({
-        fetchedCacheSize: true,
-        cacheSize,
-      });
-    });
-  }
-
-  change(state: Partial<State>) {
-    const mergedState: State = {
-      ...this.state,
-      ...state,
-    };
-
-    this.setState(mergedState);
-    this.doUpdatePayload(mergedState);
-  }
-
-  doUpdatePayload(state: State) {
-    const payloadUpdate = {
-      cache: state.clearCache,
-      cookies: state.clearCookies,
-    };
-    this.props.updatePayload(payloadUpdate);
-  }
-
-  toggleCache = () => {
-    this.change({ clearCache: !this.state.clearCache });
-  };
-
-  toggleCookies = () => {
-    this.change({ clearCookies: !this.state.clearCookies });
-  };
-
-  override render() {
-    const { fetchedCacheSize, cacheSize, clearCache, clearCookies } =
-      this.state;
-
-    // chrome sometimes return negative values (-2 B)
-    const shownCacheSize = cacheSize == null || cacheSize < 0 ? 0 : cacheSize;
-
-    return (
-      <ModalWidgetDiv>
-        <ClearBrowsingDataList>
-          <label className={classNames({ active: clearCache })}>
-            <div className="checkbox">
-              <Checkbox
-                id="clear-cache-checkbox"
-                checked={clearCache}
-                onChange={this.toggleCache}
-              />
-              {T(["prompt.clear_browsing_data.category.cache"])}
-            </div>
-            <div className="checkbox-info">
-              {fetchedCacheSize ? (
-                T([
-                  "prompt.clear_browsing_data.cache_size_used",
-                  {
-                    size: fileSize(shownCacheSize),
-                  },
-                ])
-              ) : (
-                <span>
-                  <LoadingCircle progress={0.1} />{" "}
-                  {T(["prompt.clear_browsing_data.retrieving_cache_size"])},
-                </span>
-              )}
-            </div>
-          </label>
-          <label className={classNames({ active: clearCookies })}>
-            <div className="checkbox">
-              <Checkbox
-                id="clear-cookies-checkbox"
-                checked={clearCookies}
-                onChange={this.toggleCookies}
-              />
-              {T(["prompt.clear_browsing_data.category.cookies"])}
-            </div>
-            <div className="checkbox-info">
-              {T(["prompt.clear_browsing_data.cookies_info"])}
-            </div>
-          </label>
-        </ClearBrowsingDataList>
-      </ModalWidgetDiv>
-    );
-  }
-}
 
 const ClearBrowsingDataList = styled.div`
   max-width: 540px;
@@ -153,21 +47,83 @@ const ClearBrowsingDataList = styled.div`
   }
 `;
 
-// props
+type Props = ModalWidgetProps<
+  ClearBrowsingDataParams,
+  ClearBrowsingDataResponse
+>;
 
-interface Props
-  extends ModalWidgetProps<ClearBrowsingDataParams, ClearBrowsingDataResponse> {
-  userId: number | null;
-}
+const ClearBrowsingData = ({ updatePayload }: Props) => {
+  const userId = useAppSelector((rs) => rs.profile.profile?.id);
+  // undefined until electron answers
+  const [cacheSize, setCacheSize] = useState<number | undefined>(undefined);
+  const [clearCache, setClearCache] = useState(true);
+  const [clearCookies, setClearCookies] = useState(false);
 
-interface State {
-  fetchedCacheSize: boolean;
-  cacheSize?: number;
+  // layout effect, the dialog's button must never see an older choice
+  useLayoutEffect(() => {
+    updatePayload({ cache: clearCache, cookies: clearCookies });
+  }, [clearCache, clearCookies]);
 
-  clearCache: boolean;
-  clearCookies: boolean;
-}
+  useEffect(() => {
+    if (userId == null) {
+      return;
+    }
+    let stale = false;
+    electron.getUserCacheSize(userId).then((size) => {
+      if (!stale) {
+        setCacheSize(size);
+      }
+    });
+    return () => {
+      stale = true;
+    };
+  }, []);
 
-export default hook((map) => ({
-  userId: map((rs) => (rs.profile.profile ? rs.profile.profile.id : null)),
-}))(ClearBrowsingData);
+  return (
+    <ModalWidgetDiv>
+      <ClearBrowsingDataList>
+        <label className={classNames({ active: clearCache })}>
+          <div className="checkbox">
+            <Checkbox
+              id="clear-cache-checkbox"
+              checked={clearCache}
+              onChange={() => setClearCache((clear) => !clear)}
+            />
+            {T(["prompt.clear_browsing_data.category.cache"])}
+          </div>
+          <div className="checkbox-info">
+            {cacheSize !== undefined ? (
+              T([
+                "prompt.clear_browsing_data.cache_size_used",
+                {
+                  // chrome sometimes return negative values (-2 B)
+                  size: fileSize(Math.max(0, cacheSize)),
+                },
+              ])
+            ) : (
+              <span>
+                <LoadingCircle progress={0.1} />{" "}
+                {T(["prompt.clear_browsing_data.retrieving_cache_size"])}
+              </span>
+            )}
+          </div>
+        </label>
+        <label className={classNames({ active: clearCookies })}>
+          <div className="checkbox">
+            <Checkbox
+              id="clear-cookies-checkbox"
+              checked={clearCookies}
+              onChange={() => setClearCookies((clear) => !clear)}
+            />
+            {T(["prompt.clear_browsing_data.category.cookies"])}
+          </div>
+          <div className="checkbox-info">
+            {T(["prompt.clear_browsing_data.cookies_info"])}
+          </div>
+        </label>
+      </ClearBrowsingDataList>
+    </ModalWidgetDiv>
+  );
+};
+
+export default ClearBrowsingData;

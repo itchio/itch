@@ -6,12 +6,11 @@ import {
   SwitchVersionCaveParams,
   SwitchVersionCaveResponse,
 } from "common/modals/types";
-import { Dispatch } from "common/types";
 import { ambientWind } from "common/util/navigation";
 import { lighten } from "polished";
 import React from "react";
 import Icon from "renderer/basics/Icon";
-import { hook } from "renderer/hocs/hook";
+import { useAppDispatch } from "renderer/hooks/redux";
 import { ModalWidgetDiv } from "renderer/modal-widgets/styles";
 import CustomDate from "renderer/modal-widgets/SwitchVersionCave/CustomDate";
 import styled from "renderer/styles";
@@ -97,84 +96,51 @@ function monthFor(b: Build): number {
   return date.getUTCFullYear() * 12 + date.getUTCMonth();
 }
 
-class SwitchVersionCave extends React.PureComponent<Props> {
-  override render() {
-    const { builds } = this.props.modal.widgetParams;
+interface BuildRowProps {
+  build: Build;
+  onClick: () => void;
+}
 
-    const buildElements: JSX.Element[] = [];
-    if (!builds || builds.length === 0) {
-      buildElements.push(<>{T(["prompt.revert.no_other_version"])}</>);
-    } else {
-      let lastMonth = 0;
-      for (let index = 0; index < builds.length; index++) {
-        const build = builds[index];
-        const month = monthFor(build);
-        if (month != lastMonth) {
-          const monthDate = build.updatedAt;
-          if (monthDate) {
-            buildElements.push(
-              <div key={`month-${month}`} className="builds--month">
-                <CustomDate
-                  date={new Date(monthDate)}
-                  format={MONTH_YEAR_FORMAT}
-                />
-              </div>
-            );
-          }
-          lastMonth = month;
-        }
-        buildElements.push(this.renderBuild(index, build));
-      }
-    }
+const BuildRow = ({ build, onClick }: BuildRowProps) => {
+  const version = build.userVersion || build.version;
+  const updatedAt = build.updatedAt;
 
-    return (
-      <SwitchVersionCaveDialog>
-        <BuildListDiv>{buildElements}</BuildListDiv>
-      </SwitchVersionCaveDialog>
-    );
-  }
-
-  renderBuild(index: number, b: Build): JSX.Element {
-    const version = b.userVersion || b.version;
-    const updatedAt = b.updatedAt;
-
-    return (
-      <button
-        type="button"
-        className="builds--item"
-        key={b.id}
-        data-index={index}
-        onClick={this.onClick}
-      >
-        <Icon icon="history" />
-        <div className="spacer" />
-        {version ? (
-          <div className="version--user">
-            {T(["prompt.revert.version", { version }])}
-          </div>
-        ) : null}
-        <div className="version--raw">{`#${b.id}`}</div>
-        <div className="filler" />
-        <div className="spacer" />
-        <div
-          className="timeago"
-          data-rh={updatedAt ? JSON.stringify({ date: updatedAt }) : undefined}
-        >
-          {updatedAt ? (
-            <CustomDate date={updatedAt} format={DAY_MONTH_FORMAT} />
-          ) : null}
+  return (
+    <button type="button" className="builds--item" onClick={onClick}>
+      <Icon icon="history" />
+      <div className="spacer" />
+      {version ? (
+        <div className="version--user">
+          {T(["prompt.revert.version", { version }])}
         </div>
-      </button>
-    );
-  }
+      ) : null}
+      <div className="version--raw">{`#${build.id}`}</div>
+      <div className="filler" />
+      <div className="spacer" />
+      <div
+        className="timeago"
+        data-rh={updatedAt ? JSON.stringify({ date: updatedAt }) : undefined}
+      >
+        {updatedAt ? (
+          <CustomDate date={updatedAt} format={DAY_MONTH_FORMAT} />
+        ) : null}
+      </div>
+    </button>
+  );
+};
 
-  onClick = (ev: React.MouseEvent<HTMLButtonElement>) => {
-    const { index } = ev.currentTarget.dataset;
-    if (!index) {
-      return;
-    }
-    const res: SwitchVersionCaveResponse = { index: parseInt(index, 10) };
-    const { dispatch } = this.props;
+type Props = ModalWidgetProps<
+  SwitchVersionCaveParams,
+  SwitchVersionCaveResponse
+>;
+
+const SwitchVersionCave = ({ modal }: Props) => {
+  const dispatch = useAppDispatch();
+  const { builds } = modal.widgetParams;
+
+  // the response is the build's position in the list the dialog was given
+  const onPick = (index: number) => {
+    const res: SwitchVersionCaveResponse = { index };
     dispatch(
       actions.closeModal({
         wind: ambientWind(),
@@ -182,11 +148,43 @@ class SwitchVersionCave extends React.PureComponent<Props> {
       })
     );
   };
-}
 
-interface Props
-  extends ModalWidgetProps<SwitchVersionCaveParams, SwitchVersionCaveResponse> {
-  dispatch: Dispatch;
-}
+  const buildElements: JSX.Element[] = [];
+  if (!builds || builds.length === 0) {
+    buildElements.push(
+      <React.Fragment key="none">
+        {T(["prompt.revert.no_other_version"])}
+      </React.Fragment>
+    );
+  } else {
+    let lastMonth = 0;
+    builds.forEach((build, index) => {
+      const month = monthFor(build);
+      if (month != lastMonth) {
+        const monthDate = build.updatedAt;
+        if (monthDate) {
+          buildElements.push(
+            <div key={`month-${month}`} className="builds--month">
+              <CustomDate
+                date={new Date(monthDate)}
+                format={MONTH_YEAR_FORMAT}
+              />
+            </div>
+          );
+        }
+        lastMonth = month;
+      }
+      buildElements.push(
+        <BuildRow key={build.id} build={build} onClick={() => onPick(index)} />
+      );
+    });
+  }
 
-export default hook()(SwitchVersionCave);
+  return (
+    <SwitchVersionCaveDialog>
+      <BuildListDiv>{buildElements}</BuildListDiv>
+    </SwitchVersionCaveDialog>
+  );
+};
+
+export default SwitchVersionCave;

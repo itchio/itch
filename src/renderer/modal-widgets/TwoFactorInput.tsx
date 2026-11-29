@@ -4,18 +4,15 @@ import {
   TwoFactorInputParams,
   TwoFactorInputResponse,
 } from "common/modals/types";
-import React from "react";
+import React, { useRef, useState } from "react";
 import { ModalWidgetDiv } from "renderer/modal-widgets/styles";
 import { T } from "renderer/t";
 import styled from "renderer/styles";
-import { hook } from "renderer/hocs/hook";
-import { Dispatch } from "common/types";
+import { useAppDispatch } from "renderer/hooks/redux";
 import { actions } from "common/actions";
 import { ambientWind } from "common/util/navigation";
 import { ModalButtons } from "renderer/basics/modal-styles";
 import Button from "renderer/basics/Button";
-import { IntlShape } from "react-intl";
-import { injectIntl } from "renderer/hocs/injectIntl";
 
 const CodeInput = styled.input`
   font-size: 36px !important;
@@ -34,114 +31,76 @@ const CODE_LENGTH = 6;
 const CODE_MIN_LENGTH = CODE_LENGTH;
 const CODE_MAX_LENGTH = CODE_LENGTH;
 
-class TwoFactorInput extends React.PureComponent<Props, State> {
-  input: HTMLInputElement | null = null;
+type Props = ModalWidgetProps<TwoFactorInputParams, TwoFactorInputResponse>;
 
-  constructor(props: Props, context: any) {
-    super(props, context);
-    this.state = {
-      valid: false,
-    };
-  }
+const TwoFactorInput = ({ modal, updatePayload }: Props) => {
+  const dispatch = useAppDispatch();
+  const [valid, setValid] = useState(false);
+  const input = useRef<HTMLInputElement>(null);
+  const { username } = modal.widgetParams;
 
-  override render() {
-    const params = this.props.modal.widgetParams;
-    const { username } = params;
-    const { valid } = this.state;
-
-    return (
-      <ModalWidgetDiv>
-        <p>
-          <strong>{T(["login.two_factor.as_user", { username }])}</strong>
-        </p>
-
-        <p>{T(["login.two_factor.enter_code"])}</p>
-
-        <CodeInputContainer>
-          <CodeInput
-            ref={this.gotInput}
-            type="number"
-            minLength={CODE_MIN_LENGTH}
-            maxLength={CODE_MAX_LENGTH}
-            onKeyDown={this.onKeyDown}
-            onKeyUp={this.onChange}
-            onChange={this.onChange}
-            autoFocus
-          />
-        </CodeInputContainer>
-
-        <p>
-          <a target="_blank" href={urls.twoFactorHelp}>
-            {T(["login.two_factor.learn_more"])}
-          </a>
-        </p>
-
-        <ModalButtons>
-          <Button disabled={!valid} onClick={this.onContinue}>
-            {T(["prompt.action.continue"])}
-          </Button>
-        </ModalButtons>
-      </ModalWidgetDiv>
-    );
-  }
-
-  gotInput = (input: HTMLInputElement | null) => {
-    this.input = input;
-  };
-
-  onKeyDown = (ev: React.KeyboardEvent<any>) => {
-    if (ev.key === "Enter") {
-      this.onContinue();
-    }
-  };
-
-  onChange = () => {
-    const { input } = this;
-    if (!input) {
+  const onChange = () => {
+    if (!input.current) {
       return;
     }
-    this.setState({
-      valid: input.value.length === 6,
-    });
-
-    this.props.updatePayload({
-      totpCode: input.value,
-    });
+    setValid(input.current.value.length === CODE_LENGTH);
+    updatePayload({ totpCode: input.current.value });
   };
 
-  onContinue = () => {
-    if (!this.state.valid) {
+  const onContinue = () => {
+    if (!valid || !input.current) {
       return;
     }
-
-    const { input } = this;
-    if (!input) {
-      return;
-    }
-    const { dispatch } = this.props;
-    let response: TwoFactorInputResponse = {
-      totpCode: input.value,
+    const response: TwoFactorInputResponse = {
+      totpCode: input.current.value,
     };
     dispatch(
       actions.closeModal({
         wind: ambientWind(),
-        id: this.props.modal.id,
+        id: modal.id,
         action: actions.modalResponse(response),
       })
     );
   };
-}
 
-interface Props
-  extends ModalWidgetProps<TwoFactorInputParams, TwoFactorInputResponse> {
-  params: TwoFactorInputParams;
+  return (
+    <ModalWidgetDiv>
+      <p>
+        <strong>{T(["login.two_factor.as_user", { username }])}</strong>
+      </p>
 
-  intl: IntlShape;
-  dispatch: Dispatch;
-}
+      <p>{T(["login.two_factor.enter_code"])}</p>
 
-interface State {
-  valid: boolean;
-}
+      <CodeInputContainer>
+        <CodeInput
+          ref={input}
+          type="number"
+          minLength={CODE_MIN_LENGTH}
+          maxLength={CODE_MAX_LENGTH}
+          onKeyDown={(ev) => {
+            if (ev.key === "Enter") {
+              onContinue();
+            }
+          }}
+          onKeyUp={onChange}
+          onChange={onChange}
+          autoFocus
+        />
+      </CodeInputContainer>
 
-export default injectIntl(hook()(TwoFactorInput));
+      <p>
+        <a target="_blank" href={urls.twoFactorHelp}>
+          {T(["login.two_factor.learn_more"])}
+        </a>
+      </p>
+
+      <ModalButtons>
+        <Button disabled={!valid} onClick={onContinue}>
+          {T(["prompt.action.continue"])}
+        </Button>
+      </ModalButtons>
+    </ModalWidgetDiv>
+  );
+};
+
+export default TwoFactorInput;

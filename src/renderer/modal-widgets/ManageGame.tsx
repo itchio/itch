@@ -3,7 +3,6 @@ import { Upload } from "common/butlerd/messages";
 import { fileSize } from "common/format/filesize";
 import { formatUploadTitle } from "common/format/upload";
 import { ManageGameParams, ManageGameResponse } from "common/modals/types";
-import { Dispatch } from "common/types";
 import { ambientWind } from "common/util/navigation";
 import React from "react";
 import Button from "renderer/basics/Button";
@@ -11,7 +10,7 @@ import Filler from "renderer/basics/Filler";
 import LastPlayed from "renderer/basics/LastPlayed";
 import TotalPlaytime from "renderer/basics/TotalPlaytime";
 import UploadIcon from "renderer/basics/UploadIcon";
-import { hook } from "renderer/hocs/hook";
+import { useAppDispatch } from "renderer/hooks/redux";
 import { ModalWidgetDiv } from "renderer/modal-widgets/styles";
 import styled from "renderer/styles";
 import { T } from "renderer/t";
@@ -85,72 +84,29 @@ const ManageGameDiv = styled(ModalWidgetDiv)`
   min-height: 300px;
 `;
 
-class ManageGame extends React.PureComponent<Props> {
-  override render() {
-    const params = this.props.modal.widgetParams;
-    const { game, caves } = params;
+const UploadTitle = ({ upload }: { upload: Upload }) => (
+  <>
+    <UploadIcon upload={upload} />
+    <Spacer />
+    {formatUploadTitle(upload)}
+  </>
+);
 
-    if (!caves || caves.length === 0) {
-      return (
-        <ManageGameDiv>
-          <p>{T(["prompt.manage_game.not_installed"])}</p>
-        </ManageGameDiv>
-      );
-    }
+type Props = ModalWidgetProps<ManageGameParams, ManageGameResponse>;
 
+const ManageGame = ({ modal }: Props) => {
+  const dispatch = useAppDispatch();
+  const { game, caves } = modal.widgetParams;
+
+  if (!caves || caves.length === 0) {
     return (
       <ManageGameDiv>
-        <p>{T(["prompt.manage_game.installed_uploads"])}</p>
-
-        <CaveItemList>
-          {caves.map((cave) => {
-            const u = cave.upload;
-            const caveSummary = getCaveSummary(cave);
-
-            return (
-              <CaveItem key={cave.id}>
-                <CaveDetails>
-                  <CaveDetailsRow>
-                    <Title>{formatUpload(u)}</Title>
-                  </CaveDetailsRow>
-                  <CaveDetailsRow className="smaller">
-                    {cave.installInfo.installedSize ? (
-                      <FileSize>
-                        {fileSize(cave.installInfo.installedSize)}
-                      </FileSize>
-                    ) : null}
-                    <Spacer />
-                    <LastPlayed game={game} cave={caveSummary} />
-                    <Spacer />
-                    <TotalPlaytime game={game} cave={caveSummary} />
-                  </CaveDetailsRow>
-                </CaveDetails>
-                <Filler />
-                <CaveItemActions>
-                  <Button
-                    className="manage-cave"
-                    data-cave-id={cave.id}
-                    icon="cog"
-                    primary
-                    onClick={this.onManage}
-                  >
-                    {T(["grid.item.manage"])}
-                  </Button>
-                </CaveItemActions>
-              </CaveItem>
-            );
-          })}
-        </CaveItemList>
+        <p>{T(["prompt.manage_game.not_installed"])}</p>
       </ManageGameDiv>
     );
   }
 
-  onManage = (ev: React.MouseEvent<HTMLElement>) => {
-    const caveId = ev.currentTarget.dataset.caveId;
-    if (!caveId) {
-      return;
-    }
-    const { dispatch } = this.props;
+  const onManage = (caveId: string) => {
     dispatch(
       actions.closeModal({
         wind: ambientWind(),
@@ -158,20 +114,53 @@ class ManageGame extends React.PureComponent<Props> {
       })
     );
   };
-}
 
-interface Props extends ModalWidgetProps<ManageGameParams, ManageGameResponse> {
-  dispatch: Dispatch;
-}
-
-export default hook()(ManageGame);
-
-function formatUpload(upload: Upload): JSX.Element {
   return (
-    <>
-      <UploadIcon upload={upload} />
-      <Spacer />
-      {formatUploadTitle(upload)}
-    </>
+    <ManageGameDiv>
+      <p>{T(["prompt.manage_game.installed_uploads"])}</p>
+
+      <CaveItemList>
+        {caves.map((cave) => {
+          const caveSummary = getCaveSummary(cave);
+
+          return (
+            <CaveItem key={cave.id}>
+              <CaveDetails>
+                <CaveDetailsRow>
+                  <Title>
+                    <UploadTitle upload={cave.upload} />
+                  </Title>
+                </CaveDetailsRow>
+                <CaveDetailsRow className="smaller">
+                  {cave.installInfo.installedSize ? (
+                    <FileSize>
+                      {fileSize(cave.installInfo.installedSize)}
+                    </FileSize>
+                  ) : null}
+                  <Spacer />
+                  <LastPlayed game={game} cave={caveSummary} />
+                  <Spacer />
+                  <TotalPlaytime game={game} cave={caveSummary} />
+                </CaveDetailsRow>
+              </CaveDetails>
+              <Filler />
+              <CaveItemActions>
+                <Button
+                  className="manage-cave"
+                  data-cave-id={cave.id}
+                  icon="cog"
+                  primary
+                  onClick={() => onManage(cave.id)}
+                >
+                  {T(["grid.item.manage"])}
+                </Button>
+              </CaveItemActions>
+            </CaveItem>
+          );
+        })}
+      </CaveItemList>
+    </ManageGameDiv>
   );
-}
+};
+
+export default ManageGame;
