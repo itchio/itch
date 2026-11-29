@@ -6,12 +6,11 @@ import {
   isInternalError,
 } from "common/butlerd/errors";
 import { ShowErrorParams, ShowErrorResponse } from "common/modals/types";
-import { Dispatch } from "common/types";
-import React from "react";
+import React, { useLayoutEffect, useState } from "react";
 import Checkbox from "renderer/basics/Checkbox";
 import Cover from "renderer/basics/Cover";
 import Link from "renderer/basics/Link";
-import { hook } from "renderer/hocs/hook";
+import { useAppDispatch } from "renderer/hooks/redux";
 import { ModalWidgetDiv } from "renderer/modal-widgets/styles";
 import styled from "renderer/styles";
 import { T } from "renderer/t";
@@ -97,131 +96,92 @@ const GameRow = styled.div`
   }
 `;
 
-class ShowError extends React.PureComponent<Props, State> {
-  constructor(props: ShowError["props"], context: any) {
-    super(props, context);
-    const { showSendReport } = props.modal.widgetParams;
-    this.state = {
-      sendReport: !!showSendReport,
-    };
-    props.updatePayload({
-      sendReport: this.state.sendReport,
-    });
-  }
+type Props = ModalWidgetProps<ShowErrorParams, ShowErrorResponse>;
 
-  override render() {
-    return (
-      <>
-        {this.renderGameStuff()}
-        {this.renderErrorStuff()}
-      </>
-    );
-  }
+const GameLink = ({ game }: { game: NonNullable<ShowErrorParams["game"]> }) => {
+  const dispatch = useAppDispatch();
+  const { stillCoverUrl, coverUrl, id, title } = game;
 
-  renderGameStuff() {
-    const { game } = this.props.modal.widgetParams;
-    if (!game) {
-      return null;
-    }
+  return (
+    <GameRow>
+      <div className="cover-container">
+        <Cover
+          hover={false}
+          showGifMarker={false}
+          stillCoverUrl={stillCoverUrl}
+          coverUrl={coverUrl}
+          gameId={id}
+        />
+      </div>
+      <Link
+        onClick={() =>
+          dispatch(actions.openInExternalBrowser({ url: game.url }))
+        }
+        label={title}
+      />
+    </GameRow>
+  );
+};
 
-    const { stillCoverUrl, coverUrl, id, title } = game;
-    return (
-      <GameRow>
-        <div className="cover-container">
-          <Cover
-            hover={false}
-            showGifMarker={false}
-            stillCoverUrl={stillCoverUrl}
-            coverUrl={coverUrl}
-            gameId={id}
-          />
-        </div>
-        <Link onClick={this.onClickGame} label={title} />
-      </GameRow>
-    );
-  }
+const ShowError = ({ modal, updatePayload }: Props) => {
+  const { game, rawError, log, forceDetails, showSendReport } =
+    modal.widgetParams;
+  const [sendReport, setSendReport] = useState(!!showSendReport);
 
-  renderErrorStuff() {
-    const { rawError, log, forceDetails, showSendReport } =
-      this.props.modal.widgetParams;
-    const internal = isInternalError(rawError);
-    if (!internal && !forceDetails) {
-      return null;
-    }
-    const ed = getRpcErrorData(rawError);
+  // layout effect, the dialog's button must never see an older choice
+  useLayoutEffect(() => {
+    updatePayload({ sendReport });
+  }, [sendReport]);
 
-    const errorStack = getErrorStack(rawError);
-    const errorLines = (errorStack || "Unknown error").split("\n");
-    return (
-      <ModalWidgetDiv>
-        <ContainerDiv>
-          <details>
-            <summary>{T(["prompt.show_error.details_for_nerds"])}</summary>
-            <details open>
-              <summary>
-                {T(["prompt.show_error.details_for_nerds.event_log"])}
-              </summary>
-              <StyledLog log={log} />
-              {ed && ed.butlerVersion ? (
-                <p className="butler-version">
-                  butler version: {ed.butlerVersion}
-                </p>
-              ) : null}
-            </details>
-            {errorLines.length == 1 ? null : (
-              <details>
+  const showDetails = isInternalError(rawError) || forceDetails;
+  const ed = getRpcErrorData(rawError);
+  const errorLines = (getErrorStack(rawError) || "Unknown error").split("\n");
+
+  return (
+    <>
+      {game ? <GameLink game={game} /> : null}
+      {showDetails ? (
+        <ModalWidgetDiv>
+          <ContainerDiv>
+            <details>
+              <summary>{T(["prompt.show_error.details_for_nerds"])}</summary>
+              <details open>
                 <summary>
-                  {T(["prompt.show_error.details_for_nerds.stack_trace"])}
+                  {T(["prompt.show_error.details_for_nerds.event_log"])}
                 </summary>
-                <Pre>
-                  {ed && ed.butlerVersion ? `For: ${ed.butlerVersion}\n` : ""}
-                  {errorLines.slice(1).join("\n")}
-                </Pre>
+                <StyledLog log={log} />
+                {ed && ed.butlerVersion ? (
+                  <p className="butler-version">
+                    butler version: {ed.butlerVersion}
+                  </p>
+                ) : null}
               </details>
-            )}
-          </details>
-        </ContainerDiv>
-        {showSendReport ? (
-          <ReportLabel
-            className={classNames({ enabled: this.state.sendReport })}
-          >
-            <Checkbox
-              checked={this.state.sendReport}
-              onChange={this.onSendReportChange}
-            />
-            {T(["prompt.show_error.send_report"])}
-          </ReportLabel>
-        ) : null}
-      </ModalWidgetDiv>
-    );
-  }
+              {errorLines.length == 1 ? null : (
+                <details>
+                  <summary>
+                    {T(["prompt.show_error.details_for_nerds.stack_trace"])}
+                  </summary>
+                  <Pre>
+                    {ed && ed.butlerVersion ? `For: ${ed.butlerVersion}\n` : ""}
+                    {errorLines.slice(1).join("\n")}
+                  </Pre>
+                </details>
+              )}
+            </details>
+          </ContainerDiv>
+          {showSendReport ? (
+            <ReportLabel className={classNames({ enabled: sendReport })}>
+              <Checkbox
+                checked={sendReport}
+                onChange={(ev) => setSendReport(ev.currentTarget.checked)}
+              />
+              {T(["prompt.show_error.send_report"])}
+            </ReportLabel>
+          ) : null}
+        </ModalWidgetDiv>
+      ) : null}
+    </>
+  );
+};
 
-  onClickGame = () => {
-    const { dispatch } = this.props;
-    const { game } = this.props.modal.widgetParams;
-    if (!game) {
-      return;
-    }
-    dispatch(actions.openInExternalBrowser({ url: game.url }));
-  };
-
-  onSendReportChange = (ev: React.ChangeEvent<HTMLInputElement>) => {
-    let state = {
-      sendReport: ev.currentTarget.checked,
-    };
-    this.setState(state);
-    this.props.updatePayload({
-      sendReport: state.sendReport,
-    });
-  };
-}
-
-interface Props extends ModalWidgetProps<ShowErrorParams, ShowErrorResponse> {
-  dispatch: Dispatch;
-}
-
-interface State {
-  sendReport: boolean;
-}
-
-export default hook()(ShowError);
+export default ShowError;

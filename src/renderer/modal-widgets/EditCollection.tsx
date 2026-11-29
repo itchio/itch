@@ -6,17 +6,16 @@ import {
   EditCollectionParams,
   EditCollectionResponse,
 } from "common/modals/types";
-import { Dispatch } from "common/types";
 import { ambientWind } from "common/util/navigation";
 import { transparentize } from "polished";
-import React from "react";
+import React, { useState } from "react";
 import Button from "renderer/basics/Button";
 import Checkbox from "renderer/basics/Checkbox";
 import Filler from "renderer/basics/Filler";
 import LoadingCircle from "renderer/basics/LoadingCircle";
 import { rcall } from "renderer/butlerd/rcall";
 import { doAsync } from "renderer/helpers/doAsync";
-import { hook } from "renderer/hocs/hook";
+import { useAppDispatch, useAppSelector } from "renderer/hooks/redux";
 import { closeModal, setModalUnclosable } from "renderer/helpers/modal";
 import { ModalButtons } from "renderer/basics/modal-styles";
 import { ModalWidgetDiv } from "renderer/modal-widgets/styles";
@@ -87,132 +86,73 @@ const Footer = styled(ModalButtons)`
   }
 `;
 
-interface State {
-  title: string;
-  private: boolean;
-  saving: boolean;
-  saveError: string | null;
-}
+type Props = ModalWidgetProps<EditCollectionParams, EditCollectionResponse>;
 
-class EditCollection extends React.PureComponent<Props, State> {
-  constructor(props: Props) {
-    super(props);
-    const { collection } = props.modal.widgetParams;
-    this.state = {
-      title: collection?.title ?? "",
-      private: collection?.private ?? false,
-      saving: false,
-      saveError: null,
-    };
-  }
+const EditCollection = ({ modal }: Props) => {
+  const dispatch = useAppDispatch();
+  const profileId = useAppSelector((rs) => rs.profile.profile?.id);
+  // no collection means the dialog creates one
+  const { collection, tab } = modal.widgetParams;
 
-  override render() {
-    const { collection } = this.props.modal.widgetParams;
-    const { saving, saveError } = this.state;
+  const [title, setTitle] = useState(collection?.title ?? "");
+  const [isPrivate, setIsPrivate] = useState(collection?.private ?? false);
+  const [saving, setSavingState] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
 
-    return (
-      <Container>
-        <Field>
-          <span className="label">{T(["collection.edit.title_label"])}</span>
-          <input
-            type="text"
-            value={this.state.title}
-            onChange={this.onTitleChange}
-            onKeyDown={this.onKeyDown}
-            disabled={saving}
-            autoFocus
-          />
-        </Field>
+  const trimmedTitle = title.trim();
+  const canSave =
+    trimmedTitle !== "" &&
+    (!collection ||
+      trimmedTitle !== collection.title ||
+      isPrivate !== !!collection.private);
 
-        <CheckRow>
-          <Checkbox
-            checked={this.state.private}
-            onChange={this.onPrivateChange}
-            disabled={saving}
-          />
-          <span className="text">
-            <span>{T(["collection.dialog.private"])}</span>
-            <span className="hint">{T(["collection.edit.private_hint"])}</span>
-          </span>
-        </CheckRow>
+  // the dialog can't be closed while a save is on its way
+  const setSaving = (saving: boolean, saveError: string | null = null) => {
+    setSavingState(saving);
+    setSaveError(saveError);
+    setModalUnclosable(dispatch, modal, saving);
+  };
 
-        {saveError ? (
-          <SaveError>
-            {T(["collection.edit.save_failed", { message: saveError }])}
-          </SaveError>
-        ) : null}
-
-        <Footer>
-          {collection ? (
-            <Button
-              className="delete"
-              translucent
-              onClick={this.onDelete}
-              disabled={saving}
-            >
-              {T(["collection.edit.delete"])}
-            </Button>
-          ) : null}
-          <Filler />
-          <Button onClick={this.onCancel} disabled={saving}>
-            {T(["prompt.action.cancel"])}
-          </Button>
-          <Button
-            primary
-            onClick={this.onSave}
-            disabled={saving || !this.canSave()}
-          >
-            {saving ? <LoadingCircle progress={-1} /> : null}
-            {T(["prompt.action.save"])}
-          </Button>
-        </Footer>
-      </Container>
-    );
-  }
-
-  canSave(): boolean {
-    const { collection } = this.props.modal.widgetParams;
-    const title = this.state.title.trim();
-    if (title === "") {
-      return false;
+  const onSave = () => {
+    if (!profileId) {
+      return;
     }
-    if (!collection) {
-      return true;
-    }
-    return (
-      title !== collection.title || this.state.private !== !!collection.private
-    );
-  }
 
-  onTitleChange = (ev: React.ChangeEvent<HTMLInputElement>) => {
-    this.setState({ title: ev.target.value });
+    setSaving(true);
+    doAsync(async () => {
+      try {
+        if (collection) {
+          await rcall(messages.CollectionsUpdate, {
+            profileId,
+            collectionId: collection.id,
+            title: trimmedTitle !== collection.title ? trimmedTitle : undefined,
+            private: isPrivate !== !!collection.private ? isPrivate : undefined,
+          });
+        } else {
+          await rcall(messages.CollectionsCreate, {
+            profileId,
+            title: trimmedTitle,
+            private: isPrivate,
+          });
+        }
+      } catch (e) {
+        setSaving(false, getErrorMessage(e));
+        return;
+      }
+      dispatch(actions.collectionsChanged({}));
+      setSaving(false);
+      closeModal(dispatch, modal);
+    });
   };
 
-  onPrivateChange = (ev: React.ChangeEvent<HTMLInputElement>) => {
-    this.setState({ private: ev.target.checked });
-  };
-
-  onKeyDown = (ev: React.KeyboardEvent<HTMLInputElement>) => {
-    if (ev.key === "Enter" && this.canSave() && !this.state.saving) {
-      ev.preventDefault();
-      this.onSave();
-    }
-  };
-
-  onCancel = () => {
-    closeModal(this.props.dispatch, this.props.modal);
-  };
-
-  onDelete = () => {
-    const { dispatch } = this.props;
-    const { collection, tab } = this.props.modal.widgetParams;
+  const onDelete = () => {
     if (!collection) {
       return;
     }
     dispatch(
       actions.closeModal({
         wind: ambientWind(),
-        id: this.props.modal.id,
+        id: modal.id,
         action: actions.requestCollectionDelete({
           collectionId: collection.id,
           tab,
@@ -221,54 +161,65 @@ class EditCollection extends React.PureComponent<Props, State> {
     );
   };
 
-  setSaving(saving: boolean, saveError: string | null = null) {
-    this.setState({ saving, saveError });
-    setModalUnclosable(this.props.dispatch, this.props.modal, saving);
-  }
+  return (
+    <Container>
+      <Field>
+        <span className="label">{T(["collection.edit.title_label"])}</span>
+        <input
+          type="text"
+          value={title}
+          onChange={(ev) => setTitle(ev.target.value)}
+          onKeyDown={(ev) => {
+            if (ev.key === "Enter" && canSave && !saving) {
+              ev.preventDefault();
+              onSave();
+            }
+          }}
+          disabled={saving}
+          autoFocus
+        />
+      </Field>
 
-  onSave = () => {
-    const { profileId, dispatch } = this.props;
-    const { collection } = this.props.modal.widgetParams;
-    if (!profileId) {
-      return;
-    }
-    const title = this.state.title.trim();
-    const isPrivate = this.state.private;
+      <CheckRow>
+        <Checkbox
+          checked={isPrivate}
+          onChange={(ev) => setIsPrivate(ev.target.checked)}
+          disabled={saving}
+        />
+        <span className="text">
+          <span>{T(["collection.dialog.private"])}</span>
+          <span className="hint">{T(["collection.edit.private_hint"])}</span>
+        </span>
+      </CheckRow>
 
-    this.setSaving(true);
-    doAsync(async () => {
-      try {
-        if (collection) {
-          await rcall(messages.CollectionsUpdate, {
-            profileId,
-            collectionId: collection.id,
-            title: title !== collection.title ? title : undefined,
-            private: isPrivate !== !!collection.private ? isPrivate : undefined,
-          });
-        } else {
-          await rcall(messages.CollectionsCreate, {
-            profileId,
-            title,
-            private: isPrivate,
-          });
-        }
-      } catch (e) {
-        this.setSaving(false, getErrorMessage(e));
-        return;
-      }
-      dispatch(actions.collectionsChanged({}));
-      this.setSaving(false);
-      closeModal(dispatch, this.props.modal);
-    });
-  };
-}
+      {saveError ? (
+        <SaveError>
+          {T(["collection.edit.save_failed", { message: saveError }])}
+        </SaveError>
+      ) : null}
 
-interface Props
-  extends ModalWidgetProps<EditCollectionParams, EditCollectionResponse> {
-  dispatch: Dispatch;
-  profileId: number | null;
-}
+      <Footer>
+        {collection ? (
+          <Button
+            className="delete"
+            translucent
+            onClick={onDelete}
+            disabled={saving}
+          >
+            {T(["collection.edit.delete"])}
+          </Button>
+        ) : null}
+        <Filler />
+        <Button onClick={() => closeModal(dispatch, modal)} disabled={saving}>
+          {T(["prompt.action.cancel"])}
+        </Button>
+        <Button primary onClick={onSave} disabled={saving || !canSave}>
+          {saving ? <LoadingCircle progress={-1} /> : null}
+          {T(["prompt.action.save"])}
+        </Button>
+      </Footer>
+    </Container>
+  );
+};
 
-export default hook<{ profileId: number | null }>((map) => ({
-  profileId: map((rs) => (rs.profile.profile ? rs.profile.profile.id : null)),
-}))(EditCollection);
+export default EditCollection;
