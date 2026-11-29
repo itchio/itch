@@ -1,33 +1,5 @@
-import React from "react";
+import React, { useLayoutEffect } from "react";
 import styled from "renderer/styles";
-
-class Image extends React.PureComponent<Props> {
-  override render() {
-    const { onLoadStart, onLoadEnd, ...restProps } = this.props;
-    return <img {...restProps} onLoad={onLoadEnd} />;
-  }
-
-  override componentDidMount() {
-    this.props.onLoadStart();
-  }
-
-  override componentDidUpdate(
-    props: Props,
-    state: any,
-    snapshot: Props | null
-  ) {
-    if (snapshot && snapshot.src !== props.src) {
-      this.props.onLoadStart();
-    }
-  }
-
-  override getSnapshotBeforeUpdate(prevProps: Props): Props | null {
-    if (prevProps.src !== this.props.src) {
-      return prevProps;
-    }
-    return null;
-  }
-}
 
 interface Props {
   src?: string;
@@ -37,6 +9,16 @@ interface Props {
   onLoadEnd: () => void;
   onError: () => void;
 }
+
+const Image = ({ onLoadStart, onLoadEnd, ...restProps }: Props) => {
+  // a new src is a new load. Layout effect so it always runs before the
+  // image can report that it loaded
+  useLayoutEffect(() => {
+    onLoadStart();
+  }, [restProps.src]);
+
+  return <img {...restProps} onLoad={onLoadEnd} />;
+};
 
 export default styled(Image)`
   position: absolute;

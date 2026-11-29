@@ -6,7 +6,7 @@ import {
   GameStatus,
   OperationType,
 } from "common/helpers/get-game-status";
-import { Dispatch, LocalizedString } from "common/types";
+import { LocalizedString } from "common/types";
 import { actionForGame } from "common/util/action-for-game";
 import React from "react";
 import Button from "renderer/basics/Button";
@@ -14,139 +14,32 @@ import Icon from "renderer/basics/Icon";
 import IconButton from "renderer/basics/IconButton";
 import LoadingCircle from "renderer/basics/LoadingCircle";
 import { T } from "renderer/t";
-import { hook } from "renderer/hocs/hook";
+import { useAppDispatch } from "renderer/hooks/redux";
 import { isSecretClick } from "common/helpers/secret-click";
 
-class MainAction extends React.PureComponent<Props> {
-  override render() {
-    const { wide } = this.props;
-    const { cave, access, operation, update } = this.props.status;
-    let translucent = false;
-    let iconComponent: JSX.Element | undefined;
-    let icon: string | undefined;
-    let label: LocalizedString | undefined;
-    // every state is a call to action except an operation in flight, which
-    // is a status readout
-    let primary = true;
+interface Props {
+  game: Game;
+  caveId?: string;
+  status: GameStatus;
 
-    if (operation) {
-      const { type, progress } = operation;
-      primary = false;
-      translucent = true;
-      if (operation.paused) {
-        iconComponent = <Icon icon="stopwatch" />;
-      } else if (!operation.active) {
-        iconComponent = <Icon icon="stopwatch" />;
-      } else {
-        iconComponent = (
-          <LoadingCircle
-            bare
-            wide={wide}
-            progress={progress !== null && progress > 0 ? progress : 0.1}
-          />
-        );
-      }
+  wide?: boolean;
+  className?: string;
+  iconOnly?: boolean;
+}
 
-      if (type === OperationType.Download) {
-        if (operation.paused) {
-          label = ["grid.item.downloads_paused"];
-        } else if (operation.active) {
-          label = ["grid.item.installing"];
-        } else {
-          label = ["grid.item.queued"];
-        }
-      } else if (type === OperationType.Task) {
-        const { name, stage } = operation;
-        if (name === "launch") {
-          if (stage === "prepare") {
-            label = ["grid.item.running.prepare"];
-          } else if (stage === "clean") {
-            label = ["grid.item.running.clean"];
-          } else {
-            label = ["grid.item.running"];
-          }
-        } else if (name === "uninstall") {
-          label = ["grid.item.uninstalling"];
-        } else if (name === "install-queue") {
-          label = ["grid.item.queueing"];
-        } else {
-          label = ["grid.item.installing"];
-        }
-      }
-    } else if (cave) {
-      if (update) {
-        label = ["grid.item.update"];
-        icon = "star";
-      } else {
-        const action = actionForGame(this.props.game, cave);
-        label = [`grid.item.${action}`];
+const MainAction = ({
+  game,
+  caveId,
+  status,
+  wide,
+  className,
+  iconOnly,
+}: Props) => {
+  const dispatch = useAppDispatch();
+  const { cave, access, operation, update } = status;
 
-        if (action === "open") {
-          icon = "folder-open";
-        } else {
-          icon = "play2";
-        }
-      }
-    } else {
-      if (access === Access.Demo || access === Access.Press) {
-        label = ["grid.item.review"];
-        icon = "install";
-      } else if (
-        access === Access.Pwyw ||
-        access === Access.Free ||
-        access === Access.Key ||
-        access === Access.Edit
-      ) {
-        label = ["grid.item.install"];
-        icon = "install";
-      } else {
-        label = ["grid.item.buy_now"];
-        icon = "shopping_cart";
-      }
-    }
-
-    if (!label) {
-      return null;
-    }
-
-    const { iconOnly, className } = this.props;
-    if (iconOnly) {
-      if (!iconComponent) {
-        if (icon) {
-          iconComponent = <Icon icon={icon} />;
-        }
-      }
-      return (
-        <IconButton
-          onClick={this.onClick}
-          className={classNames(className, "main-action")}
-          data-game-id={this.props.game.id}
-          icon={iconComponent}
-          hint={label}
-          hintPosition="left"
-        />
-      );
-    }
-
-    return (
-      <Button
-        onClick={this.onClick}
-        className={classNames(className, "main-action")}
-        wide={wide}
-        translucent={translucent}
-        iconComponent={iconComponent}
-        label={T(label)}
-        primary={primary}
-        data-game-id={this.props.game.id}
-      />
-    );
-  }
-
-  onClick = (e: React.MouseEvent<any>) => {
+  const onClick = (e: React.MouseEvent<any>) => {
     e.stopPropagation();
-
-    const { dispatch, game, status } = this.props;
-    const { operation, update, cave, access } = status;
 
     if (isSecretClick(e)) {
       if (cave) {
@@ -167,7 +60,7 @@ class MainAction extends React.PureComponent<Props> {
       if (update) {
         dispatch(actions.showGameUpdate({ update }));
       } else {
-        dispatch(actions.queueGame({ game, caveId: this.props.caveId }));
+        dispatch(actions.queueGame({ game, caveId }));
       }
     } else {
       if (access === Access.None) {
@@ -177,18 +70,125 @@ class MainAction extends React.PureComponent<Props> {
       }
     }
   };
-}
 
-interface Props {
-  game: Game;
-  caveId?: string;
-  status: GameStatus;
+  let translucent = false;
+  let iconComponent: JSX.Element | undefined;
+  let icon: string | undefined;
+  let label: LocalizedString | undefined;
+  // every state is a call to action except an operation in flight, which
+  // is a status readout
+  let primary = true;
 
-  wide?: boolean;
-  className?: string;
-  iconOnly?: boolean;
+  if (operation) {
+    const { type, progress } = operation;
+    primary = false;
+    translucent = true;
+    if (operation.paused) {
+      iconComponent = <Icon icon="stopwatch" />;
+    } else if (!operation.active) {
+      iconComponent = <Icon icon="stopwatch" />;
+    } else {
+      iconComponent = (
+        <LoadingCircle
+          bare
+          wide={wide}
+          progress={progress !== null && progress > 0 ? progress : 0.1}
+        />
+      );
+    }
 
-  dispatch: Dispatch;
-}
+    if (type === OperationType.Download) {
+      if (operation.paused) {
+        label = ["grid.item.downloads_paused"];
+      } else if (operation.active) {
+        label = ["grid.item.installing"];
+      } else {
+        label = ["grid.item.queued"];
+      }
+    } else if (type === OperationType.Task) {
+      const { name, stage } = operation;
+      if (name === "launch") {
+        if (stage === "prepare") {
+          label = ["grid.item.running.prepare"];
+        } else if (stage === "clean") {
+          label = ["grid.item.running.clean"];
+        } else {
+          label = ["grid.item.running"];
+        }
+      } else if (name === "uninstall") {
+        label = ["grid.item.uninstalling"];
+      } else if (name === "install-queue") {
+        label = ["grid.item.queueing"];
+      } else {
+        label = ["grid.item.installing"];
+      }
+    }
+  } else if (cave) {
+    if (update) {
+      label = ["grid.item.update"];
+      icon = "star";
+    } else {
+      const action = actionForGame(game, cave);
+      label = [`grid.item.${action}`];
 
-export default hook()(MainAction);
+      if (action === "open") {
+        icon = "folder-open";
+      } else {
+        icon = "play2";
+      }
+    }
+  } else {
+    if (access === Access.Demo || access === Access.Press) {
+      label = ["grid.item.review"];
+      icon = "install";
+    } else if (
+      access === Access.Pwyw ||
+      access === Access.Free ||
+      access === Access.Key ||
+      access === Access.Edit
+    ) {
+      label = ["grid.item.install"];
+      icon = "install";
+    } else {
+      label = ["grid.item.buy_now"];
+      icon = "shopping_cart";
+    }
+  }
+
+  if (!label) {
+    return null;
+  }
+
+  if (iconOnly) {
+    if (!iconComponent) {
+      if (icon) {
+        iconComponent = <Icon icon={icon} />;
+      }
+    }
+    return (
+      <IconButton
+        onClick={onClick}
+        className={classNames(className, "main-action")}
+        data-game-id={game.id}
+        icon={iconComponent}
+        hint={label}
+        hintPosition="left"
+      />
+    );
+  }
+
+  return (
+    <Button
+      onClick={onClick}
+      className={classNames(className, "main-action")}
+      wide={wide}
+      translucent={translucent}
+      iconComponent={iconComponent}
+      label={T(label)}
+      primary={primary}
+      data-game-id={game.id}
+    />
+  );
+};
+
+export default React.memo(MainAction);

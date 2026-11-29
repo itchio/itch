@@ -1,7 +1,6 @@
 import { LocalizedString } from "common/types";
 import React from "react";
-import { IntlShape } from "react-intl";
-import { injectIntl } from "renderer/hocs/injectIntl";
+import { useIntl } from "react-intl";
 import styled from "renderer/styles";
 import { TString } from "renderer/t";
 
@@ -22,54 +21,6 @@ const Select = styled.select`
   font-size: inherit;
 `;
 
-/**
- * A drop-down you can select from
- */
-class SelectRow extends React.PureComponent<Props> {
-  element: HTMLSelectElement | null = null;
-
-  constructor(props: SelectRow["props"], context: any) {
-    super(props, context);
-  }
-
-  onChange = (event: React.FormEvent<HTMLSelectElement>) => {
-    const { onChange } = this.props;
-    if (onChange) {
-      onChange(event.currentTarget.value);
-    }
-  };
-
-  override render() {
-    const { options, value, intl } = this.props;
-
-    const optionTags = options.map((option, index) => (
-      <option key={index} value={option.value}>
-        {TString(intl, option.label)}
-      </option>
-    ));
-
-    return (
-      <SelectRowDiv>
-        <Select ref={this.gotElement} value={value} onChange={this.onChange}>
-          {optionTags}
-        </Select>
-      </SelectRowDiv>
-    );
-  }
-
-  gotElement = (element: HTMLSelectElement | null) => {
-    this.element = element;
-  };
-
-  value() {
-    if (this.element) {
-      return this.element.value;
-    } else {
-      return null;
-    }
-  }
-}
-
 export interface SelectOption {
   label: LocalizedString;
   value: string;
@@ -79,8 +30,28 @@ interface Props {
   options: SelectOption[];
   value?: string;
   onChange?(value: string): void;
-
-  intl: IntlShape;
 }
 
-export default injectIntl(SelectRow);
+/**
+ * A drop-down you can select from
+ */
+const SelectRow = ({ options, value, onChange }: Props) => {
+  const intl = useIntl();
+
+  return (
+    <SelectRowDiv>
+      <Select
+        value={value}
+        onChange={(event) => onChange?.(event.currentTarget.value)}
+      >
+        {options.map((option, index) => (
+          <option key={index} value={option.value}>
+            {TString(intl, option.label)}
+          </option>
+        ))}
+      </Select>
+    </SelectRowDiv>
+  );
+};
+
+export default SelectRow;

@@ -10,31 +10,28 @@ const PlatformIconsDiv = styled.span`
   gap: 8px;
 `;
 
-class PlatformIcons extends React.PureComponent<Props> {
-  override render() {
-    const { target, before, ...restProps } = this.props;
-    if (!hasPlatforms(target)) {
-      return null;
-    }
-
-    return (
-      <>
-        {before ? before() : null}
-        <PlatformIconsDiv {...restProps}>
-          <PlatformIcon field="windows" target={target} />
-          <PlatformIcon field="osx" target={target} />
-          <PlatformIcon field="linux" target={target} />
-          {target.type === "html" ? <Icon icon="html5" hint="web" /> : null}
-        </PlatformIconsDiv>
-      </>
-    );
-  }
-}
-
-export default PlatformIcons;
-
 interface Props {
   target: PlatformHolder;
   className?: string;
   before?: () => JSX.Element;
 }
+
+const PlatformIcons = ({ target, before, ...restProps }: Props) => {
+  if (!hasPlatforms(target)) {
+    return null;
+  }
+
+  return (
+    <>
+      {before ? before() : null}
+      <PlatformIconsDiv {...restProps}>
+        <PlatformIcon field="windows" target={target} />
+        <PlatformIcon field="osx" target={target} />
+        <PlatformIcon field="linux" target={target} />
+        {target.type === "html" ? <Icon icon="html5" hint="web" /> : null}
+      </PlatformIconsDiv>
+    </>
+  );
+};
+
+export default PlatformIcons;

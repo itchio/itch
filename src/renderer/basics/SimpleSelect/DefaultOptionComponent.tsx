@@ -13,11 +13,10 @@ const DefaultOptionDiv = styled.div`
   align-items: center;
 `;
 
-export default class DefaultOptionComponent<
-  OptionType extends BaseOptionType
-> extends React.PureComponent<OptionComponentProps<OptionType>> {
-  override render() {
-    const { option } = this.props;
-    return <DefaultOptionDiv>{T(option.label)}</DefaultOptionDiv>;
-  }
-}
+const DefaultOptionComponent = <OptionType extends BaseOptionType>({
+  option,
+}: OptionComponentProps<OptionType>) => (
+  <DefaultOptionDiv>{T(option.label)}</DefaultOptionDiv>
+);
+
+export default DefaultOptionComponent;

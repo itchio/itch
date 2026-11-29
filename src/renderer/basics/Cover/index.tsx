@@ -44,9 +44,16 @@ const Cover = ({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(false);
 
-  const onLoadStart = useCallback(() => setLoading(true), []);
+  // runs for every new src, so a failed gif doesn't hide the still cover
+  const onLoadStart = useCallback(() => {
+    setLoading(true);
+    setError(false);
+  }, []);
   const onLoadEnd = useCallback(() => setLoading(false), []);
-  const onError = useCallback(() => setError(true), []);
+  const onError = useCallback(() => {
+    setLoading(false);
+    setError(true);
+  }, []);
 
   let gif = false;
   let url: string | null = null;
