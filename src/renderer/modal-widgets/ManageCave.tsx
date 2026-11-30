@@ -8,7 +8,6 @@ import {
 } from "common/format/upload";
 import { ManageCaveParams, ManageCaveResponse } from "common/modals/types";
 import { actionForGame } from "common/util/action-for-game";
-import { Dispatch } from "common/types";
 import { ambientWind } from "common/util/navigation";
 import React from "react";
 import Button from "renderer/basics/Button";
@@ -18,7 +17,7 @@ import LastPlayed from "renderer/basics/LastPlayed";
 import TimeAgo from "renderer/basics/TimeAgo";
 import TotalPlaytime from "renderer/basics/TotalPlaytime";
 import UploadIcon from "renderer/basics/UploadIcon";
-import { hook } from "renderer/hocs/hook";
+import { useAppDispatch } from "renderer/hooks/redux";
 import CaveLaunchSettings from "renderer/modal-widgets/CaveLaunchSettings";
 import { ModalWidgetDiv } from "renderer/modal-widgets/styles";
 import styled, * as styles from "renderer/styles";
@@ -148,24 +147,68 @@ const ManageCaveDiv = styled(ModalWidgetDiv)`
   max-width: 90vw;
 `;
 
-class ManageCave extends React.PureComponent<Props> {
-  override render() {
-    return <ManageCaveDiv>{this.renderCave()}</ManageCaveDiv>;
-  }
+const UploadTitle = ({ upload }: { upload: Upload }) => (
+  <>
+    <UploadIcon upload={upload} />
+    <Spacer />
+    {formatUploadTitle(upload)}
+  </>
+);
 
-  renderCave(): JSX.Element {
-    const { cave } = this.props.modal.widgetParams;
-    const { game } = cave;
+type Props = ModalWidgetProps<ManageCaveParams, ManageCaveResponse>;
 
-    const u = cave.upload;
-    const caveSummary = getCaveSummary(cave);
-    const hasLastPlayed = Boolean(caveSummary.interaction?.lastRunAt);
-    // mirrors what TotalPlaytime renders — without this the grid would show a
-    // stopwatch icon with nothing next to it for a game that's never been played
-    const hasPlaytime =
-      (caveSummary.interaction?.secondsRun ?? 0) > 0 &&
-      actionForGame(game, caveSummary) === "launch";
-    return (
+const ManageCave = ({ modal }: Props) => {
+  const dispatch = useAppDispatch();
+  const { cave, fromManageGame } = modal.widgetParams;
+  const { game } = cave;
+  const caveId = cave.id;
+
+  // closes the dialog, then does something with the install
+  const closeAnd = (
+    action: Parameters<typeof actions.closeModal>[0]["action"]
+  ) => {
+    dispatch(actions.closeModal({ wind: ambientWind(), action }));
+  };
+
+  const onSwitchVersion = () =>
+    closeAnd(actions.switchVersionCaveRequest({ cave }));
+  const onUninstall = () => closeAnd(actions.queueCaveUninstall({ caveId }));
+  const onReinstall = () => closeAnd(actions.queueCaveReinstall({ caveId }));
+  const onUpdateCheck = () =>
+    closeAnd(
+      actions.checkForGameUpdate({ caveId, suppressNotification: false })
+    );
+
+  const onClose = () => {
+    dispatch(actions.closeModal({ wind: modal.wind, id: modal.id }));
+  };
+
+  const onBack = () => {
+    dispatch(
+      actions.closeModal({
+        wind: modal.wind,
+        id: modal.id,
+        action: actions.manageGame({ game }),
+      })
+    );
+  };
+
+  const onExplore = () => {
+    dispatch(actions.exploreCave({ caveId }));
+  };
+
+  const u = cave.upload;
+  const caveSummary = getCaveSummary(cave);
+  const hasLastPlayed = Boolean(caveSummary.interaction?.lastRunAt);
+  // mirrors what TotalPlaytime renders — without this the grid would show a
+  // stopwatch icon with nothing next to it for a game that's never been played
+  const hasPlaytime =
+    (caveSummary.interaction?.secondsRun ?? 0) > 0 &&
+    actionForGame(game, caveSummary) === "launch";
+  return (
+    <ManageCaveDiv>
+      {/* the dialog host reuses this widget when another install's dialog
+          takes over, the key gives its launch settings a fresh start */}
       <CaveItem key={cave.id}>
         <div
           style={{
@@ -178,7 +221,9 @@ class ManageCave extends React.PureComponent<Props> {
         >
           <CaveDetails>
             <CaveDetailsRow>
-              <Title>{formatUpload(u)}</Title>
+              <Title>
+                <UploadTitle upload={u} />
+              </Title>
             </CaveDetailsRow>
             {cave.build ? (
               <>
@@ -238,7 +283,7 @@ class ManageCave extends React.PureComponent<Props> {
           </div>
         </div>
         <CaveItemBigActions>
-          <QuickAction type="button" onClick={this.onExplore}>
+          <QuickAction type="button" onClick={onExplore}>
             <QuickActionIcon icon="folder-open" />
             <QuickActionLabel>
               <QuickActionTitle>{T(showInExplorerString())}</QuickActionTitle>
@@ -253,7 +298,7 @@ class ManageCave extends React.PureComponent<Props> {
               </QuickActionSubtitle>
             </QuickActionLabel>
           </QuickAction>
-          <QuickAction type="button" onClick={this.onUpdateCheck}>
+          <QuickAction type="button" onClick={onUpdateCheck}>
             <QuickActionIcon icon="repeat" />
             <QuickActionLabel>
               <QuickActionTitle>
@@ -263,7 +308,7 @@ class ManageCave extends React.PureComponent<Props> {
           </QuickAction>
 
           {u && u.channelName !== "" ? (
-            <QuickAction type="button" onClick={this.onSwitchVersion}>
+            <QuickAction type="button" onClick={onSwitchVersion}>
               <QuickActionIcon icon="shuffle" />
               <QuickActionLabel>
                 <QuickActionTitle>
@@ -275,17 +320,17 @@ class ManageCave extends React.PureComponent<Props> {
         </CaveItemBigActions>
         <CaveLaunchSettings caveId={cave.id} />
         <ModalButtons>
-          {this.props.modal.widgetParams.fromManageGame ? (
-            <Button icon="arrow-left" onClick={this.onBack}>
+          {fromManageGame ? (
+            <Button icon="arrow-left" onClick={onBack}>
               {T(["prompt.action.back"])}
             </Button>
           ) : (
-            <Button onClick={this.onClose}>{T(["prompt.action.close"])}</Button>
+            <Button onClick={onClose}>{T(["prompt.action.close"])}</Button>
           )}
           <Filler />
           <Button
             icon="repeat"
-            onClick={this.onReinstall}
+            onClick={onReinstall}
             className="manage-reinstall"
           >
             {T(["prompt.uninstall.reinstall"])}
@@ -293,101 +338,15 @@ class ManageCave extends React.PureComponent<Props> {
           <ModalButtonSpacer />
           <Button
             icon="uninstall"
-            onClick={this.onUninstall}
+            onClick={onUninstall}
             className="manage-uninstall"
           >
             {T(["prompt.uninstall.uninstall"])}
           </Button>
         </ModalButtons>
       </CaveItem>
-    );
-  }
-
-  onSwitchVersion = (ev: React.MouseEvent<HTMLElement>) => {
-    const cave = this.props.modal.widgetParams.cave;
-    const { dispatch } = this.props;
-    dispatch(
-      actions.closeModal({
-        wind: ambientWind(),
-        action: actions.switchVersionCaveRequest({ cave }),
-      })
-    );
-  };
-
-  onClose = () => {
-    const { dispatch } = this.props;
-    const { wind, id } = this.props.modal;
-    dispatch(actions.closeModal({ wind, id }));
-  };
-
-  onBack = () => {
-    const { dispatch } = this.props;
-    const { wind, id } = this.props.modal;
-    const { game } = this.props.modal.widgetParams.cave;
-    dispatch(
-      actions.closeModal({
-        wind,
-        id,
-        action: actions.manageGame({ game }),
-      })
-    );
-  };
-
-  onUninstall = (ev: React.MouseEvent<HTMLElement>) => {
-    const caveId = this.props.modal.widgetParams.cave.id;
-    const { dispatch } = this.props;
-    dispatch(
-      actions.closeModal({
-        wind: ambientWind(),
-        action: actions.queueCaveUninstall({ caveId }),
-      })
-    );
-  };
-
-  onReinstall = (ev: React.MouseEvent<HTMLElement>) => {
-    const caveId = this.props.modal.widgetParams.cave.id;
-    const { dispatch } = this.props;
-    dispatch(
-      actions.closeModal({
-        wind: ambientWind(),
-        action: actions.queueCaveReinstall({ caveId }),
-      })
-    );
-  };
-
-  onUpdateCheck = (ev: React.MouseEvent<HTMLElement>) => {
-    const caveId = this.props.modal.widgetParams.cave.id;
-    const { dispatch } = this.props;
-    dispatch(
-      actions.closeModal({
-        wind: ambientWind(),
-        action: actions.checkForGameUpdate({
-          caveId,
-          suppressNotification: false,
-        }),
-      })
-    );
-  };
-
-  onExplore = (ev: React.MouseEvent<HTMLElement>) => {
-    const caveId = this.props.modal.widgetParams.cave.id;
-    const { dispatch } = this.props;
-    dispatch(actions.exploreCave({ caveId }));
-  };
-}
-
-interface Props extends ModalWidgetProps<ManageCaveParams, ManageCaveResponse> {
-  dispatch: Dispatch;
-}
-
-export default hook()(ManageCave);
-
-function formatUpload(upload: Upload): JSX.Element {
-  return (
-    <>
-      <UploadIcon upload={upload} />
-      <Spacer />
-      {formatUploadTitle(upload)}
-    </>
+    </ManageCaveDiv>
   );
-}
+};
+
+export default ManageCave;

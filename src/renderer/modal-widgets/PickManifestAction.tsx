@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import classNames from "classnames";
 import { actions } from "common/actions";
 import defaultManifestIcons from "common/constants/default-manifest-icons";
@@ -15,7 +15,6 @@ import {
   PickManifestActionParams,
   PickManifestActionResponse,
 } from "common/modals/types";
-import { Dispatch } from "common/types";
 import {
   launchTargetDisplayName,
   normalizeTargetPath,
@@ -26,12 +25,11 @@ import Checkbox from "renderer/basics/Checkbox";
 import Cover from "renderer/basics/Cover";
 import Icon from "renderer/basics/Icon";
 import { ModalButtons, ModalButtonSpacer } from "renderer/basics/modal-styles";
-import { hook } from "renderer/hocs/hook";
+import { useAppDispatch } from "renderer/hooks/redux";
 import modals from "renderer/modals";
 import styled, * as styles from "renderer/styles";
 import { T, TString } from "renderer/t";
-import { IntlShape } from "react-intl";
-import { injectIntl } from "renderer/hocs/injectIntl";
+import { useIntl } from "react-intl";
 
 const PickerDiv = styled.div`
   display: flex;
@@ -210,187 +208,177 @@ const platformLabels: { [key: string]: string } = {
   [Platform.OSX]: "prompt.manifest_action.platform.osx",
 };
 
-class PickManifestAction extends React.PureComponent<Props, State> {
-  constructor(props: Props) {
-    super(props);
-    this.state = { selected: 0, remember: false };
+interface TargetProps {
+  action: Action;
+  /** null when butler sent no target for this action */
+  target: LaunchTarget | null;
+  radioName: string;
+  selected: boolean;
+  onSelect: () => void;
+  onPick: () => void;
+}
+
+const Target = ({
+  action,
+  target,
+  radioName,
+  selected,
+  onSelect,
+  onPick,
+}: TargetProps) => {
+  const detail: JSX.Element[] = [];
+  if (action.path && action.path !== ".") {
+    detail.push(<span key="path">{normalizeTargetPath(action.path)}</span>);
   }
-
-  override render() {
-    const { actions, targets, game } = this.props.modal.widgetParams;
-    const { selected, remember } = this.state;
-    const idPrefix = `pick-manifest-action-${this.props.modal.id}`;
-
-    return (
-      <PickerDiv>
-        <BodyRow>
-          <CoverColumn>
-            <Cover
-              hover={false}
-              gameId={game.id}
-              coverUrl={game.coverUrl}
-              stillCoverUrl={game.stillCoverUrl}
-            />
-          </CoverColumn>
-          <TargetsColumn>
-            <TargetList
-              role="radiogroup"
-              aria-label={TString(this.props.intl, [
-                "manage_cave.launch_settings.launch_target",
-              ])}
-              onKeyDown={this.onKeyDown}
-            >
-              {actions.map((action, index) =>
-                this.renderTarget(
-                  action,
-                  targets?.[index] ?? null,
-                  index,
-                  idPrefix
-                )
-              )}
-            </TargetList>
-            <RememberLabel htmlFor={`${idPrefix}-remember`}>
-              <Checkbox
-                id={`${idPrefix}-remember`}
-                checked={remember}
-                onChange={this.onRememberChange}
-              />
-              {T(["prompt.manifest_action.remember"])}
-            </RememberLabel>
-            <RememberHint>
-              {T(["prompt.manifest_action.remember_hint"])}
-            </RememberHint>
-          </TargetsColumn>
-        </BodyRow>
-        <ModalButtons>
-          <Button onClick={this.onCancel}>{T(["prompt.action.cancel"])}</Button>
-          <ModalButtonSpacer />
-          <Button
-            primary
-            icon="play2"
-            className="pick-manifest-action-launch"
-            onClick={() => this.pick(selected)}
-          >
-            {T(["grid.item.launch"])}
-          </Button>
-        </ModalButtons>
-      </PickerDiv>
+  const size = target?.strategy.candidate?.size;
+  if (size) {
+    detail.push(<span key="size">{fileSize(size)}</span>);
+  }
+  // an older butler sends no runners
+  const runner = target?.runners?.[0];
+  const flavor = target?.strategy.candidate?.flavor;
+  const platform = runner?.platform ?? (flavor && flavorPlatforms[flavor]);
+  if (platform && platformLabels[platform]) {
+    detail.push(<span key="platform">{T([platformLabels[platform]])}</span>);
+  }
+  if (runner) {
+    detail.push(
+      <span key="runner">
+        {T(["prompt.manifest_action.via_runner", { name: runner.name }])}
+      </span>
+    );
+  }
+  if (opensFolder(action, target)) {
+    detail.push(
+      <span key="folder">{T(["prompt.manifest_action.opens_folder"])}</span>
     );
   }
 
-  renderTarget(
-    action: Action,
-    target: LaunchTarget | null,
-    index: number,
-    idPrefix: string
-  ): JSX.Element {
-    const selected = index === this.state.selected;
-    const icon = targetIcon(action, target);
-
-    const detail: JSX.Element[] = [];
-    if (action.path && action.path !== ".") {
-      detail.push(<span key="path">{normalizeTargetPath(action.path)}</span>);
-    }
-    const size = target?.strategy.candidate?.size;
-    if (size) {
-      detail.push(<span key="size">{fileSize(size)}</span>);
-    }
-    // an older butler sends no runners
-    const runner = target?.runners?.[0];
-    const flavor = target?.strategy.candidate?.flavor;
-    const platform = runner?.platform ?? (flavor && flavorPlatforms[flavor]);
-    if (platform && platformLabels[platform]) {
-      detail.push(<span key="platform">{T([platformLabels[platform]])}</span>);
-    }
-    if (runner) {
-      detail.push(
-        <span key="runner">
-          {T(["prompt.manifest_action.via_runner", { name: runner.name }])}
-        </span>
-      );
-    }
-    if (opensFolder(action, target)) {
-      detail.push(
-        <span key="folder">{T(["prompt.manifest_action.opens_folder"])}</span>
-      );
-    }
-
-    return (
-      <TargetRow
-        key={index}
-        className={classNames(`action-${action.name}`, { selected })}
-        onDoubleClick={() => this.pick(index)}
-      >
-        <input
-          type="radio"
-          name={`${idPrefix}-target`}
-          checked={selected}
-          onChange={() => this.setState({ selected: index })}
-        />
-        <span className="radio" aria-hidden />
-        <Icon icon={icon} />
-        <TargetText>
-          <div className="name">
-            {T([
-              `action.name.${action.name}`,
-              { defaultValue: launchTargetDisplayName(action) },
-            ])}
+  return (
+    <TargetRow
+      className={classNames(`action-${action.name}`, { selected })}
+      onDoubleClick={onPick}
+    >
+      <input
+        type="radio"
+        name={radioName}
+        checked={selected}
+        onChange={onSelect}
+      />
+      <span className="radio" aria-hidden />
+      <Icon icon={targetIcon(action, target)} />
+      <TargetText>
+        <div className="name">
+          {T([
+            `action.name.${action.name}`,
+            { defaultValue: launchTargetDisplayName(action) },
+          ])}
+        </div>
+        {detail.length > 0 ? (
+          <div className="detail">
+            {detail.map((part, i) => (
+              <React.Fragment key={i}>
+                {i > 0 ? " · " : null}
+                {part}
+              </React.Fragment>
+            ))}
           </div>
-          {detail.length > 0 ? (
-            <div className="detail">
-              {detail.map((part, i) => (
-                <React.Fragment key={i}>
-                  {i > 0 ? " · " : null}
-                  {part}
-                </React.Fragment>
-              ))}
-            </div>
-          ) : null}
-        </TargetText>
-      </TargetRow>
-    );
-  }
+        ) : null}
+      </TargetText>
+    </TargetRow>
+  );
+};
 
-  onKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
-    if (e.key === "Enter") {
-      e.preventDefault();
-      this.pick(this.state.selected);
-    }
-  };
+type Props = ModalWidgetProps<
+  PickManifestActionParams,
+  PickManifestActionResponse
+>;
 
-  onRememberChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    this.setState({ remember: e.currentTarget.checked });
-  };
+const PickManifestAction = ({ modal }: Props) => {
+  const dispatch = useAppDispatch();
+  const intl = useIntl();
+  const [selected, setSelected] = useState(0);
+  const [remember, setRemember] = useState(false);
 
-  onCancel = () => {
-    const { dispatch } = this.props;
-    dispatch(actions.closeModal({ wind: ambientWind() }));
-  };
+  const { actions: manifestActions, targets, game } = modal.widgetParams;
+  const idPrefix = `pick-manifest-action-${modal.id}`;
 
-  pick(index: number) {
-    const { dispatch } = this.props;
-    const { remember } = this.state;
+  const pick = (index: number) => {
     dispatch(
       actions.closeModal({
         wind: ambientWind(),
         action: modals.pickManifestAction.action({ index, remember }),
       })
     );
-  }
-}
+  };
 
-interface Props
-  extends ModalWidgetProps<
-    PickManifestActionParams,
-    PickManifestActionResponse
-  > {
-  dispatch: Dispatch;
-  intl: IntlShape;
-}
+  return (
+    <PickerDiv>
+      <BodyRow>
+        <CoverColumn>
+          <Cover
+            hover={false}
+            gameId={game.id}
+            coverUrl={game.coverUrl}
+            stillCoverUrl={game.stillCoverUrl}
+          />
+        </CoverColumn>
+        <TargetsColumn>
+          <TargetList
+            role="radiogroup"
+            aria-label={TString(intl, [
+              "manage_cave.launch_settings.launch_target",
+            ])}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                pick(selected);
+              }
+            }}
+          >
+            {manifestActions.map((action, index) => (
+              <Target
+                key={index}
+                action={action}
+                target={targets?.[index] ?? null}
+                radioName={`${idPrefix}-target`}
+                selected={index === selected}
+                onSelect={() => setSelected(index)}
+                onPick={() => pick(index)}
+              />
+            ))}
+          </TargetList>
+          <RememberLabel htmlFor={`${idPrefix}-remember`}>
+            <Checkbox
+              id={`${idPrefix}-remember`}
+              checked={remember}
+              onChange={(e) => setRemember(e.currentTarget.checked)}
+            />
+            {T(["prompt.manifest_action.remember"])}
+          </RememberLabel>
+          <RememberHint>
+            {T(["prompt.manifest_action.remember_hint"])}
+          </RememberHint>
+        </TargetsColumn>
+      </BodyRow>
+      <ModalButtons>
+        <Button
+          onClick={() => dispatch(actions.closeModal({ wind: ambientWind() }))}
+        >
+          {T(["prompt.action.cancel"])}
+        </Button>
+        <ModalButtonSpacer />
+        <Button
+          primary
+          icon="play2"
+          className="pick-manifest-action-launch"
+          onClick={() => pick(selected)}
+        >
+          {T(["grid.item.launch"])}
+        </Button>
+      </ModalButtons>
+    </PickerDiv>
+  );
+};
 
-interface State {
-  selected: number;
-  remember: boolean;
-}
-
-export default injectIntl(hook()(PickManifestAction));
+export default PickManifestAction;

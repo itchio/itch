@@ -3,21 +3,20 @@ import { actions } from "common/actions";
 import { fillShape } from "common/format/shape";
 import { ModalWidgetProps } from "common/modals";
 import { SendFeedbackParams, SendFeedbackResponse } from "common/modals/types";
-import { Dispatch, PackagesState } from "common/types";
+import { RootState } from "common/types";
 import { ambientWind } from "common/util/navigation";
-import React from "react";
+import React, { useEffect, useState } from "react";
+import { useStore } from "react-redux";
 import { Tab, TabList, TabPanel, Tabs } from "react-tabs";
 import Button from "renderer/basics/Button";
 import Checkbox from "renderer/basics/Checkbox";
 import Filler from "renderer/basics/Filler";
 import LoadingCircle from "renderer/basics/LoadingCircle";
 import { doAsync } from "renderer/helpers/doAsync";
-import { hook } from "renderer/hocs/hook";
+import { useAppDispatch } from "renderer/hooks/redux";
 import { ModalWidgetDiv } from "renderer/modal-widgets/styles";
 import Label from "renderer/pages/PreferencesPage/Label";
 import styled, { css } from "renderer/styles";
-import { IntlShape } from "react-intl";
-import { injectIntl } from "renderer/hocs/injectIntl";
 import { T } from "renderer/t";
 import { ModalButtons, ModalButtonSpacer } from "renderer/basics/modal-styles";
 import { sysinfo } from "renderer/bridge";
@@ -120,246 +119,158 @@ const ExternalLink = styled.div`
   }
 `;
 
-class ReportIssue extends React.PureComponent<Props, State> {
-  constructor(props: ReportIssue["props"], context: any) {
-    super(props, context);
-    this.state = {
-      stage: ReportStage.Filling,
-      message: "Dear itch app team, ",
-      system: { state: "Loading..." },
-      includeSystemInfo: true,
-      tabIndex: 0,
-    };
+const daleURL = "https://dale.itch.zone";
+
+// nested objects and lists, as indented blocks
+const SystemValue = ({ value }: { value: any }) => {
+  if (Array.isArray(value)) {
+    return (
+      <>
+        {value.map((x, i) => (
+          <SystemBlock key={i}>
+            <em>#{i + 1}</em>
+            <SystemBlock>
+              <SystemValue value={x} />
+            </SystemBlock>
+          </SystemBlock>
+        ))}
+      </>
+    );
   }
 
-  override componentDidMount() {
+  if (typeof value === "object" && value !== null) {
+    return (
+      <>
+        {Object.keys(value).map((k) =>
+          typeof value[k] !== "object" ? (
+            <div key={k}>
+              <em>{k}</em> {value[k]}
+            </div>
+          ) : (
+            <div key={k}>
+              <em>{k}</em>
+              <SystemBlock>
+                <SystemValue value={value[k]} />
+              </SystemBlock>
+            </div>
+          )
+        )}
+      </>
+    );
+  }
+
+  return <>{value}</>;
+};
+
+const Uploading = () => (
+  <SendFeedbackDiv>
+    <CallToAction>
+      <LoadingCircle progress={-1} />
+      <span>{T(["send_feedback.send.sending"])}</span>
+    </CallToAction>
+  </SendFeedbackDiv>
+);
+
+interface DoneProps {
+  reportURL: string | undefined;
+  onClose: () => void;
+}
+
+const Done = ({ reportURL, onClose }: DoneProps) => {
+  const dispatch = useAppDispatch();
+
+  return (
+    <SendFeedbackDiv>
+      <p>{T(["send_feedback.success.intro"])}</p>
+      <CallToAction>
+        <BigButton
+          icon="folder-open"
+          wide
+          fat
+          onClick={() => {
+            if (reportURL) {
+              dispatch(actions.openInExternalBrowser({ url: reportURL }));
+            }
+          }}
+        >
+          {T(["send_feedback.success.view_report"])}
+        </BigButton>
+        <span>{T(["send_feedback.success.view_report.delete"])}</span>
+      </CallToAction>
+      <p>{T(["send_feedback.success.thanks"])}</p>
+      <p>{T(["send_feedback.success.promise"])}</p>
+      <Filler />
+      <ModalButtons>
+        <Button icon={"cross"} onClick={onClose}>
+          {T(["send_feedback.nav.close"])}
+        </Button>
+      </ModalButtons>
+    </SendFeedbackDiv>
+  );
+};
+
+interface FailedProps {
+  errorMessage: string | undefined;
+  onClose: () => void;
+}
+
+const Failed = ({ errorMessage, onClose }: FailedProps) => (
+  <SendFeedbackDiv>
+    <p>{T(["send_feedback.error.intro"])}</p>
+    <InfoBlock>{errorMessage}</InfoBlock>
+    <Filler />
+    <ModalButtons>
+      <Button icon={"cross"} onClick={onClose}>
+        {T(["send_feedback.nav.close"])}
+      </Button>
+    </ModalButtons>
+  </SendFeedbackDiv>
+);
+
+type Props = ModalWidgetProps<SendFeedbackParams, SendFeedbackResponse>;
+
+const SendFeedback = ({ modal }: Props) => {
+  const dispatch = useAppDispatch();
+  const store = useStore<RootState>();
+
+  const [stage, setStage] = useState(ReportStage.Filling);
+  const [message, setMessage] = useState("Dear itch app team, ");
+  const [system, setSystem] = useState<any>({ state: "Loading..." });
+  const [includeSystemInfo, setIncludeSystemInfo] = useState(true);
+  const [tabIndex, setTabIndex] = useState(0);
+  const [reportURL, setReportURL] = useState<string | undefined>(undefined);
+  const [errorMessage, setErrorMessage] = useState<string | undefined>(
+    undefined
+  );
+
+  useEffect(() => {
     doAsync(async () => {
       try {
         const { cpu, graphics, osInfo } = await sysinfo.report();
-        const broth = fillShape(this.props.brothPackages, {
+        const broth = fillShape(store.getState().broth.packages, {
           "*": {
             stage: true,
             version: true,
           },
         });
-        this.setState({
-          system: { cpu, graphics, osInfo, broth },
-        });
+        setSystem({ cpu, graphics, osInfo, broth });
       } catch (e) {
-        this.setState({
-          system: {
-            state: `Could not gather system information: ${getErrorStack(e)}`,
-          },
+        setSystem({
+          state: `Could not gather system information: ${getErrorStack(e)}`,
         });
       }
     });
-  }
+  }, []);
 
-  override render() {
-    const { stage } = this.state;
-
-    if (stage === ReportStage.Filling) {
-      return this.renderFilling();
-    } else if (stage === ReportStage.Uploading) {
-      return this.renderUploading();
-    } else if (stage === ReportStage.Done) {
-      return this.renderDone();
-    } else {
-      return this.renderFailed();
-    }
-  }
-
-  renderFilling() {
-    const { message, system, includeSystemInfo, tabIndex } = this.state;
-
-    return (
-      <SendFeedbackDiv>
-        <Tabs selectedIndex={tabIndex} onSelect={this.onTabSelected}>
-          <TabList>
-            <Tab>{T(["send_feedback.steps.your_message"])}</Tab>
-            <Tab>{T(["send_feedback.steps.system_info"])}</Tab>
-            <Tab>{T(["send_feedback.steps.send"])}</Tab>
-          </TabList>
-
-          <TabPanel>
-            <p>{T(["send_feedback.describe_issue"])}</p>
-            <MessageArea
-              autoFocus
-              onChange={this.onMessageChange}
-              value={message}
-            />
-            <p>{T(["send_feedback.reminders.header"])}</p>
-            <p>
-              <ul>
-                <li>{T(["send_feedback.reminders.we_are_humans"])}</li>
-                <li>{T(["send_feedback.reminders.be_precise"])}</li>
-                <li>
-                  {T(["send_feedback.reminders.include_reproduce_steps"])}
-                </li>
-                <li>{T(["send_feedback.reminders.mention_itchio_account"])}</li>
-              </ul>
-            </p>
-            <p>{T(["send_feedback.reminders.thanks"])}</p>
-            <p>
-              <ExternalLink onClick={this.onLearnMore}>
-                {T(["send_feedback.questions.where_does_report_go"])}
-              </ExternalLink>
-            </p>
-          </TabPanel>
-
-          <TabPanel>
-            <p>{T(["send_feedback.consent.please_review"])}</p>
-            <InfoBlock>
-              {includeSystemInfo ? (
-                <SystemInfo>{this.renderSystem(system)}</SystemInfo>
-              ) : (
-                <span>({T(["send_feedback.consent.redacted"])})</span>
-              )}
-            </InfoBlock>
-            <p>{T(["send_feedback.consent.system_info_helps_us"])}</p>
-            <OurLabel active={includeSystemInfo}>
-              <Checkbox
-                checked={includeSystemInfo}
-                onChange={this.onIncludeSystemInfo}
-              />
-              <span>{T(["send_feedback.consent.include_in_report"])}</span>
-            </OurLabel>
-          </TabPanel>
-
-          <TabPanel>
-            <p>{T(["send_feedback.send.secret_url"])}</p>
-            <p>{T(["send_feedback.send.secret_url.feature_list"])}</p>
-            <p>
-              <ul>
-                <li>
-                  {T(["send_feedback.send.secret_url.feature_list.view"])}
-                </li>
-                <li>
-                  {T(["send_feedback.send.secret_url.feature_list.delete"])}
-                </li>
-              </ul>
-            </p>
-            <CallToAction>
-              <BigButton
-                icon={"upload-to-cloud"}
-                fat
-                wide
-                primary
-                onClick={this.onSend}
-              >
-                {T(["send_feedback.send.do_send"])}
-              </BigButton>
-            </CallToAction>
-            <p>{T(["send_feedback.final_thanks"])}</p>
-          </TabPanel>
-        </Tabs>
-        <Filler />
-        <ModalButtons>
-          <Button onClick={this.onBailOut}>
-            {T(["prompt.action.cancel"])}
-          </Button>
-          <Filler />
-          <Button
-            icon={"arrow-left"}
-            disabled={tabIndex <= 0}
-            onClick={this.onGoBack}
-          >
-            {T(["send_feedback.nav.previous"])}
-          </Button>
-          <ModalButtonSpacer />
-          <Button
-            icon={"arrow-right"}
-            primary
-            disabled={tabIndex >= 2}
-            onClick={this.onGoForward}
-          >
-            {T(["send_feedback.nav.next"])}
-          </Button>
-        </ModalButtons>
-      </SendFeedbackDiv>
-    );
-  }
-
-  onTabSelected = (tabIndex: number) => this.setState({ tabIndex });
-  onGoBack = () => this.setState((state) => ({ tabIndex: state.tabIndex - 1 }));
-  onGoForward = () =>
-    this.setState((state) => ({ tabIndex: state.tabIndex + 1 }));
-  onIncludeSystemInfo = (e: React.ChangeEvent<HTMLInputElement>) => {
-    this.setState({ includeSystemInfo: e.currentTarget.checked });
+  const onBailOut = () => {
+    dispatch(actions.closeModal({ wind: ambientWind(), id: modal.id }));
   };
 
-  renderUploading() {
-    return (
-      <SendFeedbackDiv>
-        <CallToAction>
-          <LoadingCircle progress={-1} />
-          <span>{T(["send_feedback.send.sending"])}</span>
-        </CallToAction>
-      </SendFeedbackDiv>
-    );
-  }
-
-  renderDone() {
-    return (
-      <SendFeedbackDiv>
-        <p>{T(["send_feedback.success.intro"])}</p>
-        <CallToAction>
-          <BigButton icon="folder-open" wide fat onClick={this.onViewReport}>
-            {T(["send_feedback.success.view_report"])}
-          </BigButton>
-          <span>{T(["send_feedback.success.view_report.delete"])}</span>
-        </CallToAction>
-        <p>{T(["send_feedback.success.thanks"])}</p>
-        <p>{T(["send_feedback.success.promise"])}</p>
-        <Filler />
-        <ModalButtons>
-          <Button icon={"cross"} onClick={this.onBailOut}>
-            {T(["send_feedback.nav.close"])}
-          </Button>
-        </ModalButtons>
-      </SendFeedbackDiv>
-    );
-  }
-
-  renderFailed() {
-    const { errorMessage } = this.state;
-
-    return (
-      <SendFeedbackDiv>
-        <p>{T(["send_feedback.error.intro"])}</p>
-        <InfoBlock>{errorMessage}</InfoBlock>
-        <Filler />
-        <ModalButtons>
-          <Button icon={"cross"} onClick={this.onBailOut}>
-            {T(["send_feedback.nav.close"])}
-          </Button>
-        </ModalButtons>
-      </SendFeedbackDiv>
-    );
-  }
-
-  onViewReport = () => {
-    const { dispatch } = this.props;
-    const { reportURL } = this.state;
-    if (!reportURL) {
-      return;
-    }
-    dispatch(
-      actions.openInExternalBrowser({
-        url: reportURL,
-      })
-    );
-  };
-
-  onSend = () => {
-    this.setState({
-      stage: ReportStage.Uploading,
-    });
+  const onSend = () => {
+    setStage(ReportStage.Uploading);
 
     doAsync(async () => {
-      const daleURL = "https://dale.itch.zone";
-      const { system, includeSystemInfo, message } = this.state;
-      const { log } = this.props.modal.widgetParams;
+      const { log } = modal.widgetParams;
       try {
         const params = new URLSearchParams();
         if (includeSystemInfo) {
@@ -397,10 +308,8 @@ ${log}
         }
         const res = await body.json();
         if (res.success) {
-          this.setState({
-            stage: ReportStage.Done,
-            reportURL: `${daleURL}/${res.id}`,
-          });
+          setReportURL(`${daleURL}/${res.id}`);
+          setStage(ReportStage.Done);
           return;
         }
 
@@ -408,100 +317,129 @@ ${log}
           `Creating report failed: ${JSON.stringify(res, null, 2)}`
         );
       } catch (e) {
-        this.setState({
-          stage: ReportStage.Failed,
-          errorMessage: getErrorStack(e),
-        });
+        setErrorMessage(getErrorStack(e));
+        setStage(ReportStage.Failed);
       }
     });
   };
 
-  onBailOut = () => {
-    const { dispatch } = this.props;
-    dispatch(
-      actions.closeModal({
-        wind: ambientWind(),
-        id: this.props.modal.id,
-      })
-    );
-  };
+  if (stage === ReportStage.Uploading) {
+    return <Uploading />;
+  }
+  if (stage === ReportStage.Done) {
+    return <Done reportURL={reportURL} onClose={onBailOut} />;
+  }
+  if (stage === ReportStage.Failed) {
+    return <Failed errorMessage={errorMessage} onClose={onBailOut} />;
+  }
 
-  renderSystem = (input: any): JSX.Element => {
-    if (Array.isArray(input)) {
-      const arr = input as any[];
-      return (
-        <>
-          {arr.map((x, i) => (
-            <SystemBlock key={i}>
-              <em>#{i + 1}</em>
-              <SystemBlock>{this.renderSystem(x)}</SystemBlock>
-            </SystemBlock>
-          ))}
-        </>
-      );
-    }
+  return (
+    <SendFeedbackDiv>
+      <Tabs selectedIndex={tabIndex} onSelect={(index) => setTabIndex(index)}>
+        <TabList>
+          <Tab>{T(["send_feedback.steps.your_message"])}</Tab>
+          <Tab>{T(["send_feedback.steps.system_info"])}</Tab>
+          <Tab>{T(["send_feedback.steps.send"])}</Tab>
+        </TabList>
 
-    if (typeof input === "object" && input !== null) {
-      return (
-        <>
-          {Object.keys(input).map((k) => (
-            <>
-              {!Array.isArray(input[k]) && typeof input[k] !== "object" ? (
-                <div>
-                  <em>{k}</em> {input[k]}
-                </div>
-              ) : (
-                <div>
-                  <em>{k}</em>
-                  <SystemBlock>{this.renderSystem(input[k])}</SystemBlock>
-                </div>
-              )}
-            </>
-          ))}
-        </>
-      );
-    }
+        <TabPanel>
+          <p>{T(["send_feedback.describe_issue"])}</p>
+          <MessageArea
+            autoFocus
+            onChange={(ev) => setMessage(ev.currentTarget.value)}
+            value={message}
+          />
+          <p>{T(["send_feedback.reminders.header"])}</p>
+          <p>
+            <ul>
+              <li>{T(["send_feedback.reminders.we_are_humans"])}</li>
+              <li>{T(["send_feedback.reminders.be_precise"])}</li>
+              <li>{T(["send_feedback.reminders.include_reproduce_steps"])}</li>
+              <li>{T(["send_feedback.reminders.mention_itchio_account"])}</li>
+            </ul>
+          </p>
+          <p>{T(["send_feedback.reminders.thanks"])}</p>
+          <p>
+            <ExternalLink
+              onClick={(ev) => {
+                ev.preventDefault();
+                dispatch(actions.openInExternalBrowser({ url: `${daleURL}/` }));
+              }}
+            >
+              {T(["send_feedback.questions.where_does_report_go"])}
+            </ExternalLink>
+          </p>
+        </TabPanel>
 
-    return <>{input}</>;
-  };
+        <TabPanel>
+          <p>{T(["send_feedback.consent.please_review"])}</p>
+          <InfoBlock>
+            {includeSystemInfo ? (
+              <SystemInfo>
+                <SystemValue value={system} />
+              </SystemInfo>
+            ) : (
+              <span>({T(["send_feedback.consent.redacted"])})</span>
+            )}
+          </InfoBlock>
+          <p>{T(["send_feedback.consent.system_info_helps_us"])}</p>
+          <OurLabel active={includeSystemInfo}>
+            <Checkbox
+              checked={includeSystemInfo}
+              onChange={(e) => setIncludeSystemInfo(e.currentTarget.checked)}
+            />
+            <span>{T(["send_feedback.consent.include_in_report"])}</span>
+          </OurLabel>
+        </TabPanel>
 
-  onLearnMore = (ev: React.MouseEvent<any>) => {
-    ev.preventDefault();
-    const { dispatch } = this.props;
-    dispatch(
-      actions.openInExternalBrowser({
-        url: "https://dale.itch.zone/",
-      })
-    );
-  };
+        <TabPanel>
+          <p>{T(["send_feedback.send.secret_url"])}</p>
+          <p>{T(["send_feedback.send.secret_url.feature_list"])}</p>
+          <p>
+            <ul>
+              <li>{T(["send_feedback.send.secret_url.feature_list.view"])}</li>
+              <li>
+                {T(["send_feedback.send.secret_url.feature_list.delete"])}
+              </li>
+            </ul>
+          </p>
+          <CallToAction>
+            <BigButton
+              icon={"upload-to-cloud"}
+              fat
+              wide
+              primary
+              onClick={onSend}
+            >
+              {T(["send_feedback.send.do_send"])}
+            </BigButton>
+          </CallToAction>
+          <p>{T(["send_feedback.final_thanks"])}</p>
+        </TabPanel>
+      </Tabs>
+      <Filler />
+      <ModalButtons>
+        <Button onClick={onBailOut}>{T(["prompt.action.cancel"])}</Button>
+        <Filler />
+        <Button
+          icon={"arrow-left"}
+          disabled={tabIndex <= 0}
+          onClick={() => setTabIndex((index) => index - 1)}
+        >
+          {T(["send_feedback.nav.previous"])}
+        </Button>
+        <ModalButtonSpacer />
+        <Button
+          icon={"arrow-right"}
+          primary
+          disabled={tabIndex >= 2}
+          onClick={() => setTabIndex((index) => index + 1)}
+        >
+          {T(["send_feedback.nav.next"])}
+        </Button>
+      </ModalButtons>
+    </SendFeedbackDiv>
+  );
+};
 
-  onMessageChange = (ev: React.ChangeEvent<HTMLTextAreaElement>) => {
-    const textArea = ev.currentTarget;
-    this.setState({
-      message: textArea.value,
-    });
-  };
-}
-
-interface Props
-  extends ModalWidgetProps<SendFeedbackParams, SendFeedbackResponse> {
-  intl: IntlShape;
-  dispatch: Dispatch;
-  brothPackages: PackagesState;
-}
-
-interface State {
-  stage: ReportStage;
-  message: string;
-  system: any;
-  includeSystemInfo: boolean;
-  tabIndex: number;
-  reportURL?: string;
-  errorMessage?: string;
-}
-
-export default injectIntl(
-  hook((map) => ({
-    brothPackages: map((rs) => rs.broth.packages),
-  }))(ReportIssue)
-);
+export default SendFeedback;
