@@ -7,11 +7,11 @@ import {
   OrderCollectionGamesParams,
   OrderCollectionGamesResponse,
 } from "common/modals/types";
-import { Dispatch } from "common/types";
 import classNames from "classnames";
 import * as colors from "common/constants/colors";
 import { transparentize } from "polished";
-import React from "react";
+import React, { useEffect, useState } from "react";
+import { flushSync } from "react-dom";
 import Button from "renderer/basics/Button";
 import Cover from "renderer/basics/Cover";
 import ErrorState from "renderer/basics/ErrorState";
@@ -22,7 +22,7 @@ import LoadingCircle from "renderer/basics/LoadingCircle";
 import SortableList from "renderer/basics/SortableList";
 import { rcall } from "renderer/butlerd/rcall";
 import { doAsync } from "renderer/helpers/doAsync";
-import { hook } from "renderer/hocs/hook";
+import { useAppDispatch, useAppSelector } from "renderer/hooks/redux";
 import { closeModal, setModalUnclosable } from "renderer/helpers/modal";
 import { arrayMove } from "common/util/array-move";
 import { ModalButtons } from "renderer/basics/modal-styles";
@@ -194,48 +194,90 @@ const Footer = styled(ModalButtons)`
   }
 `;
 
-interface State {
-  loading: boolean;
-  error: Error | null;
-  games: CollectionGame[];
-  /** game ids in the order they were loaded, to tell a reorder from a no-op */
-  loadedIds: number[];
-  /** true when the collection has more games than can be reordered at once */
-  truncated: boolean;
-  /** game id -> staged for removal */
-  removed: { [gameId: number]: boolean };
-  saving: boolean;
-  saveError: string | null;
-}
-
 const getGameId = (cg: CollectionGame) => cg.gameId;
 
-class OrderCollectionGames extends React.PureComponent<Props, State> {
-  constructor(props: Props) {
-    super(props);
-    this.state = {
-      loading: true,
-      error: null,
-      games: [],
-      loadedIds: [],
-      truncated: false,
-      removed: {},
-      saving: false,
-      saveError: null,
-    };
-  }
+interface GameRowProps {
+  cg: CollectionGame;
+  removed: boolean;
+  saving: boolean;
+  onHandleKeyDown: (ev: React.KeyboardEvent<HTMLButtonElement>) => void;
+  onToggleRemoved: () => void;
+}
 
-  override componentDidMount() {
-    this.load();
-  }
+const GameRow = ({
+  cg,
+  removed,
+  saving,
+  onHandleKeyDown,
+  onToggleRemoved,
+}: GameRowProps) => {
+  const game = cg.game;
 
-  load() {
-    const { profileId } = this.props;
-    const { collection } = this.props.modal.widgetParams;
+  return (
+    <Row className={classNames({ removed })}>
+      <Handle
+        className="handle"
+        type="button"
+        disabled={saving}
+        aria-label={game.title}
+        onKeyDown={onHandleKeyDown}
+      >
+        <Icon icon="menu" />
+      </Handle>
+      <div className="cover">
+        <Cover
+          gameId={game.id}
+          coverUrl={game.stillCoverUrl || game.coverUrl}
+          hover={false}
+          showGifMarker={false}
+          alt={game.title}
+        />
+      </div>
+      <RowText className="text">
+        <span className="title">{game.title}</span>
+      </RowText>
+      {removed ? (
+        <UndoButton disabled={saving} onClick={onToggleRemoved}>
+          {T(["collection.order.undo"])}
+        </UndoButton>
+      ) : (
+        <IconButton
+          icon="cross"
+          hint={["collection.order.remove"]}
+          disabled={saving}
+          onClick={onToggleRemoved}
+        />
+      )}
+    </Row>
+  );
+};
+
+type Props = ModalWidgetProps<
+  OrderCollectionGamesParams,
+  OrderCollectionGamesResponse
+>;
+
+const OrderCollectionGames = ({ modal }: Props) => {
+  const dispatch = useAppDispatch();
+  const profileId = useAppSelector((rs) => rs.profile.profile?.id);
+  const { collection } = modal.widgetParams;
+
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<Error | null>(null);
+  const [games, setGames] = useState<CollectionGame[]>([]);
+  // game ids in the order they were loaded, to tell a reorder from a no-op
+  const [loadedIds, setLoadedIds] = useState<number[]>([]);
+  // true when the collection has more games than can be reordered at once
+  const [truncated, setTruncated] = useState(false);
+  // game id -> staged for removal
+  const [removed, setRemoved] = useState<{ [gameId: number]: boolean }>({});
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
+
+  useEffect(() => {
     if (!profileId) {
       return;
     }
-    this.setState({ loading: true, error: null });
     doAsync(async () => {
       try {
         const params = {
@@ -254,158 +296,39 @@ class OrderCollectionGames extends React.PureComponent<Props, State> {
           res = await rcall(messages.FetchCollectionGames, params);
         }
         const items = res.items ?? [];
+        const loaded = items.slice(0, maxOrderableGames);
+        setGames(loaded);
+        setLoadedIds(loaded.map(getGameId));
         // butler can drop rows after applying the limit, so the cursor is
         // the reliable signal that more games exist
-        const truncated = items.length > maxOrderableGames || !!res.nextCursor;
-        const games = items.slice(0, maxOrderableGames);
-        this.setState({
-          loading: false,
-          games,
-          loadedIds: games.map(getGameId),
-          truncated,
-          removed: {},
-        });
+        setTruncated(items.length > maxOrderableGames || !!res.nextCursor);
       } catch (e) {
-        this.setState({ loading: false, error: e as Error });
+        setError(e as Error);
       }
+      setLoading(false);
     });
-  }
+  }, []);
 
-  override render() {
-    const { collection } = this.props.modal.widgetParams;
-    const { loading, error, games, saving, saveError, truncated } = this.state;
-    const removedCount = this.removedIds().length;
+  const removedIds = games
+    .filter((cg) => removed[cg.gameId])
+    .map((cg) => cg.gameId);
+  const hasChanges =
+    removedIds.length > 0 || games.some((cg, i) => cg.gameId !== loadedIds[i]);
 
-    return (
-      <Container>
-        <Header>
-          <span className="title">{collection.title}</span>
-          <span className="intro">{T(["collection.order.intro"])}</span>
-        </Header>
-
-        {saveError ? (
-          <Notice>
-            {T(["collection.order.save_failed", { message: saveError }])}
-          </Notice>
-        ) : null}
-
-        <List>
-          {loading ? (
-            <Loading
-              style={{
-                height: Math.min(
-                  maxRowsHeight,
-                  Math.max(
-                    0,
-                    (collection.gamesCount ?? 0) * estimatedRowHeight - 2
-                  )
-                ),
-              }}
-            >
-              <LoadingCircle progress={-1} />
-            </Loading>
-          ) : error ? (
-            <ErrorState error={error} />
-          ) : games.length === 0 ? (
-            <Empty>{T(["collection.order.empty"])}</Empty>
-          ) : (
-            <Rows
-              items={games}
-              getKey={getGameId}
-              renderItem={this.renderRow}
-              onSortEnd={this.move}
-              handleSelector=".handle"
-              disabled={saving}
-            />
-          )}
-        </List>
-
-        {truncated ? (
-          <Notice>
-            {T(["collection.order.truncated", { count: maxOrderableGames }])}
-          </Notice>
-        ) : null}
-
-        <Footer>
-          {removedCount > 0 ? (
-            <span className="summary">
-              {T(["collection.dialog.summary_remove", { count: removedCount }])}
-            </span>
-          ) : null}
-          <Filler />
-          <Button onClick={this.onCancel} disabled={saving}>
-            {T(["prompt.action.cancel"])}
-          </Button>
-          <Button
-            primary
-            onClick={this.onSave}
-            disabled={loading || saving || !this.hasChanges()}
-          >
-            {saving ? <LoadingCircle progress={-1} /> : null}
-            {T(["collection.order.save"])}
-          </Button>
-        </Footer>
-      </Container>
-    );
-  }
-
-  renderRow = (cg: CollectionGame, index: number) => {
-    const game = cg.game;
-    const isRemoved = !!this.state.removed[cg.gameId];
-    const { saving } = this.state;
-
-    return (
-      <Row className={classNames({ removed: isRemoved })}>
-        <Handle
-          className="handle"
-          type="button"
-          disabled={saving}
-          aria-label={game.title}
-          onKeyDown={(ev) => this.onHandleKeyDown(ev, index)}
-        >
-          <Icon icon="menu" />
-        </Handle>
-        <div className="cover">
-          <Cover
-            gameId={game.id}
-            coverUrl={game.stillCoverUrl || game.coverUrl}
-            hover={false}
-            showGifMarker={false}
-            alt={game.title}
-          />
-        </div>
-        <RowText className="text">
-          <span className="title">{game.title}</span>
-        </RowText>
-        {isRemoved ? (
-          <UndoButton
-            disabled={saving}
-            onClick={() => this.toggleRemoved(cg.gameId)}
-          >
-            {T(["collection.order.undo"])}
-          </UndoButton>
-        ) : (
-          <IconButton
-            icon="cross"
-            hint={["collection.order.remove"]}
-            disabled={saving}
-            onClick={() => this.toggleRemoved(cg.gameId)}
-          />
-        )}
-      </Row>
-    );
+  const move = (from: number, to: number) => {
+    if (from !== to) {
+      setGames((games) => arrayMove(games, from, to));
+    }
   };
 
-  // move with the keyboard
-
-  onHandleKeyDown = (
+  const onHandleKeyDown = (
     ev: React.KeyboardEvent<HTMLButtonElement>,
     index: number
   ) => {
-    if (this.state.saving) {
+    if (saving) {
       return;
     }
-    const last = this.state.games.length - 1;
+    const last = games.length - 1;
     const jump = ev.ctrlKey || ev.metaKey;
     let to: number;
     switch (ev.key) {
@@ -429,93 +352,134 @@ class OrderCollectionGames extends React.PureComponent<Props, State> {
       return;
     }
     // rows are keyed by game id, so the handle survives the reorder and
-    // just needs scrolling back into view
+    // just needs focusing and scrolling back into view once it has moved
     const handle = ev.currentTarget;
-    this.move(index, to, () => {
-      handle.focus();
-      handle.scrollIntoView({ block: "nearest" });
-    });
+    flushSync(() => move(index, to));
+    handle.focus();
+    handle.scrollIntoView({ block: "nearest" });
   };
 
-  move = (from: number, to: number, then?: () => void) => {
-    if (from === to) {
-      return;
-    }
-    this.setState(
-      (state) => ({ games: arrayMove(state.games, from, to) }),
-      then
-    );
+  const toggleRemoved = (gameId: number) => {
+    setRemoved((removed) => ({ ...removed, [gameId]: !removed[gameId] }));
   };
 
-  toggleRemoved(gameId: number) {
-    this.setState((state) => ({
-      removed: { ...state.removed, [gameId]: !state.removed[gameId] },
-    }));
-  }
-
-  removedIds(): number[] {
-    return this.state.games
-      .filter((cg) => this.state.removed[cg.gameId])
-      .map((cg) => cg.gameId);
-  }
-
-  hasChanges(): boolean {
-    if (this.removedIds().length > 0) {
-      return true;
-    }
-    const { games, loadedIds } = this.state;
-    return games.some((cg, i) => cg.gameId !== loadedIds[i]);
-  }
-
-  onCancel = () => {
-    closeModal(this.props.dispatch, this.props.modal);
+  const updateSaving = (saving: boolean, saveError: string | null = null) => {
+    setSaving(saving);
+    setSaveError(saveError);
+    setModalUnclosable(dispatch, modal, saving);
   };
 
-  setSaving(saving: boolean, saveError: string | null = null) {
-    this.setState({ saving, saveError });
-    setModalUnclosable(this.props.dispatch, this.props.modal, saving);
-  }
-
-  onSave = () => {
-    const { profileId, dispatch } = this.props;
-    const { collection } = this.props.modal.widgetParams;
+  const onSave = () => {
     if (!profileId) {
       return;
     }
-    const removeGameIds = this.removedIds();
-    const gameIds = this.state.games
-      .filter((cg) => !this.state.removed[cg.gameId])
+    const gameIds = games
+      .filter((cg) => !removed[cg.gameId])
       .map((cg) => cg.gameId);
 
-    this.setSaving(true);
+    updateSaving(true);
     doAsync(async () => {
       try {
         await rcall(messages.CollectionsOrderGames, {
           profileId,
           collectionId: collection.id,
           gameIds,
-          removeGameIds: removeGameIds.length > 0 ? removeGameIds : undefined,
+          removeGameIds: removedIds.length > 0 ? removedIds : undefined,
         });
       } catch (e) {
-        this.setSaving(false, getErrorMessage(e));
+        updateSaving(false, getErrorMessage(e));
         return;
       }
       dispatch(actions.collectionsChanged({}));
-      this.setSaving(false);
-      closeModal(dispatch, this.props.modal);
+      updateSaving(false);
+      closeModal(dispatch, modal);
     });
   };
-}
 
-interface Props
-  extends ModalWidgetProps<
-    OrderCollectionGamesParams,
-    OrderCollectionGamesResponse
-  > {
-  dispatch: Dispatch;
-  profileId: number | null;
-}
+  const renderRow = (cg: CollectionGame, index: number) => (
+    <GameRow
+      cg={cg}
+      removed={!!removed[cg.gameId]}
+      saving={saving}
+      onHandleKeyDown={(ev) => onHandleKeyDown(ev, index)}
+      onToggleRemoved={() => toggleRemoved(cg.gameId)}
+    />
+  );
 
-export default hook<{ profileId: number | null }>((map) => ({
-  profileId: map((rs) => (rs.profile.profile ? rs.profile.profile.id : null)),
-}))(OrderCollectionGames);
+  return (
+    <Container>
+      <Header>
+        <span className="title">{collection.title}</span>
+        <span className="intro">{T(["collection.order.intro"])}</span>
+      </Header>
+
+      {saveError ? (
+        <Notice>
+          {T(["collection.order.save_failed", { message: saveError }])}
+        </Notice>
+      ) : null}
+
+      <List>
+        {loading ? (
+          <Loading
+            style={{
+              height: Math.min(
+                maxRowsHeight,
+                Math.max(
+                  0,
+                  (collection.gamesCount ?? 0) * estimatedRowHeight - 2
+                )
+              ),
+            }}
+          >
+            <LoadingCircle progress={-1} />
+          </Loading>
+        ) : error ? (
+          <ErrorState error={error} />
+        ) : games.length === 0 ? (
+          <Empty>{T(["collection.order.empty"])}</Empty>
+        ) : (
+          <Rows
+            items={games}
+            getKey={getGameId}
+            renderItem={renderRow}
+            onSortEnd={move}
+            handleSelector=".handle"
+            disabled={saving}
+          />
+        )}
+      </List>
+
+      {truncated ? (
+        <Notice>
+          {T(["collection.order.truncated", { count: maxOrderableGames }])}
+        </Notice>
+      ) : null}
+
+      <Footer>
+        {removedIds.length > 0 ? (
+          <span className="summary">
+            {T([
+              "collection.dialog.summary_remove",
+              { count: removedIds.length },
+            ])}
+          </span>
+        ) : null}
+        <Filler />
+        <Button onClick={() => closeModal(dispatch, modal)} disabled={saving}>
+          {T(["prompt.action.cancel"])}
+        </Button>
+        <Button
+          primary
+          onClick={onSave}
+          disabled={loading || saving || !hasChanges}
+        >
+          {saving ? <LoadingCircle progress={-1} /> : null}
+          {T(["collection.order.save"])}
+        </Button>
+      </Footer>
+    </Container>
+  );
+};
+
+export default OrderCollectionGames;

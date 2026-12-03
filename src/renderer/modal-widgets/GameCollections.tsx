@@ -7,9 +7,8 @@ import {
   GameCollectionsParams,
   GameCollectionsResponse,
 } from "common/modals/types";
-import { Dispatch } from "common/types";
 import { transparentize } from "polished";
-import React from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Button from "renderer/basics/Button";
 import Checkbox from "renderer/basics/Checkbox";
 import { GameCover } from "renderer/basics/Cover";
@@ -19,14 +18,13 @@ import Icon from "renderer/basics/Icon";
 import LoadingCircle from "renderer/basics/LoadingCircle";
 import { rcall } from "renderer/butlerd/rcall";
 import { doAsync } from "renderer/helpers/doAsync";
-import { hook } from "renderer/hocs/hook";
+import { useAppDispatch, useAppSelector } from "renderer/hooks/redux";
 import { closeModal, setModalUnclosable } from "renderer/helpers/modal";
 import { ModalButtons } from "renderer/basics/modal-styles";
 import { ModalWidgetDiv } from "renderer/modal-widgets/styles";
 import styled from "renderer/styles";
 import { T, TString } from "renderer/t";
-import { IntlShape } from "react-intl";
-import { injectIntl } from "renderer/hocs/injectIntl";
+import { useIntl } from "react-intl";
 
 const Container = styled(ModalWidgetDiv)`
   display: flex;
@@ -189,170 +187,103 @@ interface NewCollection {
   private: boolean;
 }
 
-interface State {
-  loading: boolean;
-  error: Error | null;
-  collections: Collection[];
-  /** collection id -> whether the game should be in it once saved */
-  checked: { [id: number]: boolean };
-  filter: string;
-  newCollections: NewCollection[];
-  saving: boolean;
-  saveError: string | null;
+/** collection id -> whether the game should be in it once saved */
+interface Checked {
+  [id: number]: boolean;
 }
 
 let nextNewKey = 1;
 
-class GameCollections extends React.PureComponent<Props, State> {
-  filterRef = React.createRef<HTMLInputElement>();
+function noop() {}
 
-  constructor(props: Props) {
-    super(props);
-    this.state = {
-      loading: true,
-      error: null,
-      collections: [],
-      checked: {},
-      filter: "",
-      newCollections: [],
-      saving: false,
-      saveError: null,
-    };
-  }
-
-  override componentDidMount() {
-    this.load();
-  }
-
-  load() {
-    const { profileId } = this.props;
-    const { game } = this.props.modal.widgetParams;
-    if (!profileId) {
-      return;
+function getDiff(collections: Collection[], checked: Checked) {
+  const adds: Collection[] = [];
+  const removes: Collection[] = [];
+  for (const c of collections) {
+    const want = !!checked[c.id];
+    const has = !!c.hasGame;
+    if (want && !has) {
+      adds.push(c);
+    } else if (!want && has) {
+      removes.push(c);
     }
-    this.setState({ loading: true, error: null });
-    doAsync(async () => {
-      try {
-        const res = await rcall(messages.FetchProfileCollections, {
-          profileId,
-          gameId: game.id,
-        });
-        const collections = res.items ?? [];
-        const checked: State["checked"] = {};
-        for (const c of collections) {
-          checked[c.id] = !!c.hasGame;
-        }
-        this.setState({ loading: false, collections, checked });
-      } catch (e) {
-        this.setState({ loading: false, error: e as Error });
-      }
-    });
   }
+  return { adds, removes };
+}
 
-  override render() {
-    const { game } = this.props.modal.widgetParams;
-    const { loading, error, saving, saveError } = this.state;
+function exactMatchExists(
+  title: string,
+  collections: Collection[],
+  newCollections: NewCollection[]
+): boolean {
+  const lower = title.toLowerCase();
+  return (
+    collections.some((c) => c.title.toLowerCase() === lower) ||
+    newCollections.some((nc) => nc.title.toLowerCase() === lower)
+  );
+}
 
+interface RowsProps {
+  collections: Collection[];
+  newCollections: NewCollection[];
+  checked: Checked;
+  filter: string;
+  saving: boolean;
+  onCreate: (ev: React.MouseEvent) => void;
+  onRemoveNew: (key: number) => void;
+  onSetNewPrivate: (key: number, value: boolean) => void;
+  onSetChecked: (id: number, value: boolean) => void;
+}
+
+const Rows = ({
+  collections,
+  newCollections,
+  checked,
+  filter,
+  saving,
+  onCreate,
+  onRemoveNew,
+  onSetNewPrivate,
+  onSetChecked,
+}: RowsProps) => {
+  const title = filter.trim();
+  const needle = title.toLowerCase();
+  const matches = (title: string) =>
+    needle === "" || title.toLowerCase().includes(needle);
+
+  const visibleNew = newCollections.filter((nc) => matches(nc.title));
+  const visible = collections.filter((c) => matches(c.title));
+  const canCreate =
+    needle !== "" && !exactMatchExists(title, collections, newCollections);
+
+  if (!canCreate && visibleNew.length === 0 && visible.length === 0) {
     return (
-      <Container>
-        <GameRow>
-          <div className="cover">
-            <GameCover game={game} />
-          </div>
-          <GameInfo>
-            <span className="title">{game.title}</span>
-            <span className="intro">{T(["collection.dialog.intro"])}</span>
-          </GameInfo>
-        </GameRow>
-
-        <FilterRow>
-          <Icon icon="search" />
-          <input
-            type="text"
-            ref={this.filterRef}
-            value={this.state.filter}
-            placeholder={TString(this.props.intl, [
-              "collection.dialog.filter_placeholder",
-            ])}
-            disabled={loading || saving}
-            onChange={this.onFilterChange}
-            onKeyDown={this.onFilterKeyDown}
-            autoFocus
-          />
-        </FilterRow>
-
-        {saveError ? (
-          <SaveError>
-            {T(["collection.dialog.save_failed", { message: saveError }])}
-          </SaveError>
-        ) : null}
-
-        <List>
-          {loading ? (
-            <Empty>
-              <LoadingCircle progress={-1} />
-            </Empty>
-          ) : error ? (
-            <ErrorState error={error} />
-          ) : (
-            this.renderRows()
-          )}
-        </List>
-
-        <Footer>
-          {this.renderSummary()}
-          <Filler />
-          <Button onClick={this.onCancel} disabled={saving}>
-            {T(["prompt.action.cancel"])}
-          </Button>
-          <Button
-            primary
-            onClick={this.onSave}
-            disabled={loading || saving || !this.hasChanges()}
-          >
-            {saving ? <LoadingCircle progress={-1} /> : null}
-            {T(["prompt.action.save"])}
-          </Button>
-        </Footer>
-      </Container>
+      <Empty>
+        {collections.length === 0 && newCollections.length === 0
+          ? T(["collection.dialog.empty"])
+          : T(["collection.dialog.no_match"])}
+      </Empty>
     );
   }
 
-  renderRows() {
-    const { collections, newCollections, checked, saving, filter } = this.state;
-    const needle = filter.trim().toLowerCase();
-    const matches = (title: string) =>
-      needle === "" || title.toLowerCase().includes(needle);
-
-    const visibleNew = newCollections.filter((nc) => matches(nc.title));
-    const visible = collections.filter((c) => matches(c.title));
-    const rows: JSX.Element[] = [];
-
-    if (needle !== "" && !this.exactMatchExists(filter.trim())) {
-      rows.push(
-        <Row
-          key="create"
-          className={saving ? "disabled" : ""}
-          onClick={this.onCreateClick}
-        >
+  return (
+    <>
+      {canCreate ? (
+        <Row className={saving ? "disabled" : ""} onClick={onCreate}>
           <Checkbox checked={false} onChange={noop} disabled={saving} />
           <RowText>
             <span className="title">
-              <Icon icon="plus" />{" "}
-              {T(["collection.dialog.create", { title: filter.trim() }])}
+              <Icon icon="plus" /> {T(["collection.dialog.create", { title }])}
             </span>
           </RowText>
         </Row>
-      );
-    }
-
-    for (const nc of visibleNew) {
-      rows.push(
+      ) : null}
+      {visibleNew.map((nc) => (
         <NewGroup key={`new-${nc.key}`}>
           <Row className={saving ? "disabled" : ""}>
             <Checkbox
               checked={true}
-              onChange={() => this.removeNew(nc.key)}
+              onChange={() => onRemoveNew(nc.key)}
               disabled={saving}
             />
             <RowText>
@@ -363,21 +294,18 @@ class GameCollections extends React.PureComponent<Props, State> {
           <PrivateRow>
             <Checkbox
               checked={nc.private}
-              onChange={(ev) => this.setNewPrivate(nc.key, ev.target.checked)}
+              onChange={(ev) => onSetNewPrivate(nc.key, ev.target.checked)}
               disabled={saving}
             />
             <span>{T(["collection.dialog.private"])}</span>
           </PrivateRow>
         </NewGroup>
-      );
-    }
-
-    for (const c of visible) {
-      rows.push(
+      ))}
+      {visible.map((c) => (
         <Row key={c.id} className={saving ? "disabled" : ""}>
           <Checkbox
             checked={!!checked[c.id]}
-            onChange={(ev) => this.setChecked(c.id, ev.target.checked)}
+            onChange={(ev) => onSetChecked(c.id, ev.target.checked)}
             disabled={saving}
           />
           <RowText>
@@ -388,166 +316,150 @@ class GameCollections extends React.PureComponent<Props, State> {
             </span>
           </RowText>
         </Row>
-      );
-    }
+      ))}
+    </>
+  );
+};
 
-    if (rows.length === 0) {
-      return (
-        <Empty>
-          {collections.length === 0 && newCollections.length === 0
-            ? T(["collection.dialog.empty"])
-            : T(["collection.dialog.no_match"])}
-        </Empty>
-      );
-    }
-    return rows;
+interface SummaryProps {
+  adds: number;
+  removes: number;
+  creates: number;
+}
+
+const Summary = ({ adds, removes, creates }: SummaryProps) => {
+  const parts: React.ReactNode[] = [];
+  if (adds > 0) {
+    parts.push(T(["collection.dialog.summary_add", { count: adds }]));
   }
-
-  renderSummary() {
-    const { adds, removes } = this.diff();
-    const creates = this.state.newCollections.length;
-    const parts: JSX.Element[] = [];
-    if (adds.length > 0) {
-      parts.push(
-        <span key="add">
-          {T(["collection.dialog.summary_add", { count: adds.length }])}
-        </span>
-      );
-    }
-    if (removes.length > 0) {
-      parts.push(
-        <span key="remove">
-          {T(["collection.dialog.summary_remove", { count: removes.length }])}
-        </span>
-      );
-    }
-    if (creates > 0) {
-      parts.push(
-        <span key="create">
-          {T(["collection.dialog.summary_create", { count: creates }])}
-        </span>
-      );
-    }
-    if (parts.length === 0) {
-      return null;
-    }
-    return (
-      <span className="summary">
-        {parts.map((p, i) => (
-          <React.Fragment key={i}>
-            {i > 0 ? ", " : null}
-            {p}
-          </React.Fragment>
-        ))}
-      </span>
-    );
+  if (removes > 0) {
+    parts.push(T(["collection.dialog.summary_remove", { count: removes }]));
   }
-
-  exactMatchExists(title: string): boolean {
-    const lower = title.toLowerCase();
-    return (
-      this.state.collections.some((c) => c.title.toLowerCase() === lower) ||
-      this.state.newCollections.some((nc) => nc.title.toLowerCase() === lower)
-    );
+  if (creates > 0) {
+    parts.push(T(["collection.dialog.summary_create", { count: creates }]));
   }
-
-  diff(): { adds: Collection[]; removes: Collection[] } {
-    const adds: Collection[] = [];
-    const removes: Collection[] = [];
-    for (const c of this.state.collections) {
-      const want = !!this.state.checked[c.id];
-      const has = !!c.hasGame;
-      if (want && !has) {
-        adds.push(c);
-      } else if (!want && has) {
-        removes.push(c);
-      }
-    }
-    return { adds, removes };
+  if (parts.length === 0) {
+    return null;
   }
+  return (
+    <span className="summary">
+      {parts.map((p, i) => (
+        <React.Fragment key={i}>
+          {i > 0 ? ", " : null}
+          <span>{p}</span>
+        </React.Fragment>
+      ))}
+    </span>
+  );
+};
 
-  hasChanges(): boolean {
-    const { adds, removes } = this.diff();
-    return (
-      adds.length > 0 ||
-      removes.length > 0 ||
-      this.state.newCollections.length > 0
-    );
-  }
+type Props = ModalWidgetProps<GameCollectionsParams, GameCollectionsResponse>;
 
-  setChecked(id: number, value: boolean) {
-    this.setState((state) => ({
-      checked: { ...state.checked, [id]: value },
-    }));
-  }
+const GameCollections = ({ modal }: Props) => {
+  const dispatch = useAppDispatch();
+  const intl = useIntl();
+  const profileId = useAppSelector((rs) => rs.profile.profile?.id);
+  const { game } = modal.widgetParams;
+  const filterRef = useRef<HTMLInputElement>(null);
 
-  addNew(title: string) {
-    this.setState((state) => ({
-      newCollections: [
-        { key: nextNewKey++, title, private: false },
-        ...state.newCollections,
-      ],
-      filter: "",
-    }));
-    this.filterRef.current?.focus();
-  }
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<Error | null>(null);
+  const [collections, setCollections] = useState<Collection[]>([]);
+  const [checked, setChecked] = useState<Checked>({});
+  const [filter, setFilter] = useState("");
+  const [newCollections, setNewCollections] = useState<NewCollection[]>([]);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
 
-  removeNew(key: number) {
-    this.setState((state) => ({
-      newCollections: state.newCollections.filter((nc) => nc.key !== key),
-    }));
-  }
-
-  setNewPrivate(key: number, value: boolean) {
-    this.setState((state) => ({
-      newCollections: state.newCollections.map((nc) =>
-        nc.key === key ? { ...nc, private: value } : nc
-      ),
-    }));
-  }
-
-  onFilterChange = (ev: React.ChangeEvent<HTMLInputElement>) => {
-    this.setState({ filter: ev.target.value });
-  };
-
-  onFilterKeyDown = (ev: React.KeyboardEvent<HTMLInputElement>) => {
-    if (ev.key !== "Enter") {
-      return;
-    }
-    const title = this.state.filter.trim();
-    if (title === "" || this.exactMatchExists(title) || this.state.saving) {
-      return;
-    }
-    ev.preventDefault();
-    this.addNew(title);
-  };
-
-  onCreateClick = (ev: React.MouseEvent) => {
-    ev.preventDefault();
-    if (this.state.saving) {
-      return;
-    }
-    this.addNew(this.state.filter.trim());
-  };
-
-  onCancel = () => {
-    this.close();
-  };
-
-  close() {
-    closeModal(this.props.dispatch, this.props.modal);
-  }
-
-  onSave = () => {
-    const { profileId, dispatch } = this.props;
-    const { game } = this.props.modal.widgetParams;
+  const load = () => {
     if (!profileId) {
       return;
     }
-    const { adds, removes } = this.diff();
-    const creates = [...this.state.newCollections];
+    setLoading(true);
+    setError(null);
+    doAsync(async () => {
+      try {
+        const res = await rcall(messages.FetchProfileCollections, {
+          profileId,
+          gameId: game.id,
+        });
+        const collections = res.items ?? [];
+        const checked: Checked = {};
+        for (const c of collections) {
+          checked[c.id] = !!c.hasGame;
+        }
+        setCollections(collections);
+        setChecked(checked);
+      } catch (e) {
+        setError(e as Error);
+      }
+      setLoading(false);
+    });
+  };
 
-    this.setSaving(true);
+  useEffect(load, []);
+
+  const { adds, removes } = getDiff(collections, checked);
+  const hasChanges =
+    adds.length > 0 || removes.length > 0 || newCollections.length > 0;
+  const newTitle = filter.trim();
+
+  const addNew = () => {
+    const created = { key: nextNewKey++, title: newTitle, private: false };
+    setNewCollections((newCollections) => [created, ...newCollections]);
+    setFilter("");
+    filterRef.current?.focus();
+  };
+
+  const removeNew = (key: number) => {
+    setNewCollections((newCollections) =>
+      newCollections.filter((nc) => nc.key !== key)
+    );
+  };
+
+  const setNewPrivate = (key: number, value: boolean) => {
+    setNewCollections((newCollections) =>
+      newCollections.map((nc) =>
+        nc.key === key ? { ...nc, private: value } : nc
+      )
+    );
+  };
+
+  const onFilterKeyDown = (ev: React.KeyboardEvent<HTMLInputElement>) => {
+    if (ev.key !== "Enter") {
+      return;
+    }
+    if (
+      newTitle === "" ||
+      exactMatchExists(newTitle, collections, newCollections) ||
+      saving
+    ) {
+      return;
+    }
+    ev.preventDefault();
+    addNew();
+  };
+
+  const onCreateClick = (ev: React.MouseEvent) => {
+    ev.preventDefault();
+    if (!saving) {
+      addNew();
+    }
+  };
+
+  const updateSaving = (saving: boolean, saveError: string | null = null) => {
+    setSaving(saving);
+    setSaveError(saveError);
+    setModalUnclosable(dispatch, modal, saving);
+  };
+
+  const onSave = () => {
+    if (!profileId) {
+      return;
+    }
+    const creates = [...newCollections];
+
+    updateSaving(true);
     doAsync(async () => {
       let changed = false;
       try {
@@ -559,7 +471,7 @@ class GameCollections extends React.PureComponent<Props, State> {
             gameId: game.id,
           });
           changed = true;
-          this.removeNew(nc.key);
+          removeNew(nc.key);
         }
         for (const c of adds) {
           await rcall(messages.CollectionsAddGame, {
@@ -581,35 +493,97 @@ class GameCollections extends React.PureComponent<Props, State> {
         if (changed) {
           dispatch(actions.collectionsChanged({}));
         }
-        this.setSaving(false, getErrorMessage(e));
+        updateSaving(false, getErrorMessage(e));
         // show what actually went through
-        this.load();
+        load();
         return;
       }
 
       if (changed) {
         dispatch(actions.collectionsChanged({}));
       }
-      this.setSaving(false);
-      this.close();
+      updateSaving(false);
+      closeModal(dispatch, modal);
     });
   };
 
-  setSaving(saving: boolean, saveError: string | null = null) {
-    this.setState({ saving, saveError });
-    setModalUnclosable(this.props.dispatch, this.props.modal, saving);
-  }
-}
+  return (
+    <Container>
+      <GameRow>
+        <div className="cover">
+          <GameCover game={game} />
+        </div>
+        <GameInfo>
+          <span className="title">{game.title}</span>
+          <span className="intro">{T(["collection.dialog.intro"])}</span>
+        </GameInfo>
+      </GameRow>
 
-function noop() {}
+      <FilterRow>
+        <Icon icon="search" />
+        <input
+          type="text"
+          ref={filterRef}
+          value={filter}
+          placeholder={TString(intl, ["collection.dialog.filter_placeholder"])}
+          disabled={loading || saving}
+          onChange={(ev) => setFilter(ev.target.value)}
+          onKeyDown={onFilterKeyDown}
+          autoFocus
+        />
+      </FilterRow>
 
-interface Props
-  extends ModalWidgetProps<GameCollectionsParams, GameCollectionsResponse> {
-  dispatch: Dispatch;
-  profileId: number | null;
-  intl: IntlShape;
-}
+      {saveError ? (
+        <SaveError>
+          {T(["collection.dialog.save_failed", { message: saveError }])}
+        </SaveError>
+      ) : null}
 
-export default hook<{ profileId: number | null }>((map) => ({
-  profileId: map((rs) => (rs.profile.profile ? rs.profile.profile.id : null)),
-}))(injectIntl(GameCollections));
+      <List>
+        {loading ? (
+          <Empty>
+            <LoadingCircle progress={-1} />
+          </Empty>
+        ) : error ? (
+          <ErrorState error={error} />
+        ) : (
+          <Rows
+            collections={collections}
+            newCollections={newCollections}
+            checked={checked}
+            filter={filter}
+            saving={saving}
+            onCreate={onCreateClick}
+            onRemoveNew={removeNew}
+            onSetNewPrivate={setNewPrivate}
+            onSetChecked={(id, value) =>
+              setChecked((checked) => ({ ...checked, [id]: value }))
+            }
+          />
+        )}
+      </List>
+
+      <Footer>
+        <Summary
+          adds={adds.length}
+          removes={removes.length}
+          creates={newCollections.length}
+        />
+        <Filler />
+        <Button onClick={() => closeModal(dispatch, modal)} disabled={saving}>
+          {T(["prompt.action.cancel"])}
+        </Button>
+        <Button
+          primary
+          onClick={onSave}
+          disabled={loading || saving || !hasChanges}
+        >
+          {saving ? <LoadingCircle progress={-1} /> : null}
+          {T(["prompt.action.save"])}
+        </Button>
+      </Footer>
+    </Container>
+  );
+};
+
+export default GameCollections;
