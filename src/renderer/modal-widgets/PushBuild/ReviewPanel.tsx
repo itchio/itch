@@ -1,11 +1,11 @@
 import { lighten, transparentize } from "polished";
 import { actions } from "common/actions";
-import { Dispatch, PreviewState, RootState } from "common/types";
+import { PreviewState } from "common/types";
 import React from "react";
 import Button from "renderer/basics/Button";
 import Icon from "renderer/basics/Icon";
 import LoadingCircle from "renderer/basics/LoadingCircle";
-import { hookWithProps } from "renderer/hocs/hook";
+import { useAppDispatch, useAppSelector } from "renderer/hooks/redux";
 import PreviewSummary from "renderer/modal-widgets/PushBuild/PreviewSummary";
 import styled from "renderer/styles";
 import { T, _ } from "renderer/t";
@@ -94,102 +94,90 @@ const ConfirmCallout = styled.div`
   }
 `;
 
-interface OwnProps {
+interface Props {
   /** Set when the user clicked Push without a successful preview. The
    *  panel surfaces a callout in the otherwise-idle slot so the second
    *  click feels deliberate, not buried. */
   pendingPushConfirm: boolean;
 }
 
-interface MappedProps {
-  preview: PreviewState | null;
-  dispatch: Dispatch;
-}
+const RunningPreview = ({ preview }: { preview: PreviewState }) => {
+  const dispatch = useAppDispatch();
+  const pct = Math.round(preview.progress * 100);
 
-type Props = OwnProps & MappedProps;
+  return (
+    <ProgressRow>
+      <LoadingCircle progress={preview.progress} />
+      <span className="progress-text">
+        {T(_("upload.preview.running"))} {pct}%
+      </span>
+      <Button
+        onClick={() => dispatch(actions.cancelPreview({ id: preview.id }))}
+      >
+        {T(_("upload.cancel"))}
+      </Button>
+    </ProgressRow>
+  );
+};
 
-class ReviewPanel extends React.PureComponent<Props> {
-  override render() {
-    const { preview, pendingPushConfirm } = this.props;
+const Body = ({ pendingPushConfirm }: Props) => {
+  const preview = useAppSelector((rs) => rs.upload.currentPreview ?? null);
 
+  if (preview) {
+    if (preview.status === "running") {
+      return <RunningPreview preview={preview} />;
+    }
+    if (
+      preview.status === "done" &&
+      preview.comparison !== undefined &&
+      preview.hasParent !== undefined &&
+      preview.sourceSize !== undefined &&
+      preview.topChangedFiles !== undefined
+    ) {
+      return (
+        <PreviewSummary
+          hasParent={preview.hasParent}
+          // parentBuildId is only meaningful (and only read) when
+          // hasParent is true; the wire contract omits it otherwise.
+          parentBuildId={preview.parentBuildId ?? 0}
+          sourceSize={preview.sourceSize}
+          comparison={preview.comparison}
+          topChangedFiles={preview.topChangedFiles}
+        />
+      );
+    }
+    if (preview.status === "failed") {
+      return (
+        <Banner className="bad">
+          {T(_("upload.preview.failed"))}
+          {preview.message ? <pre>{preview.message}</pre> : null}
+        </Banner>
+      );
+    }
+    if (preview.status === "cancelled") {
+      return (
+        <Banner className="muted">{T(_("upload.preview.cancelled"))}</Banner>
+      );
+    }
+  }
+
+  if (pendingPushConfirm) {
     return (
-      <Wrapper>
-        <Header>{T(_("upload.preview.header"))}</Header>
-        {this.renderBody(preview, pendingPushConfirm)}
-      </Wrapper>
+      <ConfirmCallout>
+        <Icon icon="warning" />
+        <span>{T(_("upload.preview.push_confirm_callout"))}</span>
+      </ConfirmCallout>
     );
   }
 
-  renderBody(preview: PreviewState | null, pendingPushConfirm: boolean) {
-    if (preview) {
-      if (preview.status === "running") {
-        const pct = Math.round(preview.progress * 100);
-        return (
-          <ProgressRow>
-            <LoadingCircle progress={preview.progress} />
-            <span className="progress-text">
-              {T(_("upload.preview.running"))} {pct}%
-            </span>
-            <Button onClick={this.handleCancelPreview}>
-              {T(_("upload.cancel"))}
-            </Button>
-          </ProgressRow>
-        );
-      }
-      if (
-        preview.status === "done" &&
-        preview.comparison !== undefined &&
-        preview.hasParent !== undefined &&
-        preview.sourceSize !== undefined &&
-        preview.topChangedFiles !== undefined
-      ) {
-        return (
-          <PreviewSummary
-            hasParent={preview.hasParent}
-            // parentBuildId is only meaningful (and only read) when
-            // hasParent is true; the wire contract omits it otherwise.
-            parentBuildId={preview.parentBuildId ?? 0}
-            sourceSize={preview.sourceSize}
-            comparison={preview.comparison}
-            topChangedFiles={preview.topChangedFiles}
-          />
-        );
-      }
-      if (preview.status === "failed") {
-        return (
-          <Banner className="bad">
-            {T(_("upload.preview.failed"))}
-            {preview.message ? <pre>{preview.message}</pre> : null}
-          </Banner>
-        );
-      }
-      if (preview.status === "cancelled") {
-        return (
-          <Banner className="muted">{T(_("upload.preview.cancelled"))}</Banner>
-        );
-      }
-    }
+  return <Placeholder>{T(_("upload.preview.placeholder"))}</Placeholder>;
+};
 
-    if (pendingPushConfirm) {
-      return (
-        <ConfirmCallout>
-          <Icon icon="warning" />
-          <span>{T(_("upload.preview.push_confirm_callout"))}</span>
-        </ConfirmCallout>
-      );
-    }
+const ReviewPanel = ({ pendingPushConfirm }: Props) => (
+  <Wrapper>
+    <Header>{T(_("upload.preview.header"))}</Header>
+    <Body pendingPushConfirm={pendingPushConfirm} />
+  </Wrapper>
+);
 
-    return <Placeholder>{T(_("upload.preview.placeholder"))}</Placeholder>;
-  }
-
-  handleCancelPreview = () => {
-    const { preview, dispatch } = this.props;
-    if (preview && preview.status === "running") {
-      dispatch(actions.cancelPreview({ id: preview.id }));
-    }
-  };
-}
-
-export default hookWithProps(ReviewPanel)((map) => ({
-  preview: map((rs, _props: OwnProps) => rs.upload.currentPreview ?? null),
-}))(ReviewPanel);
+export default ReviewPanel;

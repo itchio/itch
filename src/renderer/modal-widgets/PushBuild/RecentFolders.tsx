@@ -1,10 +1,10 @@
 import { darken, transparentize } from "polished";
 import { actions } from "common/actions";
-import { Dispatch, RecentPushFolder } from "common/types";
+import { RecentPushFolder } from "common/types";
 import React from "react";
 import IconButton from "renderer/basics/IconButton";
 import TimeAgo from "renderer/basics/TimeAgo";
-import { hook } from "renderer/hocs/hook";
+import { useAppDispatch, useAppSelector } from "renderer/hooks/redux";
 import styled, * as styles from "renderer/styles";
 import { T, _ } from "renderer/t";
 
@@ -111,58 +111,52 @@ const When = styled.div`
   white-space: nowrap;
 `;
 
-interface OwnProps {
+interface Props {
   selectedPath: string | null;
   onPick: (path: string) => void;
 }
 
-interface MappedProps {
-  recentPushFolders: RecentPushFolder[];
-}
+const noFolders: RecentPushFolder[] = [];
 
-type Props = OwnProps & MappedProps & { dispatch: Dispatch };
-
-class RecentFolders extends React.PureComponent<Props> {
-  override render() {
-    const { recentPushFolders, selectedPath } = this.props;
-    if (!recentPushFolders || recentPushFolders.length === 0) {
-      return null;
-    }
-    return (
-      <Wrapper>
-        <Header>
-          <HeaderTitle>{T(_("upload.recent_folders"))}</HeaderTitle>
-          <ClearButton
-            icon="delete"
-            hint={_("upload.recent_folders.clear")}
-            onClick={this.handleClear}
-          />
-        </Header>
-        <List>
-          {recentPushFolders.map((f) => (
-            <Row
-              key={f.path}
-              type="button"
-              className={selectedPath === f.path ? "active" : ""}
-              aria-pressed={selectedPath === f.path}
-              onClick={() => this.props.onPick(f.path)}
-            >
-              <Path>{f.path}</Path>
-              <When>
-                <TimeAgo date={new Date(f.lastUsedAt)} />
-              </When>
-            </Row>
-          ))}
-        </List>
-      </Wrapper>
-    );
+const RecentFolders = ({ selectedPath, onPick }: Props) => {
+  const dispatch = useAppDispatch();
+  const recentPushFolders = useAppSelector(
+    (rs) => rs.preferences.recentPushFolders ?? noFolders
+  );
+  if (recentPushFolders.length === 0) {
+    return null;
   }
 
-  handleClear = () => {
-    this.props.dispatch(actions.updatePreferences({ recentPushFolders: [] }));
-  };
-}
+  return (
+    <Wrapper>
+      <Header>
+        <HeaderTitle>{T(_("upload.recent_folders"))}</HeaderTitle>
+        <ClearButton
+          icon="delete"
+          hint={_("upload.recent_folders.clear")}
+          onClick={() =>
+            dispatch(actions.updatePreferences({ recentPushFolders: [] }))
+          }
+        />
+      </Header>
+      <List>
+        {recentPushFolders.map((f) => (
+          <Row
+            key={f.path}
+            type="button"
+            className={selectedPath === f.path ? "active" : ""}
+            aria-pressed={selectedPath === f.path}
+            onClick={() => onPick(f.path)}
+          >
+            <Path>{f.path}</Path>
+            <When>
+              <TimeAgo date={new Date(f.lastUsedAt)} />
+            </When>
+          </Row>
+        ))}
+      </List>
+    </Wrapper>
+  );
+};
 
-export default hook((map) => ({
-  recentPushFolders: map((rs) => rs.preferences.recentPushFolders ?? []),
-}))(RecentFolders);
+export default RecentFolders;

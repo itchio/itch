@@ -1,10 +1,9 @@
 import { darken, lighten } from "polished";
 import React from "react";
 import { actions } from "common/actions";
-import { Dispatch, PreviewState, RootState } from "common/types";
 import uuid from "common/util/uuid";
 import Button from "renderer/basics/Button";
-import { hookWithProps } from "renderer/hocs/hook";
+import { useAppDispatch, useAppSelector } from "renderer/hooks/redux";
 import styled from "renderer/styles";
 import { T, _ } from "renderer/t";
 
@@ -31,7 +30,7 @@ const Wrapper = styled.div`
   }
 `;
 
-interface OwnProps {
+interface Props {
   gameId: number | null;
   /** Snapshot fields from the picked game, forwarded into startPush so the
    *  synthetic in-flight row in the dashboard can render the project. */
@@ -59,52 +58,33 @@ interface OwnProps {
   onPushStarted?: () => void;
 }
 
-interface MappedProps {
-  preview: PreviewState | null;
-  dispatch: Dispatch;
-}
+const PushBar = ({
+  gameId,
+  gameTitle,
+  gameCoverUrl,
+  gameStillCoverUrl,
+  target,
+  channel,
+  src,
+  userVersion,
+  hidden,
+  pendingPushConfirm,
+  onSetPendingPushConfirm,
+  onPushStarted,
+}: Props) => {
+  const dispatch = useAppDispatch();
+  const previewStatus = useAppSelector(
+    (rs) => rs.upload.currentPreview?.status
+  );
 
-type Props = OwnProps & MappedProps;
+  const fieldsReady = !!(gameId && target && channel && src);
+  const previewRunning = previewStatus === "running";
+  const disabled = !fieldsReady || previewRunning;
 
-class PushBar extends React.PureComponent<Props> {
-  override render() {
-    const { preview, gameId, target, channel, src, pendingPushConfirm } =
-      this.props;
-    const fieldsReady = !!(gameId && target && channel && src);
-    const previewRunning = preview?.status === "running";
+  const previewBackingPush = previewStatus === "done";
+  const confirming = pendingPushConfirm && !previewBackingPush;
 
-    const previewDisabled = !fieldsReady || previewRunning;
-    const pushDisabled = !fieldsReady || previewRunning;
-
-    const previewBackingPush = preview?.status === "done";
-    const confirming = pendingPushConfirm && !previewBackingPush;
-
-    return (
-      <Wrapper>
-        <Button
-          className="preview-button"
-          icon="visibility"
-          disabled={previewDisabled}
-          onClick={this.handlePreview}
-        >
-          {T(_("upload.preview"))}
-        </Button>
-        <Button
-          className={confirming ? "push-button confirming" : "push-button"}
-          primary={!confirming}
-          icon={confirming ? "warning" : "upload"}
-          disabled={pushDisabled}
-          onClick={this.handlePush}
-        >
-          {T(_(confirming ? "upload.push_without_preview" : "upload.push"))}
-        </Button>
-      </Wrapper>
-    );
-  }
-
-  handlePreview = () => {
-    const { dispatch, target, channel, src, onSetPendingPushConfirm } =
-      this.props;
+  const onPreview = () => {
     if (!target || !channel || !src) return;
     // Taking the safe path clears the confirm-step regardless of whether
     // the preview ultimately succeeds — the user has signalled intent.
@@ -119,36 +99,17 @@ class PushBar extends React.PureComponent<Props> {
     );
   };
 
-  handlePush = () => {
-    const {
-      dispatch,
-      gameId,
-      gameTitle,
-      gameCoverUrl,
-      gameStillCoverUrl,
-      target,
-      channel,
-      src,
-      userVersion,
-      hidden,
-      preview,
-      pendingPushConfirm,
-      onSetPendingPushConfirm,
-      onPushStarted,
-    } = this.props;
+  const onPush = () => {
     if (!gameId || !target || !channel || !src) return;
 
     // Two-click confirm: the first click lights up the warning state in
     // the Review panel + relabels this button. Preview-affecting edits /
     // Preview-click / preview-completion all reset pendingPushConfirm in the
     // dialog, so the confirm decision can't go stale for source changes.
-    const previewBackingPush = preview?.status === "done";
     if (!previewBackingPush && !pendingPushConfirm) {
       onSetPendingPushConfirm(true);
       return;
     }
-
-    const trimmedUserVersion = userVersion.trim();
 
     dispatch(
       actions.startPush({
@@ -161,16 +122,34 @@ class PushBar extends React.PureComponent<Props> {
         target,
         channel,
         src,
-        userVersion: trimmedUserVersion || undefined,
+        userVersion: userVersion.trim() || undefined,
         hidden: hidden || undefined,
       })
     );
     onPushStarted?.();
   };
-}
 
-export default hookWithProps(PushBar)((map) => ({
-  preview: map(
-    (rs: RootState, _props: OwnProps) => rs.upload.currentPreview ?? null
-  ),
-}))(PushBar);
+  return (
+    <Wrapper>
+      <Button
+        className="preview-button"
+        icon="visibility"
+        disabled={disabled}
+        onClick={onPreview}
+      >
+        {T(_("upload.preview"))}
+      </Button>
+      <Button
+        className={confirming ? "push-button confirming" : "push-button"}
+        primary={!confirming}
+        icon={confirming ? "warning" : "upload"}
+        disabled={disabled}
+        onClick={onPush}
+      >
+        {T(_(confirming ? "upload.push_without_preview" : "upload.push"))}
+      </Button>
+    </Wrapper>
+  );
+};
+
+export default PushBar;

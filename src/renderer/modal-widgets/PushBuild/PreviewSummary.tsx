@@ -4,7 +4,7 @@ import {
   PublishPushTopChangedFiles,
 } from "common/butlerd/messages";
 import { fileSize } from "common/format/filesize";
-import React from "react";
+import React, { useState } from "react";
 import styled from "renderer/styles";
 import { T, _ } from "renderer/t";
 
@@ -199,221 +199,6 @@ const ChangedSize = styled.span`
 
 type ChangedFilter = "new" | "modified" | "deleted";
 
-interface Props {
-  hasParent: boolean;
-  parentBuildId: number;
-  sourceSize: number;
-  comparison: PublishPushComparison;
-  topChangedFiles: PublishPushTopChangedFiles;
-}
-
-interface State {
-  filter: ChangedFilter | null;
-}
-
-class PreviewSummary extends React.PureComponent<Props, State> {
-  override state: State = { filter: null };
-
-  // Memoized merged "all" list. Recomputed only when the input arrays
-  // change identity — they swap atomically on previewDone, so identity
-  // checks are sufficient.
-  private mergedCacheKey:
-    | [
-        PublishPushPreviewEntry[],
-        PublishPushPreviewEntry[],
-        PublishPushPreviewEntry[]
-      ]
-    | null = null;
-  private mergedCacheValue: PublishPushPreviewEntry[] = [];
-
-  override render() {
-    const {
-      hasParent,
-      parentBuildId,
-      sourceSize,
-      comparison,
-      topChangedFiles,
-    } = this.props;
-
-    if (!hasParent) {
-      const totalFiles = comparison.new + comparison.same;
-      return (
-        <Wrapper>
-          <Header>
-            <span>{T(_("upload.preview.first_build"))}</span>
-            <span className="source-size">
-              {T([
-                "upload.preview.source_size",
-                { size: fileSize(sourceSize) },
-              ])}
-            </span>
-          </Header>
-          <FreshNote>
-            {T([
-              "upload.preview.files_to_upload",
-              { count: totalFiles, size: fileSize(comparison.newBytes) },
-            ])}
-          </FreshNote>
-          {this.renderChangedFiles(topChangedFiles)}
-        </Wrapper>
-      );
-    }
-
-    // If a filter is set but its category has no entries (e.g. user
-    // re-previewed onto data with no deletions while the DELETED filter
-    // was active), treat it as no filter so the stale highlight clears
-    // and the merged list shows up instead of an empty section.
-    const { filter } = this.state;
-    const effectiveFilter = filter && comparison[filter] > 0 ? filter : null;
-    return (
-      <Wrapper>
-        <Header>
-          <span>{T(["upload.preview.compared_to", { parentBuildId }])}</span>
-          <span className="source-size">
-            {T(["upload.preview.source_size", { size: fileSize(sourceSize) }])}
-          </span>
-        </Header>
-        <Stats>
-          {this.renderFilterStat(
-            "new",
-            comparison.new,
-            comparison.newBytes,
-            "+",
-            "upload.preview.new",
-            effectiveFilter
-          )}
-          {this.renderFilterStat(
-            "modified",
-            comparison.modified,
-            comparison.modifiedBytes,
-            "~",
-            "upload.preview.modified",
-            effectiveFilter
-          )}
-          {this.renderFilterStat(
-            "deleted",
-            comparison.deleted,
-            comparison.deletedBytes,
-            "−",
-            "upload.preview.deleted",
-            effectiveFilter
-          )}
-          <Stat>
-            <StatLine>
-              <Count>·{comparison.same}</Count>
-              <Label>{T(_("upload.preview.same"))}</Label>
-            </StatLine>
-            <Bytes>{fileSize(comparison.sameBytes)}</Bytes>
-          </Stat>
-        </Stats>
-        {this.renderChangedFiles(topChangedFiles, effectiveFilter)}
-      </Wrapper>
-    );
-  }
-
-  renderFilterStat(
-    category: ChangedFilter,
-    count: number,
-    bytes: number,
-    countPrefix: string,
-    labelKey: string,
-    effectiveFilter: ChangedFilter | null
-  ) {
-    const empty = count === 0;
-    const active = effectiveFilter === category;
-    const classes = [category, "clickable"];
-    if (empty) {
-      classes.push("disabled");
-    }
-    if (active) {
-      classes.push("active");
-    }
-    return (
-      <Stat
-        as="button"
-        type="button"
-        className={classes.join(" ")}
-        disabled={empty}
-        aria-pressed={active}
-        onClick={empty ? undefined : () => this.toggleFilter(category)}
-      >
-        <StatLine>
-          <Count>
-            {countPrefix}
-            {count}
-          </Count>
-          <Label>{T(_(labelKey))}</Label>
-        </StatLine>
-        <Bytes>{fileSize(bytes)}</Bytes>
-      </Stat>
-    );
-  }
-
-  toggleFilter = (category: ChangedFilter) => {
-    this.setState((prev) => ({
-      filter: prev.filter === category ? null : category,
-    }));
-  };
-
-  renderChangedFiles(
-    topChangedFiles: PublishPushTopChangedFiles,
-    filter: ChangedFilter | null = null
-  ) {
-    const list = filter
-      ? topChangedFiles[filter]
-      : this.mergedTopChangedFiles(topChangedFiles);
-    if (!list || list.length === 0) {
-      return null;
-    }
-    return (
-      <ChangedFilesSection>
-        <ChangedFilesHeader>{T(_(headerKey(filter)))}</ChangedFilesHeader>
-        <ChangedFilesList>
-          {list.map((e) => (
-            <ChangedFileRow key={`${e.status}:${e.path}`}>
-              <StatusBadge className={e.status}>
-                {T(_(`upload.preview.${e.status}`))}
-              </StatusBadge>
-              <ChangedPath title={e.path}>{e.path}</ChangedPath>
-              <ChangedSize>{fileSize(e.size)}</ChangedSize>
-            </ChangedFileRow>
-          ))}
-        </ChangedFilesList>
-      </ChangedFilesSection>
-    );
-  }
-
-  mergedTopChangedFiles(
-    topChangedFiles: PublishPushTopChangedFiles
-  ): PublishPushPreviewEntry[] {
-    const key: [
-      PublishPushPreviewEntry[],
-      PublishPushPreviewEntry[],
-      PublishPushPreviewEntry[]
-    ] = [
-      topChangedFiles.new,
-      topChangedFiles.modified,
-      topChangedFiles.deleted,
-    ];
-    if (
-      this.mergedCacheKey &&
-      this.mergedCacheKey[0] === key[0] &&
-      this.mergedCacheKey[1] === key[1] &&
-      this.mergedCacheKey[2] === key[2]
-    ) {
-      return this.mergedCacheValue;
-    }
-    // Same (size desc, path asc) tie-breaker butler uses, so the merged
-    // top-20 is identical to a server-side merge.
-    const merged = [...key[0], ...key[1], ...key[2]]
-      .sort((a, b) => b.size - a.size || a.path.localeCompare(b.path))
-      .slice(0, 20);
-    this.mergedCacheKey = key;
-    this.mergedCacheValue = merged;
-    return merged;
-  }
-}
-
 function headerKey(filter: ChangedFilter | null): string {
   switch (filter) {
     case "new":
@@ -426,5 +211,192 @@ function headerKey(filter: ChangedFilter | null): string {
       return "upload.preview.top_changed_files";
   }
 }
+
+interface FilterStatProps {
+  category: ChangedFilter;
+  count: number;
+  bytes: number;
+  countPrefix: string;
+  labelKey: string;
+  active: boolean;
+  onToggle: () => void;
+}
+
+const FilterStat = ({
+  category,
+  count,
+  bytes,
+  countPrefix,
+  labelKey,
+  active,
+  onToggle,
+}: FilterStatProps) => {
+  const empty = count === 0;
+  const classes = [category, "clickable"];
+  if (empty) {
+    classes.push("disabled");
+  }
+  if (active) {
+    classes.push("active");
+  }
+  return (
+    <Stat
+      as="button"
+      type="button"
+      className={classes.join(" ")}
+      disabled={empty}
+      aria-pressed={active}
+      onClick={empty ? undefined : onToggle}
+    >
+      <StatLine>
+        <Count>
+          {countPrefix}
+          {count}
+        </Count>
+        <Label>{T(_(labelKey))}</Label>
+      </StatLine>
+      <Bytes>{fileSize(bytes)}</Bytes>
+    </Stat>
+  );
+};
+
+interface ChangedFilesProps {
+  topChangedFiles: PublishPushTopChangedFiles;
+  /** null shows the biggest changes of every kind */
+  filter: ChangedFilter | null;
+}
+
+const ChangedFiles = ({ topChangedFiles, filter }: ChangedFilesProps) => {
+  // every kind of change together, biggest first, same cut-off as butler
+  const merged = [
+    ...topChangedFiles.new,
+    ...topChangedFiles.modified,
+    ...topChangedFiles.deleted,
+  ]
+    .sort((a, b) => b.size - a.size || a.path.localeCompare(b.path))
+    .slice(0, 20);
+
+  const list: PublishPushPreviewEntry[] = filter
+    ? topChangedFiles[filter]
+    : merged;
+  if (!list || list.length === 0) {
+    return null;
+  }
+
+  return (
+    <ChangedFilesSection>
+      <ChangedFilesHeader>{T(_(headerKey(filter)))}</ChangedFilesHeader>
+      <ChangedFilesList>
+        {list.map((e) => (
+          <ChangedFileRow key={`${e.status}:${e.path}`}>
+            <StatusBadge className={e.status}>
+              {T(_(`upload.preview.${e.status}`))}
+            </StatusBadge>
+            <ChangedPath title={e.path}>{e.path}</ChangedPath>
+            <ChangedSize>{fileSize(e.size)}</ChangedSize>
+          </ChangedFileRow>
+        ))}
+      </ChangedFilesList>
+    </ChangedFilesSection>
+  );
+};
+
+interface Props {
+  hasParent: boolean;
+  parentBuildId: number;
+  sourceSize: number;
+  comparison: PublishPushComparison;
+  topChangedFiles: PublishPushTopChangedFiles;
+}
+
+const PreviewSummary = ({
+  hasParent,
+  parentBuildId,
+  sourceSize,
+  comparison,
+  topChangedFiles,
+}: Props) => {
+  const [filter, setFilter] = useState<ChangedFilter | null>(null);
+
+  if (!hasParent) {
+    const totalFiles = comparison.new + comparison.same;
+    return (
+      <Wrapper>
+        <Header>
+          <span>{T(_("upload.preview.first_build"))}</span>
+          <span className="source-size">
+            {T(["upload.preview.source_size", { size: fileSize(sourceSize) }])}
+          </span>
+        </Header>
+        <FreshNote>
+          {T([
+            "upload.preview.files_to_upload",
+            { count: totalFiles, size: fileSize(comparison.newBytes) },
+          ])}
+        </FreshNote>
+        <ChangedFiles topChangedFiles={topChangedFiles} filter={null} />
+      </Wrapper>
+    );
+  }
+
+  // If a filter is set but its category has no entries (e.g. user
+  // re-previewed onto data with no deletions while the DELETED filter
+  // was active), treat it as no filter so the stale highlight clears
+  // and the merged list shows up instead of an empty section.
+  const effectiveFilter = filter && comparison[filter] > 0 ? filter : null;
+  const toggle = (category: ChangedFilter) => () =>
+    setFilter((filter) => (filter === category ? null : category));
+
+  return (
+    <Wrapper>
+      <Header>
+        <span>{T(["upload.preview.compared_to", { parentBuildId }])}</span>
+        <span className="source-size">
+          {T(["upload.preview.source_size", { size: fileSize(sourceSize) }])}
+        </span>
+      </Header>
+      <Stats>
+        <FilterStat
+          category="new"
+          count={comparison.new}
+          bytes={comparison.newBytes}
+          countPrefix="+"
+          labelKey="upload.preview.new"
+          active={effectiveFilter === "new"}
+          onToggle={toggle("new")}
+        />
+        <FilterStat
+          category="modified"
+          count={comparison.modified}
+          bytes={comparison.modifiedBytes}
+          countPrefix="~"
+          labelKey="upload.preview.modified"
+          active={effectiveFilter === "modified"}
+          onToggle={toggle("modified")}
+        />
+        <FilterStat
+          category="deleted"
+          count={comparison.deleted}
+          bytes={comparison.deletedBytes}
+          countPrefix="−"
+          labelKey="upload.preview.deleted"
+          active={effectiveFilter === "deleted"}
+          onToggle={toggle("deleted")}
+        />
+        <Stat>
+          <StatLine>
+            <Count>·{comparison.same}</Count>
+            <Label>{T(_("upload.preview.same"))}</Label>
+          </StatLine>
+          <Bytes>{fileSize(comparison.sameBytes)}</Bytes>
+        </Stat>
+      </Stats>
+      <ChangedFiles
+        topChangedFiles={topChangedFiles}
+        filter={effectiveFilter}
+      />
+    </Wrapper>
+  );
+};
 
 export default PreviewSummary;

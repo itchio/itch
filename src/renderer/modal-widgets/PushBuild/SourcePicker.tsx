@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import Button from "renderer/basics/Button";
 import Icon from "renderer/basics/Icon";
 import Link from "renderer/basics/Link";
@@ -46,76 +46,65 @@ interface Props {
   onChange: (src: string | null) => void;
 }
 
-interface State {
-  hover: boolean;
-}
+const SourcePicker = ({ src, onChange }: Props) => {
+  // a file is being dragged over the drop area
+  const [hover, setHover] = useState(false);
 
-export default class SourcePicker extends React.PureComponent<Props, State> {
-  override state: State = { hover: false };
-
-  override render() {
-    const { src } = this.props;
-    return (
-      <Wrapper
-        className={this.state.hover ? "dragover" : ""}
-        onDragOver={this.handleDragOver}
-        onDragLeave={this.handleDragLeave}
-        onDrop={this.handleDrop}
-      >
-        <Hint>
-          <Icon icon="upload" /> {T(_("upload.pick_source_hint"))}
-        </Hint>
-        <Actions>
-          <Button primary icon="folder-open" onClick={this.handleBrowseFolder}>
-            {T(_("upload.select_folder"))}
-          </Button>
-          <Link onClick={this.handleBrowseZip}>
-            {T(_("upload.select_zip"))}
-          </Link>
-        </Actions>
-        {src ? <PathLine>{src}</PathLine> : null}
-      </Wrapper>
-    );
-  }
-
-  handleBrowseFolder = async () => {
-    const filePaths = await electron.showOpenDialog({
-      title: "Pick a folder to push",
-      properties: ["openDirectory"],
-    });
+  const browse = async (
+    options: Parameters<typeof electron.showOpenDialog>[0]
+  ) => {
+    const filePaths = await electron.showOpenDialog(options);
     if (filePaths && filePaths.length > 0) {
-      this.props.onChange(filePaths[0]);
+      onChange(filePaths[0]);
     }
   };
 
-  handleBrowseZip = async () => {
-    const filePaths = await electron.showOpenDialog({
+  const onBrowseFolder = () =>
+    browse({
+      title: "Pick a folder to push",
+      properties: ["openDirectory"],
+    });
+
+  const onBrowseZip = () =>
+    browse({
       title: "Pick a .zip to push",
       properties: ["openFile"],
       filters: [{ name: "Archives", extensions: ["zip"] }],
     });
-    if (filePaths && filePaths.length > 0) {
-      this.props.onChange(filePaths[0]);
-    }
-  };
 
-  handleDragOver = (ev: React.DragEvent) => {
+  const onDrop = (ev: React.DragEvent) => {
     ev.preventDefault();
-    if (!this.state.hover) this.setState({ hover: true });
-  };
-
-  handleDragLeave = () => {
-    this.setState({ hover: false });
-  };
-
-  handleDrop = (ev: React.DragEvent) => {
-    ev.preventDefault();
-    this.setState({ hover: false });
+    setHover(false);
     const file = ev.dataTransfer.files?.[0];
     if (!file) return;
     const path = electron.getPathForFile(file);
     if (path) {
-      this.props.onChange(path);
+      onChange(path);
     }
   };
-}
+
+  return (
+    <Wrapper
+      className={hover ? "dragover" : ""}
+      onDragOver={(ev) => {
+        ev.preventDefault();
+        setHover(true);
+      }}
+      onDragLeave={() => setHover(false)}
+      onDrop={onDrop}
+    >
+      <Hint>
+        <Icon icon="upload" /> {T(_("upload.pick_source_hint"))}
+      </Hint>
+      <Actions>
+        <Button primary icon="folder-open" onClick={onBrowseFolder}>
+          {T(_("upload.select_folder"))}
+        </Button>
+        <Link onClick={onBrowseZip}>{T(_("upload.select_zip"))}</Link>
+      </Actions>
+      {src ? <PathLine>{src}</PathLine> : null}
+    </Wrapper>
+  );
+};
+
+export default SourcePicker;
