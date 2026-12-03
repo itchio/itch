@@ -1,6 +1,5 @@
-import React from "react";
-import { IntlShape } from "react-intl";
-import { injectIntl } from "renderer/hocs/injectIntl";
+import React, { useEffect, useRef, useState } from "react";
+import { useIntl } from "react-intl";
 
 import * as messages from "common/butlerd/messages";
 import { getErrorMessage } from "common/butlerd/errors";
@@ -17,9 +16,10 @@ import {
   parseSandboxAllowEnv,
 } from "common/util/launch-settings";
 import { rcall } from "renderer/butlerd/rcall";
+import { doAsync } from "renderer/helpers/doAsync";
 import SimpleSelect, { BaseOptionType } from "renderer/basics/SimpleSelect";
 import { OptionComponentProps } from "renderer/basics/SimpleSelect/DefaultOptionComponent";
-import { hook } from "renderer/hocs/hook";
+import { useAppSelector } from "renderer/hooks/redux";
 import styled, { singleLine } from "renderer/styles";
 import { T, TString } from "renderer/t";
 import { rendererLogger } from "renderer/logger";
@@ -250,21 +250,16 @@ interface TargetOption extends BaseOptionType {
   detail?: LocalizedString;
 }
 
-class TargetOptionComponent extends React.PureComponent<
-  OptionComponentProps<TargetOption>
-> {
-  override render() {
-    const { option } = this.props;
-    return (
-      <TargetOptionDiv>
-        <span>{T(option.label)}</span>
-        {option.detail ? (
-          <span className="detail">{T(option.detail)}</span>
-        ) : null}
-      </TargetOptionDiv>
-    );
-  }
-}
+const TargetOptionComponent = React.memo(
+  ({ option }: OptionComponentProps<TargetOption>) => (
+    <TargetOptionDiv>
+      <span>{T(option.label)}</span>
+      {option.detail ? (
+        <span className="detail">{T(option.detail)}</span>
+      ) : null}
+    </TargetOptionDiv>
+  )
+);
 
 const CommandInput = styled.textarea`
   &&& {
@@ -337,419 +332,439 @@ const INHERIT = "inherit";
 // option needs a value outside that namespace
 const NO_TARGET = null;
 
-class CaveLaunchSettings extends React.PureComponent<Props, State> {
-  constructor(props: Props) {
-    super(props);
-    this.state = {
-      settings: null,
-      targets: null,
-      targetsLoading: true,
-      commandTemplateText: "",
-      allowEnvText: "",
-      saveError: null,
-    };
-  }
+const enableOptions = triStateOptions(
+  "manage_cave.launch_settings.sandbox.enabled",
+  "manage_cave.launch_settings.sandbox.disabled"
+);
+const networkOptions = triStateOptions(
+  "manage_cave.launch_settings.network.allowed",
+  "manage_cave.launch_settings.network.blocked"
+);
+const sandboxTypeOptions: BaseOptionType[] = [
+  { label: ["manage_cave.launch_settings.use_default"], value: INHERIT },
+  {
+    label: ["preferences.security.sandbox.type.auto"],
+    value: SandboxType.Auto,
+  },
+  { label: "Bubblewrap", value: SandboxType.Bubblewrap },
+  { label: "Firejail", value: SandboxType.Firejail },
+];
 
-  override async componentDidMount() {
-    const { caveId } = this.props;
-    try {
-      const { settings } = await rcall(messages.CavesGetSettings, { caveId });
-      this.setState({
-        settings,
-        commandTemplateText: settings.commandTemplate || "",
-        allowEnvText: (settings.sandboxAllowEnv || []).join(", "),
-      });
-    } catch (e) {
-      logger.error(`could not fetch cave settings: ${e}`);
+function triStateOptions(onLabel: string, offLabel: string): BaseOptionType[] {
+  return [
+    { label: ["manage_cave.launch_settings.use_default"], value: INHERIT },
+    { label: [onLabel], value: "on" },
+    { label: [offLabel], value: "off" },
+  ];
+}
+
+const fieldId = (caveId: string, name: string) => `cave-${caveId}-${name}`;
+const hintId = (caveId: string, name: string) =>
+  `${fieldId(caveId, name)}-hint`;
+
+type Save = (patch: Partial<CaveSettings>) => void;
+
+interface TargetSelectProps {
+  caveId: string;
+  settings: CaveSettings;
+  /** null until Launch.GetTargets answers */
+  targets: LaunchTarget[] | null;
+  targetsLoading: boolean;
+  save: Save;
+}
+
+const TargetSelect = ({
+  caveId,
+  settings,
+  targets,
+  targetsLoading,
+  save,
+}: TargetSelectProps) => {
+  const labelId = fieldId(caveId, "launch-target");
+  const saved = settings.launchTarget || NO_TARGET;
+
+  const options: TargetOption[] = [
+    { label: ["manage_cave.launch_settings.use_default"], value: NO_TARGET },
+  ];
+  const keys = new Set<string>();
+  for (const target of targets ?? []) {
+    const { action } = target;
+    if (!action.path) {
+      continue;
     }
-
-    // scans the install folder, so it comes after the settings are shown
-    try {
-      const { targets } = await rcall(messages.LaunchGetTargets, { caveId });
-      this.setState({ targets: targets ?? [], targetsLoading: false });
-    } catch (e) {
-      logger.error(`could not fetch launch targets: ${e}`);
-      this.setState({ targetsLoading: false });
-    }
+    const key = launchTargetKey(action);
+    keys.add(key);
+    const path = normalizeTargetPath(action.path);
+    // an older butler sends no runners
+    const runner = target.runners?.[0];
+    const detail = runner
+      ? [
+          "manage_cave.launch_settings.launch_target.detail_runner",
+          { path, name: runner.name },
+        ]
+      : path;
+    options.push({
+      label: [
+        `action.name.${action.name}`,
+        { defaultValue: launchTargetDisplayName(action) },
+      ],
+      value: key,
+      detail,
+    });
   }
 
-  fieldId(name: string): string {
-    return `cave-${this.props.caveId}-${name}`;
+  const stale = saved !== NO_TARGET && targets !== null && !keys.has(saved);
+  if (saved !== NO_TARGET && !keys.has(saved)) {
+    options.push({
+      label: saved,
+      value: saved,
+      detail: stale
+        ? ["manage_cave.launch_settings.launch_target.not_found"]
+        : undefined,
+    });
   }
 
-  hintId(name: string): string {
-    return `${this.fieldId(name)}-hint`;
-  }
-
-  override render() {
-    const { settings } = this.state;
-    const { intl } = this.props;
-    if (!settings) {
-      return null;
-    }
-
-    return (
-      <LaunchSettingsDiv>
-        <SectionHeading>{T(["manage_cave.launch_settings"])}</SectionHeading>
-
-        {this.renderTargetRow(settings)}
-
-        <CommandRow>
-          <SettingLabel>
-            <Label as="label" htmlFor={this.fieldId("command-template")}>
-              {T(["manage_cave.launch_settings.command_template"])}
-            </Label>
-            <Hint id={this.hintId("command-template")}>
-              {T(["manage_cave.launch_settings.command_template.hint"])}
-            </Hint>
-            <AdvancedHint id={this.hintId("command-template-advanced")}>
-              {T([
-                "manage_cave.launch_settings.command_template.hint_advanced",
-              ])}
-            </AdvancedHint>
-          </SettingLabel>
-          <CommandInput
-            id={this.fieldId("command-template")}
-            aria-describedby={[
-              this.hintId("command-template"),
-              this.hintId("command-template-advanced"),
-              ...(this.state.saveError ? [this.fieldId("save-error")] : []),
-            ].join(" ")}
-            aria-invalid={this.state.saveError ? true : undefined}
-            value={this.state.commandTemplateText}
-            placeholder={TString(intl, [
-              "manage_cave.launch_settings.command_template.placeholder",
-            ])}
-            spellCheck={false}
-            onChange={this.onCommandTemplateChange}
-            onBlur={this.onCommandTemplateCommit}
-          />
-          {this.state.saveError ? (
-            <SaveError id={this.fieldId("save-error")} role="alert">
-              {this.state.saveError}
-            </SaveError>
-          ) : null}
-        </CommandRow>
-
-        <Group>
-          <GroupHeader>
-            <GroupIcon aria-hidden="true">
-              <span className="icon icon-security" />
-            </GroupIcon>
-            <GroupTitle>
-              <Label>{T(["manage_cave.launch_settings.sandbox"])}</Label>
-            </GroupTitle>
-          </GroupHeader>
-          <GroupRows>{this.renderSandboxRows(settings)}</GroupRows>
-        </Group>
-      </LaunchSettingsDiv>
-    );
-  }
-
-  renderTargetRow(settings: CaveSettings): JSX.Element {
-    const { targets, targetsLoading } = this.state;
-    const labelId = this.fieldId("launch-target");
-    const saved = settings.launchTarget || NO_TARGET;
-
-    const options: TargetOption[] = [
-      { label: ["manage_cave.launch_settings.use_default"], value: NO_TARGET },
-    ];
-    const keys = new Set<string>();
-    for (const target of targets ?? []) {
-      const { action } = target;
-      if (!action.path) {
-        continue;
-      }
-      const key = launchTargetKey(action);
-      keys.add(key);
-      const path = normalizeTargetPath(action.path);
-      // an older butler sends no runners
-      const runner = target.runners?.[0];
-      const detail = runner
-        ? [
-            "manage_cave.launch_settings.launch_target.detail_runner",
-            { path, name: runner.name },
-          ]
-        : path;
-      options.push({
-        label: [
-          `action.name.${action.name}`,
-          { defaultValue: launchTargetDisplayName(action) },
-        ],
-        value: key,
-        detail,
-      });
-    }
-
-    const stale = saved !== NO_TARGET && targets !== null && !keys.has(saved);
-    if (saved !== NO_TARGET && !keys.has(saved)) {
-      options.push({
-        label: saved,
-        value: saved,
-        detail: stale
-          ? ["manage_cave.launch_settings.launch_target.not_found"]
-          : undefined,
-      });
-    }
-
-    return (
-      <TargetRow>
-        <SettingLabel>
-          <Label id={labelId}>
-            {T(["manage_cave.launch_settings.launch_target"])}
-          </Label>
-          <Hint>{T(["manage_cave.launch_settings.launch_target.hint"])}</Hint>
-        </SettingLabel>
-        <SettingControl>
-          <SettingSelect
-            className={saved === NO_TARGET ? "is-default" : undefined}
-            ariaLabelledBy={labelId}
-            options={options}
-            value={options.find((o) => o.value === saved)}
-            onChange={this.onLaunchTargetChange}
-            isLoading={targetsLoading}
-            OptionComponent={TargetOptionComponent}
-          />
-        </SettingControl>
-        {stale ? (
-          <StaleNote>
-            {T(["manage_cave.launch_settings.launch_target.stale"])}
-          </StaleNote>
-        ) : null}
-      </TargetRow>
-    );
-  }
-
-  renderSandboxRows(settings: CaveSettings): JSX.Element {
-    const { linux, isolateApps } = this.props;
-    // what will actually happen at launch, unless the game's manifest opts in
-    const sandboxExpected = settings.sandbox ?? isolateApps;
-
-    const enableOptions = this.triStateOptions(
-      "manage_cave.launch_settings.sandbox.enabled",
-      "manage_cave.launch_settings.sandbox.disabled"
-    );
-    const networkOptions = this.triStateOptions(
-      "manage_cave.launch_settings.network.allowed",
-      "manage_cave.launch_settings.network.blocked"
-    );
-    const sandboxTypeOptions: BaseOptionType[] = [
-      { label: ["manage_cave.launch_settings.use_default"], value: INHERIT },
-      {
-        label: ["preferences.security.sandbox.type.auto"],
-        value: SandboxType.Auto,
-      },
-      { label: "Bubblewrap", value: SandboxType.Bubblewrap },
-      { label: "Firejail", value: SandboxType.Firejail },
-    ];
-
-    // stored as noNetwork, shown as network access: flip for display
-    const networkValue = toTriState(
-      settings.sandboxNoNetwork === undefined
-        ? undefined
-        : !settings.sandboxNoNetwork
-    );
-    const sandboxTypeValue = settings.sandboxType ?? INHERIT;
-
-    return (
-      <>
-        {this.renderSelectRow(
-          "sandbox-enable",
-          ["preferences.security.sandbox.title"],
-          null,
-          enableOptions,
-          toTriState(settings.sandbox),
-          this.onSandboxChange
-        )}
-        {linux ? (
-          <>
-            {sandboxExpected ? null : (
-              <InactiveNote>
-                {T([
-                  settings.sandbox === false
-                    ? "manage_cave.launch_settings.sandbox.off"
-                    : "manage_cave.launch_settings.sandbox.inactive",
-                ])}
-              </InactiveNote>
-            )}
-            <SandboxOnly className={sandboxExpected ? undefined : "inactive"}>
-              {this.renderSelectRow(
-                "sandbox-type",
-                ["preferences.security.sandbox.type.label"],
-                null,
-                sandboxTypeOptions,
-                sandboxTypeValue,
-                this.onSandboxTypeChange
-              )}
-              {this.renderSelectRow(
-                "sandbox-network",
-                ["manage_cave.launch_settings.network.label"],
-                null,
-                networkOptions,
-                networkValue,
-                this.onNetworkChange
-              )}
-              <SettingRow>
-                <SettingLabel>
-                  <Label as="label" htmlFor={this.fieldId("allow-env")}>
-                    {T(["manage_cave.launch_settings.allow_env.label"])}
-                  </Label>
-                  <Hint id={this.hintId("allow-env")}>
-                    {T(["manage_cave.launch_settings.allow_env.hint"])}
-                  </Hint>
-                </SettingLabel>
-                <SettingControl>
-                  <SettingInput
-                    type="text"
-                    id={this.fieldId("allow-env")}
-                    aria-describedby={this.hintId("allow-env")}
-                    value={this.state.allowEnvText}
-                    placeholder={TString(this.props.intl, [
-                      "manage_cave.launch_settings.allow_env.placeholder",
-                    ])}
-                    onChange={this.onAllowEnvChange}
-                    onBlur={this.onAllowEnvCommit}
-                  />
-                </SettingControl>
-              </SettingRow>
-            </SandboxOnly>
-          </>
-        ) : null}
-      </>
-    );
-  }
-
-  renderSelectRow(
-    name: string,
-    label: string[],
-    hint: string[] | null,
-    options: BaseOptionType[],
-    value: any,
-    onChange: (option: BaseOptionType) => void
-  ): JSX.Element {
-    const labelId = this.fieldId(name);
-    return (
-      <SettingRow>
-        <SettingLabel>
-          <Label id={labelId}>{T(label)}</Label>
-          {hint ? <Hint>{T(hint)}</Hint> : null}
-        </SettingLabel>
-        <SettingControl>
-          <SettingSelect
-            ariaLabelledBy={labelId}
-            className={value === INHERIT ? "is-default" : undefined}
-            options={options}
-            value={options.find((o) => o.value === value)}
-            onChange={onChange}
-          />
-        </SettingControl>
-      </SettingRow>
-    );
-  }
-
-  triStateOptions(onLabel: string, offLabel: string): BaseOptionType[] {
-    return [
-      { label: ["manage_cave.launch_settings.use_default"], value: INHERIT },
-      { label: [onLabel], value: "on" },
-      { label: [offLabel], value: "off" },
-    ];
-  }
-
-  onLaunchTargetChange = (option: BaseOptionType) => {
-    this.save({
+  const onChange = (option: BaseOptionType) => {
+    save({
       launchTarget: option.value === NO_TARGET ? undefined : option.value,
     });
   };
 
-  onSandboxChange = (option: BaseOptionType) => {
-    this.save({ sandbox: fromTriState(option.value) });
-  };
+  return (
+    <TargetRow>
+      <SettingLabel>
+        <Label id={labelId}>
+          {T(["manage_cave.launch_settings.launch_target"])}
+        </Label>
+        <Hint>{T(["manage_cave.launch_settings.launch_target.hint"])}</Hint>
+      </SettingLabel>
+      <SettingControl>
+        <SettingSelect
+          className={saved === NO_TARGET ? "is-default" : undefined}
+          ariaLabelledBy={labelId}
+          options={options}
+          value={options.find((o) => o.value === saved)}
+          onChange={onChange}
+          isLoading={targetsLoading}
+          OptionComponent={TargetOptionComponent}
+        />
+      </SettingControl>
+      {stale ? (
+        <StaleNote>
+          {T(["manage_cave.launch_settings.launch_target.stale"])}
+        </StaleNote>
+      ) : null}
+    </TargetRow>
+  );
+};
 
-  onSandboxTypeChange = (option: BaseOptionType) => {
-    this.save({
-      sandboxType:
-        option.value === INHERIT ? undefined : (option.value as SandboxType),
-    });
-  };
+interface SelectRowProps {
+  labelId: string;
+  label: string[];
+  options: BaseOptionType[];
+  value: any;
+  onChange: (option: BaseOptionType) => void;
+}
 
-  onNetworkChange = (option: BaseOptionType) => {
+const SelectRow = ({
+  labelId,
+  label,
+  options,
+  value,
+  onChange,
+}: SelectRowProps) => (
+  <SettingRow>
+    <SettingLabel>
+      <Label id={labelId}>{T(label)}</Label>
+    </SettingLabel>
+    <SettingControl>
+      <SettingSelect
+        ariaLabelledBy={labelId}
+        className={value === INHERIT ? "is-default" : undefined}
+        options={options}
+        value={options.find((o) => o.value === value)}
+        onChange={onChange}
+      />
+    </SettingControl>
+  </SettingRow>
+);
+
+interface SandboxRowsProps {
+  caveId: string;
+  settings: CaveSettings;
+  allowEnvText: string;
+  onAllowEnvChange: (text: string) => void;
+  save: Save;
+}
+
+const SandboxRows = ({
+  caveId,
+  settings,
+  allowEnvText,
+  onAllowEnvChange,
+  save,
+}: SandboxRowsProps) => {
+  const intl = useIntl();
+  const linux = useAppSelector((rs) => rs.system.linux);
+  const isolateApps = useAppSelector((rs) => rs.preferences.isolateApps);
+  // what will actually happen at launch, unless the game's manifest opts in
+  const sandboxExpected = settings.sandbox ?? isolateApps;
+
+  // stored as noNetwork, shown as network access: flip for display
+  const networkValue = toTriState(
+    settings.sandboxNoNetwork === undefined
+      ? undefined
+      : !settings.sandboxNoNetwork
+  );
+
+  const onNetworkChange = (option: BaseOptionType) => {
     const network = fromTriState(option.value);
-    this.save({
-      sandboxNoNetwork: network === undefined ? undefined : !network,
+    save({ sandboxNoNetwork: network === undefined ? undefined : !network });
+  };
+
+  const onAllowEnvCommit = () => {
+    const allowEnv = parseSandboxAllowEnv(allowEnvText);
+    save({ sandboxAllowEnv: allowEnv.length > 0 ? allowEnv : undefined });
+  };
+
+  return (
+    <>
+      <SelectRow
+        labelId={fieldId(caveId, "sandbox-enable")}
+        label={["preferences.security.sandbox.title"]}
+        options={enableOptions}
+        value={toTriState(settings.sandbox)}
+        onChange={(option) => save({ sandbox: fromTriState(option.value) })}
+      />
+      {linux ? (
+        <>
+          {sandboxExpected ? null : (
+            <InactiveNote>
+              {T([
+                settings.sandbox === false
+                  ? "manage_cave.launch_settings.sandbox.off"
+                  : "manage_cave.launch_settings.sandbox.inactive",
+              ])}
+            </InactiveNote>
+          )}
+          <SandboxOnly className={sandboxExpected ? undefined : "inactive"}>
+            <SelectRow
+              labelId={fieldId(caveId, "sandbox-type")}
+              label={["preferences.security.sandbox.type.label"]}
+              options={sandboxTypeOptions}
+              value={settings.sandboxType ?? INHERIT}
+              onChange={(option) =>
+                save({
+                  sandboxType:
+                    option.value === INHERIT
+                      ? undefined
+                      : (option.value as SandboxType),
+                })
+              }
+            />
+            <SelectRow
+              labelId={fieldId(caveId, "sandbox-network")}
+              label={["manage_cave.launch_settings.network.label"]}
+              options={networkOptions}
+              value={networkValue}
+              onChange={onNetworkChange}
+            />
+            <SettingRow>
+              <SettingLabel>
+                <Label as="label" htmlFor={fieldId(caveId, "allow-env")}>
+                  {T(["manage_cave.launch_settings.allow_env.label"])}
+                </Label>
+                <Hint id={hintId(caveId, "allow-env")}>
+                  {T(["manage_cave.launch_settings.allow_env.hint"])}
+                </Hint>
+              </SettingLabel>
+              <SettingControl>
+                <SettingInput
+                  type="text"
+                  id={fieldId(caveId, "allow-env")}
+                  aria-describedby={hintId(caveId, "allow-env")}
+                  value={allowEnvText}
+                  placeholder={TString(intl, [
+                    "manage_cave.launch_settings.allow_env.placeholder",
+                  ])}
+                  onChange={(e) => onAllowEnvChange(e.currentTarget.value)}
+                  onBlur={onAllowEnvCommit}
+                />
+              </SettingControl>
+            </SettingRow>
+          </SandboxOnly>
+        </>
+      ) : null}
+    </>
+  );
+};
+
+interface Props {
+  caveId: string;
+}
+
+const CaveLaunchSettings = ({ caveId }: Props) => {
+  const intl = useIntl();
+  const [settings, setSettings] = useState<CaveSettings | null>(null);
+  const [targets, setTargets] = useState<LaunchTarget[] | null>(null);
+  const [targetsLoading, setTargetsLoading] = useState(true);
+  const [commandTemplateText, setCommandTemplateText] = useState("");
+  const [allowEnvText, setAllowEnvText] = useState("");
+  const [saveError, setSaveError] = useState<string | null>(null);
+
+  // the settings as of the last save, which can be ahead of the render
+  // when two saves start back to back
+  const latestSettings = useRef<CaveSettings | null>(null);
+  const applySettings = (settings: CaveSettings) => {
+    latestSettings.current = settings;
+    setSettings(settings);
+  };
+
+  useEffect(() => {
+    let unmounted = false;
+    doAsync(async () => {
+      try {
+        const { settings } = await rcall(messages.CavesGetSettings, { caveId });
+        if (unmounted) {
+          return;
+        }
+        applySettings(settings);
+        setCommandTemplateText(settings.commandTemplate || "");
+        setAllowEnvText((settings.sandboxAllowEnv || []).join(", "));
+      } catch (e) {
+        logger.error(`could not fetch cave settings: ${e}`);
+      }
+
+      if (unmounted) {
+        return;
+      }
+
+      // scans the install folder, so it comes after the settings are shown
+      try {
+        const { targets } = await rcall(messages.LaunchGetTargets, { caveId });
+        if (unmounted) {
+          return;
+        }
+        setTargets(targets ?? []);
+      } catch (e) {
+        logger.error(`could not fetch launch targets: ${e}`);
+      }
+      setTargetsLoading(false);
     });
-  };
+    return () => {
+      unmounted = true;
+    };
+  }, []);
 
-  onAllowEnvChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    this.setState({ allowEnvText: e.currentTarget.value });
-  };
+  if (!settings) {
+    return null;
+  }
 
-  onAllowEnvCommit = () => {
-    const allowEnv = parseSandboxAllowEnv(this.state.allowEnvText);
-    this.save({
-      sandboxAllowEnv: allowEnv.length > 0 ? allowEnv : undefined,
-    });
-  };
-
-  onCommandTemplateChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
-    this.setState({
-      commandTemplateText: e.currentTarget.value,
-      saveError: null,
-    });
-  };
-
-  onCommandTemplateCommit = () => {
-    const commandTemplate = this.state.commandTemplateText.trim();
-    this.setState({ commandTemplateText: commandTemplate });
-    if (commandTemplate === (this.state.settings?.commandTemplate || "")) {
-      return;
-    }
-    this.save({ commandTemplate: commandTemplate || undefined });
-  };
-
-  async save(patch: Partial<CaveSettings>) {
-    const { caveId } = this.props;
-    const previousSettings = this.state.settings;
+  const save = async (patch: Partial<CaveSettings>) => {
+    const previousSettings = latestSettings.current;
     if (!previousSettings) {
       return;
     }
     const settings = { ...previousSettings, ...patch };
-    this.setState({ settings, saveError: null });
+    applySettings(settings);
+    setSaveError(null);
 
     try {
       // Caves.SetSettings replaces the whole settings object
       await rcall(messages.CavesSetSettings, { caveId, settings });
     } catch (e) {
       logger.error(`could not save cave settings: ${e}`);
-      const saveError = getErrorMessage(e);
-      this.setState((state) => ({
-        settings:
-          state.settings === settings ? previousSettings : state.settings,
-        saveError,
-      }));
+      if (latestSettings.current === settings) {
+        applySettings(previousSettings);
+      }
+      setSaveError(getErrorMessage(e));
     }
-  }
-}
+  };
 
-interface Props {
-  caveId: string;
-  linux: boolean;
-  isolateApps: boolean;
-  intl: IntlShape;
-}
+  const onCommandTemplateChange = (
+    e: React.ChangeEvent<HTMLTextAreaElement>
+  ) => {
+    setCommandTemplateText(e.currentTarget.value);
+    setSaveError(null);
+  };
 
-interface State {
-  settings: CaveSettings | null;
-  /** null until Launch.GetTargets answers */
-  targets: LaunchTarget[] | null;
-  targetsLoading: boolean;
-  commandTemplateText: string;
-  allowEnvText: string;
-  saveError: string | null;
-}
+  const onCommandTemplateCommit = () => {
+    const commandTemplate = commandTemplateText.trim();
+    setCommandTemplateText(commandTemplate);
+    if (commandTemplate === (latestSettings.current?.commandTemplate || "")) {
+      return;
+    }
+    save({ commandTemplate: commandTemplate || undefined });
+  };
 
-export default injectIntl(
-  hook((map) => ({
-    linux: map((rs) => rs.system.linux),
-    isolateApps: map((rs) => rs.preferences.isolateApps),
-  }))(CaveLaunchSettings)
-);
+  return (
+    <LaunchSettingsDiv>
+      <SectionHeading>{T(["manage_cave.launch_settings"])}</SectionHeading>
+
+      <TargetSelect
+        caveId={caveId}
+        settings={settings}
+        targets={targets}
+        targetsLoading={targetsLoading}
+        save={save}
+      />
+
+      <CommandRow>
+        <SettingLabel>
+          <Label as="label" htmlFor={fieldId(caveId, "command-template")}>
+            {T(["manage_cave.launch_settings.command_template"])}
+          </Label>
+          <Hint id={hintId(caveId, "command-template")}>
+            {T(["manage_cave.launch_settings.command_template.hint"])}
+          </Hint>
+          <AdvancedHint id={hintId(caveId, "command-template-advanced")}>
+            {T(["manage_cave.launch_settings.command_template.hint_advanced"])}
+          </AdvancedHint>
+        </SettingLabel>
+        <CommandInput
+          id={fieldId(caveId, "command-template")}
+          aria-describedby={[
+            hintId(caveId, "command-template"),
+            hintId(caveId, "command-template-advanced"),
+            ...(saveError ? [fieldId(caveId, "save-error")] : []),
+          ].join(" ")}
+          aria-invalid={saveError ? true : undefined}
+          value={commandTemplateText}
+          placeholder={TString(intl, [
+            "manage_cave.launch_settings.command_template.placeholder",
+          ])}
+          spellCheck={false}
+          onChange={onCommandTemplateChange}
+          onBlur={onCommandTemplateCommit}
+        />
+        {saveError ? (
+          <SaveError id={fieldId(caveId, "save-error")} role="alert">
+            {saveError}
+          </SaveError>
+        ) : null}
+      </CommandRow>
+
+      <Group>
+        <GroupHeader>
+          <GroupIcon aria-hidden="true">
+            <span className="icon icon-security" />
+          </GroupIcon>
+          <GroupTitle>
+            <Label>{T(["manage_cave.launch_settings.sandbox"])}</Label>
+          </GroupTitle>
+        </GroupHeader>
+        <GroupRows>
+          <SandboxRows
+            caveId={caveId}
+            settings={settings}
+            allowEnvText={allowEnvText}
+            onAllowEnvChange={setAllowEnvText}
+            save={save}
+          />
+        </GroupRows>
+      </Group>
+    </LaunchSettingsDiv>
+  );
+};
+
+export default CaveLaunchSettings;
