@@ -18,7 +18,7 @@ import {
   dispatchTabEvolve,
   dispatchTabPageUpdate,
   urlWithParams,
-} from "renderer/hocs/tab-utils";
+} from "renderer/helpers/tab-utils";
 import { useAppDispatch, useAppSelector } from "renderer/hooks/redux";
 import { useButlerd } from "renderer/hooks/useButlerd";
 import { useProfile } from "renderer/hooks/useProfile";

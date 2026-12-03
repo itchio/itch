@@ -12,7 +12,7 @@ import LoadingCircle from "renderer/basics/LoadingCircle";
 import { ModalButtons } from "renderer/basics/modal-styles";
 import { rcall } from "renderer/butlerd/rcall";
 import { doAsync } from "renderer/helpers/doAsync";
-import { dispatchTabPageUpdate } from "renderer/hocs/tab-utils";
+import { dispatchTabPageUpdate } from "renderer/helpers/tab-utils";
 import { useAppDispatch } from "renderer/hooks/redux";
 import { useTab } from "renderer/hooks/useTab";
 import { rendererLogger } from "renderer/logger";

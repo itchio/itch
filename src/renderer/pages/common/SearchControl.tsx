@@ -3,7 +3,7 @@ import { ambientTab } from "common/util/navigation";
 import { debounce } from "common/util/rate-limit";
 import React, { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useIntl } from "react-intl";
-import { dispatchTabEvolve, urlWithParams } from "renderer/hocs/tab-utils";
+import { dispatchTabEvolve, urlWithParams } from "renderer/helpers/tab-utils";
 import { useAppDispatch, useAppSelector } from "renderer/hooks/redux";
 import { useTab } from "renderer/hooks/useTab";
 import FilterInput from "renderer/pages/common/FilterInput";

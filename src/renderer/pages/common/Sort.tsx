@@ -1,7 +1,7 @@
 import classNames from "classnames";
 import { LocalizedString } from "common/types";
 import { ambientTab } from "common/util/navigation";
-import { urlWithParams } from "renderer/hocs/tab-utils";
+import { urlWithParams } from "renderer/helpers/tab-utils";
 import { useAppSelector } from "renderer/hooks/redux";
 import { useTab } from "renderer/hooks/useTab";
 import {

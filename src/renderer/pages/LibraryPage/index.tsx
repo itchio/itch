@@ -4,7 +4,7 @@ import urls from "common/constants/urls";
 import React, { useEffect } from "react";
 import FiltersContainer from "renderer/basics/FiltersContainer";
 import MoreMenuButton from "renderer/pages/common/MoreMenuButton";
-import { dispatchTabPageUpdate } from "renderer/hocs/tab-utils";
+import { dispatchTabPageUpdate } from "renderer/helpers/tab-utils";
 import { useAppDispatch } from "renderer/hooks/redux";
 import { useButlerd } from "renderer/hooks/useButlerd";
 import { useProfile } from "renderer/hooks/useProfile";

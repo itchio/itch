@@ -7,7 +7,7 @@ import SimpleSelect, {
   BaseOptionType,
   IconWrapper,
 } from "renderer/basics/SimpleSelect";
-import { dispatchTabEvolve, urlWithParams } from "renderer/hocs/tab-utils";
+import { dispatchTabEvolve, urlWithParams } from "renderer/helpers/tab-utils";
 import { useAppDispatch, useAppSelector } from "renderer/hooks/redux";
 import { useTab } from "renderer/hooks/useTab";
 import {

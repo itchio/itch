@@ -18,7 +18,7 @@ import {
   dispatchTabGoBack,
   dispatchOpenTabForwardHistory,
   dispatchTabGoForward,
-} from "renderer/hocs/tab-utils";
+} from "renderer/helpers/tab-utils";
 
 const HTTPS_RE = /^https:\/\//;
 const HTTP_RE = /^http:\/\//;

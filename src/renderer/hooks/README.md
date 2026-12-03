@@ -54,7 +54,7 @@ export default Thing;
 - The id of the tab a component is in: `useTab()`.
 - Tab state: `useAppSelector((rs) => ambientTab(rs, { tab }).location)`.
 - The logged-in profile: `useProfile()`.
-- Tab actions use the helpers in `hocs/tab-utils`:
+- Tab actions use the helpers in `helpers/tab-utils`:
   `dispatchTabPageUpdate({ tab, dispatch }, { label })`.
 
 ## butlerd

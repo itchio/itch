@@ -9,7 +9,7 @@ import Button from "renderer/basics/Button";
 import EmptyState from "renderer/basics/EmptyState";
 import Link from "renderer/basics/Link";
 import LoadingCircle from "renderer/basics/LoadingCircle";
-import { dispatchTabPageUpdate } from "renderer/hocs/tab-utils";
+import { dispatchTabPageUpdate } from "renderer/helpers/tab-utils";
 import { useAppDispatch, useAppSelector } from "renderer/hooks/redux";
 import { useTab } from "renderer/hooks/useTab";
 import { FilterSpacer } from "renderer/pages/common/SortsAndFilters";

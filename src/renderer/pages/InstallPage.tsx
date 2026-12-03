@@ -1,7 +1,7 @@
 import { actions } from "common/actions";
 import { ambientTab, urlForGame } from "common/util/navigation";
 import { useEffect } from "react";
-import { dispatchTabEvolve } from "renderer/hocs/tab-utils";
+import { dispatchTabEvolve } from "renderer/helpers/tab-utils";
 import { useAppDispatch, useAppSelector } from "renderer/hooks/redux";
 import { useTab } from "renderer/hooks/useTab";
 import { rendererLogger } from "renderer/logger";

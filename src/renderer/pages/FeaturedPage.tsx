@@ -1,6 +1,6 @@
 import urls from "common/constants/urls";
 import { useEffect } from "react";
-import { dispatchTabEvolve } from "renderer/hocs/tab-utils";
+import { dispatchTabEvolve } from "renderer/helpers/tab-utils";
 import { useAppDispatch } from "renderer/hooks/redux";
 import { useTab } from "renderer/hooks/useTab";
 import { MeatProps } from "renderer/scenes/HubScene/Meats/types";

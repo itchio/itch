@@ -6,7 +6,7 @@ import {
   dispatchTabGotWebContents,
   dispatchTabLoadingStateChanged,
   dispatchTabLosingWebContents,
-} from "renderer/hocs/tab-utils";
+} from "renderer/helpers/tab-utils";
 import { useAppDispatch, useAppSelector } from "renderer/hooks/redux";
 import { useTab } from "renderer/hooks/useTab";
 import BrowserBar from "renderer/pages/BrowserPage/BrowserBar";

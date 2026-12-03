@@ -11,7 +11,7 @@ import {
   dispatchTabReloaded,
   dispatchTabEvolve,
   urlWithParams,
-} from "renderer/hocs/tab-utils";
+} from "renderer/helpers/tab-utils";
 import { useAppDispatch, useAppSelector } from "renderer/hooks/redux";
 import { useTab } from "renderer/hooks/useTab";
 import Log from "renderer/pages/AppLogPage/Log";

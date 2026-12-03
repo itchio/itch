@@ -1,6 +1,6 @@
 import React, { useEffect } from "react";
 import Icon from "renderer/basics/Icon";
-import { dispatchTabPageUpdate } from "renderer/hocs/tab-utils";
+import { dispatchTabPageUpdate } from "renderer/helpers/tab-utils";
 import { useAppDispatch } from "renderer/hooks/redux";
 import { useTab } from "renderer/hooks/useTab";
 import BrowserBar from "renderer/pages/BrowserPage/BrowserBar";

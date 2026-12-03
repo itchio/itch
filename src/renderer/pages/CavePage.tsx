@@ -4,7 +4,7 @@ import { ambientTab } from "common/util/navigation";
 import React from "react";
 import ErrorState from "renderer/basics/ErrorState";
 import FiltersContainer from "renderer/basics/FiltersContainer";
-import { dispatchTabEvolve } from "renderer/hocs/tab-utils";
+import { dispatchTabEvolve } from "renderer/helpers/tab-utils";
 import { useAppDispatch, useAppSelector } from "renderer/hooks/redux";
 import { useButlerd } from "renderer/hooks/useButlerd";
 import { useTab } from "renderer/hooks/useTab";

@@ -1,5 +1,5 @@
 import React, { useEffect } from "react";
-import { dispatchTabPageUpdate } from "renderer/hocs/tab-utils";
+import { dispatchTabPageUpdate } from "renderer/helpers/tab-utils";
 import { useAppDispatch } from "renderer/hooks/redux";
 import { useTab } from "renderer/hooks/useTab";
 import AdvancedSettings from "renderer/pages/PreferencesPage/AdvancedSettings";

@@ -3,7 +3,7 @@ import { ambientTab } from "common/util/navigation";
 import React from "react";
 import ErrorState from "renderer/basics/ErrorState";
 import LoadingState from "renderer/basics/LoadingState";
-import { dispatchTabPageUpdate } from "renderer/hocs/tab-utils";
+import { dispatchTabPageUpdate } from "renderer/helpers/tab-utils";
 import { useAppDispatch, useAppSelector } from "renderer/hooks/redux";
 import { useButlerd } from "renderer/hooks/useButlerd";
 import { useTab } from "renderer/hooks/useTab";
