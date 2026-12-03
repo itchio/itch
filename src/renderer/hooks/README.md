@@ -1,7 +1,8 @@
 # Renderer component conventions
 
-New components are function components with hooks. Class components and
-the HOCs in `renderer/hocs` are legacy, convert a file when you're in it.
+Components are function components with hooks. The only class is the
+error boundary in `scenes/HubScene/Meats/Meat.tsx`, since React has no hook
+for catching render errors.
 
 `pages/PreferencesPage`, `pages/GamePage.tsx` and
 `modal-widgets/ConfirmQuit.tsx` are good examples to copy.
@@ -28,19 +29,21 @@ export default Thing;
 
 - Arrow function, `Props` interface above it, default export at the bottom.
 - Constants and pure helpers go at module scope, not inside the component.
-- A `renderFoo()` method on a class becomes a small component in the same file.
+- Split a big render into small components in the same file, not
+  `renderFoo()` helpers.
 - Handlers are plain functions. Reach for `useCallback`/`useMemo` only when
   something downstream depends on the identity.
-- `React.memo` replaces `PureComponent` only where it matters: rows in a
-  list, or a component with an expensive subtree.
+- Use `React.memo` only where it matters: rows in a list, or a component
+  with an expensive subtree.
 
-## What replaces what
+## Which hook
 
-| Legacy                        | Hook                                               |
-| ----------------------------- | -------------------------------------------------- |
-| `hook()` / `hookWithProps()`  | `useAppSelector`, `useAppDispatch` (`hooks/redux`) |
-| `injectIntl`                  | `useIntl()` from react-intl                        |
-| `watchStore` in mount/unmount | `useWatcher()`                                     |
+| For                         | Hook                                               |
+| --------------------------- | -------------------------------------------------- |
+| Reading and updating state  | `useAppSelector`, `useAppDispatch` (`hooks/redux`) |
+| Translated strings          | `useIntl()` from react-intl                        |
+| Reacting to store actions   | `useWatcher()`                                     |
+| State at the time of a call | `useStore()` from react-redux                      |
 
 ## Store
 

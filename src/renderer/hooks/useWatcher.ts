@@ -7,8 +7,7 @@ import { rendererLogger } from "renderer/logger";
 /**
  * Mounts a Watcher as a sub of the store's root watcher and runs
  * `subscribe` to register reactors on it. Returns the teardown function.
- * Class components call this from componentDidMount and call the result
- * from componentWillUnmount.
+ * Components use `useWatcher` instead.
  */
 export function watchStore(
   store: ChromeStore,
@@ -29,6 +28,5 @@ export function watchStore(
  */
 export function useWatcher(subscribe: (watcher: Watcher) => void): void {
   const store = useStore() as unknown as ChromeStore;
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => watchStore(store, subscribe), []);
 }
