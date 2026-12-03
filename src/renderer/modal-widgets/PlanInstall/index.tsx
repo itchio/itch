@@ -7,7 +7,6 @@ import * as messages from "common/butlerd/messages";
 import {
   Code,
   DownloadReason,
-  Game,
   InstallLocationSummary,
   InstallPlanInfo,
   Platform,
@@ -22,11 +21,11 @@ import { formatUploadTitle, uploadPlatformList } from "common/format/upload";
 import { ModalWidgetProps } from "common/modals";
 import modals from "renderer/modals";
 import { PlanInstallParams, PlanInstallResponse } from "common/modals/types";
-import { Dispatch } from "common/types";
+import { RootState } from "common/types";
 import { ambientWind } from "common/util/navigation";
-import React from "react";
-import { IntlShape } from "react-intl";
-import { injectIntl } from "renderer/hocs/injectIntl";
+import React, { useEffect, useRef, useState } from "react";
+import { useIntl } from "react-intl";
+import { useStore } from "react-redux";
 import Button from "renderer/basics/Button";
 import Filler from "renderer/basics/Filler";
 import Floater from "renderer/basics/Floater";
@@ -36,10 +35,8 @@ import SimpleSelect from "renderer/basics/SimpleSelect";
 import { rcall } from "renderer/butlerd/rcall";
 import { doAsync } from "renderer/helpers/doAsync";
 import { LoadingStateDiv } from "renderer/basics/LoadingState";
-import { hook } from "renderer/hocs/hook";
-import { Watcher } from "common/util/watcher";
-import { watchStore } from "renderer/hooks/useWatcher";
-import store from "renderer/store";
+import { useAppDispatch, useAppSelector } from "renderer/hooks/redux";
+import { useWatcher } from "renderer/hooks/useWatcher";
 import { rendererLogger } from "renderer/logger";
 import InstallLocationOptionComponent, {
   InstallLocationOption,
@@ -57,8 +54,6 @@ import styled, * as styles from "renderer/styles";
 import { T, TString, _ } from "renderer/t";
 import { recordingLogger } from "common/logger";
 import { hookLogging } from "common/helpers/bridge";
-
-const logger = rendererLogger.child("PlanInstall");
 
 const DiskSpaceIcon = styled(Icon)`
   margin-left: 8px;
@@ -211,275 +206,390 @@ const OtherDownloadsHeader = "header:other-downloads";
 /** pseudo-option value for the "show all downloads" reveal affordance */
 const ShowIncompatibleAction = "action:show-incompatible";
 
-enum PlanStage {
-  Planning,
+function uploadToOption(u: Upload, incompatible?: boolean): UploadOption {
+  return {
+    label: `${formatUploadTitle(u)} ${u.size > 0 ? fileSize(u.size) : ""}`,
+    value: u.id,
+    upload: u,
+    incompatible,
+  };
 }
 
-class PlanInstall extends React.PureComponent<Props, State> {
-  private unwatch = () => {};
+// an upload can be filtered out for reasons other than platform (wrong
+// architecture, or an installer format we don't handle), so only claim
+// "it's for another platform" when its tags actually say so
+function incompatibleWarning(upload: Upload, systemPlatform: Platform) {
+  const platform = formatPlatform(systemPlatform);
+  const title = formatUploadTitle(upload);
+  const uploadPlatforms = uploadPlatformList(upload);
 
-  constructor(props: Props, context: any) {
-    super(props, context);
-    const { game } = props.modal.widgetParams;
-    this.state = {
-      stage: PlanStage.Planning,
-      busy: true,
-      game,
-      gameId: game.id,
-      installLocations: [],
-    };
+  if (uploadPlatforms.length === 0) {
+    return _("plan_install.untagged_warning", { title, platform });
   }
-
-  subscribe(watcher: Watcher) {
-    watcher.on(actions.installLocationsChanged, async () => {
-      this.loadInstallLocations();
-    });
+  if (uploadPlatforms.includes(systemPlatform)) {
+    // tagged for this platform but still filtered (arch/format)
+    return _("plan_install.system_incompatible_warning", { title });
   }
+  return _("plan_install.incompatible_warning", {
+    title,
+    platform,
+    uploadPlatforms: uploadPlatforms.map(formatPlatform).join(", "),
+  });
+}
 
-  override render() {
-    return <PlanInstallDiv>{this.renderBody()}</PlanInstallDiv>;
-  }
+const ComputingSpace = () => (
+  <LoadingStateDiv>
+    {T(_("plan_install.computing_space_requirements"))}
+    <FilterSpacer />
+    <Floater />
+  </LoadingStateDiv>
+);
 
-  renderBody() {
-    const { stage } = this.state;
-    switch (stage) {
-      case PlanStage.Planning:
-        return this.renderPlanning();
-    }
-  }
+const PlanError = ({
+  error,
+  onShowError,
+}: {
+  error: Error;
+  onShowError: () => void;
+}) => {
+  const unsupportedHost =
+    asRequestError(error)?.rpcError.code === Code.UnsupportedHost;
+  return (
+    <>
+      <ErrorContainer>
+        <ErrorParagraph>
+          <Icon icon="error" /> {T(formatError(error))}
+        </ErrorParagraph>
+        <ErrorButtons>
+          <Button label={T(["grid.item.view_details"])} onClick={onShowError} />
+        </ErrorButtons>
+      </ErrorContainer>
+      {unsupportedHost ? (
+        <AdoptHintParagraph>
+          {T(_("plan_install.adopt_hint"))}
+        </AdoptHintParagraph>
+      ) : null}
+    </>
+  );
+};
 
-  renderPlanning() {
-    const {
-      game,
-      uploads,
-      incompatibleUploads,
-      showingIncompatible,
-      pickedUploadId,
-      installLocations,
-      pickedInstallLocationId,
-      busy,
-      infoBusy,
-      error,
-    } = this.state;
+const Sizes = ({
+  info,
+  installLocation,
+}: {
+  info: InstallPlanInfo;
+  installLocation: InstallLocationSummary;
+}) => {
+  // diskUsage is only absent when planning failed, in which case we render
+  // the error branch instead of this one
+  const requiredSpace = info.diskUsage ? info.diskUsage.neededFreeSpace : -1;
+  const freeSpace = installLocation.sizeInfo
+    ? installLocation.sizeInfo.freeSize
+    : -1;
+  const haveEnoughSpace = requiredSpace <= freeSpace;
 
-    // install requires the picked upload to actually resolve - a stale or
-    // invalid pickedUploadId must not enable the button
-    let pickedUpload = this.allUploads().find((u) => u.id === pickedUploadId);
-    let pickedIsIncompatible =
-      !!pickedUpload && !(uploads ?? []).find((u) => u.id === pickedUploadId);
-    let canInstall = !error && !busy && !!pickedUpload;
-    let locationOptions = installLocations.map((il) => {
-      let label = il.sizeInfo
-        ? `${il.path} (${fileSize(il.sizeInfo.freeSize)} free)`
-        : il.path;
-      let val: InstallLocationOption = {
-        label,
-        value: il.id,
-        location: il,
-      };
-      return val;
-    });
-    locationOptions.push({
-      label: _("preferences.install_location.add"),
-      value: InstallLocationOptionAdd,
-      location: null,
-    });
-    let locationValue = locationOptions.find(
-      (o) => o.value === pickedInstallLocationId
-    );
+  return (
+    <SizeTable>
+      <tbody>
+        <tr>
+          <td className="desc">{T(_("plan_install.disk_space_required"))}</td>
+          <td>
+            <strong>{requiredSpace > 0 ? fileSize(requiredSpace) : "?"}</strong>
+          </td>
+        </tr>
+        <tr>
+          <td className="desc">{T(_("plan_install.disk_space_available"))}</td>
+          <td className={classNames({ low: !haveEnoughSpace })}>
+            <strong>{freeSpace >= 0 ? fileSize(freeSpace) : "?"}</strong>
+            {haveEnoughSpace ? (
+              <DiskSpaceIcon icon="checkmark" />
+            ) : (
+              <DiskSpaceIcon icon="warning" />
+            )}
+          </td>
+        </tr>
+      </tbody>
+    </SizeTable>
+  );
+};
 
-    const incompatible = incompatibleUploads ?? [];
-    const hasIncompatible = incompatible.length > 0;
-    const compatibleCount = uploads?.length ?? 0;
+interface PlanDetailsProps {
+  uploads: Upload[] | undefined;
+  incompatibleUploads: Upload[] | undefined;
+  pickedUpload: Upload | undefined;
+  pickedIsIncompatible: boolean;
+  infoBusy: boolean;
+  info: InstallPlanInfo | undefined;
+  installLocation: InstallLocationSummary | undefined;
+}
 
-    let uploadOptions: UploadOption[] = (uploads ?? []).map((u) =>
-      this.uploadToOption(u)
-    );
-    if (showingIncompatible && hasIncompatible) {
-      // only label the group when there are compatible uploads above it
-      if (compatibleCount > 0) {
-        uploadOptions.push({
-          value: OtherDownloadsHeader,
-          label: _("plan_install.other_downloads"),
-          isHeader: true,
-        });
-      }
-      for (const u of incompatible) {
-        uploadOptions.push(this.uploadToOption(u, true));
-      }
-    } else if (hasIncompatible) {
-      // a game with only incompatible uploads auto-reveals them, so this
-      // affordance only appears when compatible uploads exist above it
-      uploadOptions.push({
-        value: ShowIncompatibleAction,
-        label: _("plan_install.show_all_downloads"),
-        isAction: true,
-        onSelect: this.onShowIncompatible,
-      });
-    }
-    let uploadValue = uploadOptions.find((o) => o.value === pickedUploadId);
+const PlanDetails = ({
+  uploads,
+  incompatibleUploads,
+  pickedUpload,
+  pickedIsIncompatible,
+  infoBusy,
+  info,
+  installLocation,
+}: PlanDetailsProps) => {
+  const systemPlatform = useAppSelector((rs) => rs.system.platform);
 
+  const noCompatible = uploads && uploads.length == 0;
+  const hasIncompatible = (incompatibleUploads?.length ?? 0) > 0;
+  if (noCompatible && !hasIncompatible) {
     return (
-      <>
-        <WideBox>
-          <BoxInner>
-            <StandardGameCover game={game} showAdoptInstall disableLink />
-            <FilterSpacer />
-            <StandardGameDesc game={game} disableLink />
-            <FilterSpacer />
-          </BoxInner>
-          <MoreActionsButton
-            type="button"
-            className="plan-install--more-actions"
-            onClick={this.onMoreActions}
-          >
-            <Icon icon="more_vert" />
-            {T(_("plan_install.more_actions"))}
-          </MoreActionsButton>
-        </WideBox>
-        <SelectGroup>
-          <SelectHeader>{T(_("plan_install.select_upload"))}</SelectHeader>
-          <SimpleSelect
-            onChange={this.onUploadChange}
-            value={uploadValue}
-            options={uploadOptions}
-            OptionComponent={UploadOptionComponent}
-            isLoading={busy}
-          />
-        </SelectGroup>
-        <SelectGroup>
-          <SelectHeader>
-            {T(_("plan_install.select_install_location"))}
-          </SelectHeader>
-          <SimpleSelect
-            onChange={this.onInstallLocationChange}
-            value={locationValue}
-            options={locationOptions}
-            OptionComponent={InstallLocationOptionComponent}
-          />
-        </SelectGroup>
-
-        <Filler />
-        {busy
-          ? this.renderBusy()
-          : error
-          ? this.renderError()
-          : this.renderMain(pickedUpload, pickedIsIncompatible)}
-        <Filler />
-        <ModalButtons>
-          <Button onClick={this.onCancel}>{T(["prompt.action.cancel"])}</Button>
-          <Filler />
-          <Button
-            disabled={!canInstall}
-            icon="install"
-            primary={!pickedIsIncompatible}
-            onClick={this.onInstall}
-            id={canInstall ? "modal-install-now" : undefined}
-          >
-            {pickedIsIncompatible
-              ? T(_("plan_install.install_anyway"))
-              : T(["grid.item.install"])}
-          </Button>
-        </ModalButtons>
-      </>
+      <ErrorContainer>
+        <ErrorParagraph>
+          <Icon icon="error" /> {T(_("plan_install.no_available_downloads"))}
+        </ErrorParagraph>
+      </ErrorContainer>
     );
   }
-
-  renderMain(pickedUpload: Upload | undefined, pickedIsIncompatible: boolean) {
-    const { uploads, incompatibleUploads, infoBusy } = this.state;
-
-    const noCompatible = uploads && uploads.length == 0;
-    const hasIncompatible = (incompatibleUploads?.length ?? 0) > 0;
-    if (noCompatible && !hasIncompatible) {
-      return this.renderNoBuilds();
-    }
-    if (noCompatible && !pickedUpload) {
-      return this.renderNoCompatible();
-    }
-    return (
-      <>
-        {pickedIsIncompatible && pickedUpload
-          ? this.renderIncompatibleWarning(pickedUpload)
-          : null}
-        {infoBusy ? this.renderInfoBusy() : this.renderSizes()}
-      </>
-    );
-  }
-
-  renderNoCompatible() {
+  if (noCompatible && !pickedUpload) {
     // the "show all downloads" affordance lives in the upload dropdown itself
     return (
       <NoCompatibleParagraph>
         {T(
           _("plan_install.no_compatible_downloads", {
-            platform: formatPlatform(this.props.systemPlatform),
+            platform: formatPlatform(systemPlatform),
           })
         )}
       </NoCompatibleParagraph>
     );
   }
+  return (
+    <>
+      {pickedIsIncompatible && pickedUpload ? (
+        <CautionCallout>
+          <Icon icon="warning" />
+          <span>{T(incompatibleWarning(pickedUpload, systemPlatform))}</span>
+        </CautionCallout>
+      ) : null}
+      {infoBusy ? (
+        <ComputingSpace />
+      ) : info && installLocation ? (
+        <Sizes info={info} installLocation={installLocation} />
+      ) : null}
+    </>
+  );
+};
 
-  renderIncompatibleWarning(upload: Upload) {
-    const { systemPlatform } = this.props;
-    return (
-      <CautionCallout>
-        <Icon icon="warning" />
-        <span>{T(this.incompatibleWarning(upload))}</span>
-      </CautionCallout>
-    );
-  }
+type Props = ModalWidgetProps<PlanInstallParams, PlanInstallResponse>;
 
-  // an upload can be filtered out for reasons other than platform (wrong
-  // architecture, or an installer format we don't handle), so only claim
-  // "it's for another platform" when its tags actually say so
-  incompatibleWarning(upload: Upload) {
-    const platform = formatPlatform(this.props.systemPlatform);
-    const title = formatUploadTitle(upload);
-    const uploadPlatforms = uploadPlatformList(upload);
+const PlanInstall = ({ modal }: Props) => {
+  const dispatch = useAppDispatch();
+  const intl = useIntl();
+  const store = useStore<RootState>();
+  const profileId = useAppSelector((rs) => rs.profile.profile?.id);
 
-    if (uploadPlatforms.length === 0) {
-      return _("plan_install.untagged_warning", { title, platform });
+  const [busy, setBusy] = useState(true);
+  const [infoBusy, setInfoBusy] = useState(false);
+  // seeded from widgetParams, refreshed by InstallGetUploads
+  const [game, setGame] = useState(modal.widgetParams.game);
+  // uploads compatible with the current platform
+  const [uploads, setUploads] = useState<Upload[]>();
+  // uploads butler filtered out for this platform (untagged or other-platform)
+  const [incompatibleUploads, setIncompatibleUploads] = useState<Upload[]>();
+  // true once the user has revealed the incompatible group
+  const [showingIncompatible, setShowingIncompatible] = useState(false);
+  const [info, setInfo] = useState<InstallPlanInfo>();
+  const [error, setError] = useState<Error>();
+  const [log, setLog] = useState<string>();
+  const [installLocations, setInstallLocations] = useState<
+    InstallLocationSummary[]
+  >([]);
+  const [pickedUploadId, setPickedUploadId] = useState<number>();
+  const [pickedInstallLocationId, setPickedInstallLocationId] =
+    useState<string>();
+  // id of the Install.PlanUpload request in flight, if any
+  const planRequestId = useRef<string>();
+
+  const cancelPlanRequest = () => {
+    if (planRequestId.current) {
+      rcall(messages.InstallCancel, { id: planRequestId.current }).catch(() => {
+        // Ignore errors - request may have already completed
+      });
     }
-    if (uploadPlatforms.includes(this.props.systemPlatform)) {
-      // tagged for this platform but still filtered (arch/format)
-      return _("plan_install.system_incompatible_warning", { title });
+  };
+
+  const loadPlanInfo = (uploadId: number) => {
+    cancelPlanRequest();
+
+    const requestId = uuid();
+    planRequestId.current = requestId;
+    setInfoBusy(true);
+    setInfo(undefined);
+    setError(undefined);
+
+    doAsync(async () => {
+      // a newer request owns the result once the upload changes
+      const superseded = () => planRequestId.current !== requestId;
+      try {
+        const logger = recordingLogger(rendererLogger);
+        const res = await rcall(
+          InstallPlanUpload,
+          { uploadId, id: requestId },
+          [hookLogging(logger)]
+        );
+        if (superseded()) {
+          return;
+        }
+        setInfo(res.info);
+        setError(
+          res.info && res.info.error
+            ? getInstallPlanInfoError(res.info) ?? undefined
+            : undefined
+        );
+        setLog(logger.getLog());
+      } catch (e) {
+        if (superseded()) {
+          return;
+        }
+        setError(asError(e));
+      }
+      planRequestId.current = undefined;
+      setInfoBusy(false);
+    });
+  };
+
+  // the watcher calls this long after mount, so the default location is
+  // read from the store instead of a render
+  const loadInstallLocations = () => {
+    doAsync(async () => {
+      const { defaultInstallLocation } = store.getState().preferences;
+      const res = await rcall(messages.InstallLocationsList, {});
+
+      const defaultRecord = res.installLocations.find(
+        (il) => il.id === defaultInstallLocation
+      );
+      setInstallLocations(res.installLocations);
+      setPickedInstallLocationId(
+        defaultRecord ? defaultRecord.id : res.installLocations[0].id
+      );
+    });
+  };
+
+  useWatcher((watcher) => {
+    watcher.on(actions.installLocationsChanged, async () => {
+      loadInstallLocations();
+    });
+  });
+
+  useEffect(() => {
+    loadInstallLocations();
+
+    const { uploadId } = modal.widgetParams;
+    let unmounted = false;
+    doAsync(async () => {
+      try {
+        // profileId scopes bundle ownership materialization to the active
+        // profile (this endpoint has install intent)
+        const res = await rcall(InstallGetUploads, {
+          gameId: game.id,
+          profileId,
+        });
+        if (unmounted) {
+          return;
+        }
+        // defensive: older butlers don't return this field
+        const incompatible = res.incompatibleUploads ?? [];
+        // when a game has *only* incompatible uploads there's nothing to
+        // gate behind a reveal - show them directly (the notice and the
+        // per-upload warnings already make the situation obvious)
+        const onlyIncompatible =
+          res.uploads.length === 0 && incompatible.length > 0;
+        // never auto-pick an incompatible upload: installing one should
+        // always be a deliberate choice
+        const picked =
+          uploadId || (res.uploads.length > 0 ? res.uploads[0].id : undefined);
+        // if the caller pre-picked an upload that butler classified as
+        // incompatible, reveal the group so the pick is actually visible
+        const pickedIncompatible =
+          !!uploadId &&
+          !res.uploads.find((u) => u.id === uploadId) &&
+          !!incompatible.find((u) => u.id === uploadId);
+        setGame(res.game);
+        setUploads(res.uploads);
+        setIncompatibleUploads(incompatible);
+        setShowingIncompatible(
+          (showing) => showing || onlyIncompatible || pickedIncompatible
+        );
+        setPickedUploadId(picked);
+        setBusy(false);
+        if (picked) {
+          loadPlanInfo(picked);
+        }
+      } catch (e) {
+        if (unmounted) {
+          return;
+        }
+        setBusy(false);
+        setError(asError(e));
+      }
+    });
+
+    return () => {
+      unmounted = true;
+      cancelPlanRequest();
+    };
+  }, []);
+
+  /** compatible + incompatible uploads, in display order */
+  const allUploads = [...(uploads ?? []), ...(incompatibleUploads ?? [])];
+  // install requires the picked upload to actually resolve - a stale or
+  // invalid pickedUploadId must not enable the button
+  const pickedUpload = allUploads.find((u) => u.id === pickedUploadId);
+  const pickedIsIncompatible =
+    !!pickedUpload && !(uploads ?? []).find((u) => u.id === pickedUploadId);
+  const canInstall = !error && !busy && !!pickedUpload;
+
+  const locationOptions: InstallLocationOption[] = installLocations.map(
+    (il) => ({
+      label: il.sizeInfo
+        ? `${il.path} (${fileSize(il.sizeInfo.freeSize)} free)`
+        : il.path,
+      value: il.id,
+      location: il,
+    })
+  );
+  locationOptions.push({
+    label: _("preferences.install_location.add"),
+    value: InstallLocationOptionAdd,
+    location: null,
+  });
+
+  const incompatible = incompatibleUploads ?? [];
+  const uploadOptions: UploadOption[] = (uploads ?? []).map((u) =>
+    uploadToOption(u)
+  );
+  if (showingIncompatible && incompatible.length > 0) {
+    // only label the group when there are compatible uploads above it
+    if (uploadOptions.length > 0) {
+      uploadOptions.push({
+        value: OtherDownloadsHeader,
+        label: _("plan_install.other_downloads"),
+        isHeader: true,
+      });
     }
-    return _("plan_install.incompatible_warning", {
-      title,
-      platform,
-      uploadPlatforms: uploadPlatforms.map(formatPlatform).join(", "),
+    for (const u of incompatible) {
+      uploadOptions.push(uploadToOption(u, true));
+    }
+  } else if (incompatible.length > 0) {
+    // a game with only incompatible uploads auto-reveals them, so this
+    // affordance only appears when compatible uploads exist above it
+    uploadOptions.push({
+      value: ShowIncompatibleAction,
+      label: _("plan_install.show_all_downloads"),
+      isAction: true,
+      onSelect: () => setShowingIncompatible(true),
     });
   }
 
-  renderError() {
-    const { error } = this.state;
-    const unsupportedHost =
-      asRequestError(error)?.rpcError.code === Code.UnsupportedHost;
-    return (
-      <>
-        <ErrorContainer>
-          <ErrorParagraph>
-            <Icon icon="error" /> {T(formatError(error))}
-          </ErrorParagraph>
-          <ErrorButtons>
-            <Button
-              label={T(["grid.item.view_details"])}
-              onClick={this.onShowError}
-            />
-          </ErrorButtons>
-        </ErrorContainer>
-        {unsupportedHost ? (
-          <AdoptHintParagraph>
-            {T(_("plan_install.adopt_hint"))}
-          </AdoptHintParagraph>
-        ) : null}
-      </>
-    );
-  }
+  const close = () => {
+    dispatch(actions.closeModal({ wind: modal.wind, id: modal.id }));
+  };
 
-  onShowError = () => {
-    const { dispatch, intl } = this.props;
-    const { game, error, log } = this.state;
+  const showError = (error: unknown, log: string) => {
     dispatch(
       actions.openModal(
         modals.showError.make({
@@ -489,7 +599,7 @@ class PlanInstall extends React.PureComponent<Props, State> {
           widgetParams: {
             game,
             rawError: error,
-            log: log || "",
+            log,
           },
           buttons: ["ok"],
         })
@@ -497,97 +607,13 @@ class PlanInstall extends React.PureComponent<Props, State> {
     );
   };
 
-  renderBusy() {
-    return (
-      <LoadingStateDiv>
-        {T(_("plan_install.computing_space_requirements"))}
-        <FilterSpacer />
-        <Floater />
-      </LoadingStateDiv>
-    );
-  }
-
-  renderInfoBusy() {
-    return (
-      <LoadingStateDiv>
-        {T(_("plan_install.computing_space_requirements"))}
-        <FilterSpacer />
-        <Floater />
-      </LoadingStateDiv>
-    );
-  }
-
-  renderNoBuilds() {
-    return (
-      <ErrorContainer>
-        <ErrorParagraph>
-          <Icon icon="error" /> {T(_("plan_install.no_available_downloads"))}
-        </ErrorParagraph>
-      </ErrorContainer>
-    );
-  }
-
-  renderSizes() {
-    const { info, pickedInstallLocationId, installLocations } = this.state;
-    if (!info) {
-      return null;
-    }
-
-    const installLocation = installLocations.find(
-      (il) => il.id === pickedInstallLocationId
-    );
-    if (!installLocation) {
-      return null;
-    }
-
-    // diskUsage is only absent when planning failed, in which case we render
-    // the error branch instead of this one
-    const requiredSpace = info.diskUsage ? info.diskUsage.neededFreeSpace : -1;
-    const freeSpace = installLocation.sizeInfo
-      ? installLocation.sizeInfo.freeSize
-      : -1;
-    const haveEnoughSpace = requiredSpace <= freeSpace;
-
-    return (
-      <SizeTable>
-        <tbody>
-          <tr>
-            <td className="desc">{T(_("plan_install.disk_space_required"))}</td>
-            <td>
-              <strong>
-                {requiredSpace > 0 ? fileSize(requiredSpace) : "?"}
-              </strong>
-            </td>
-          </tr>
-          <tr>
-            <td className="desc">
-              {T(_("plan_install.disk_space_available"))}
-            </td>
-            <td className={classNames({ low: !haveEnoughSpace })}>
-              <strong>{freeSpace >= 0 ? fileSize(freeSpace) : "?"}</strong>
-              {haveEnoughSpace ? (
-                <DiskSpaceIcon icon="checkmark" />
-              ) : (
-                <DiskSpaceIcon icon="warning" />
-              )}
-            </td>
-          </tr>
-        </tbody>
-      </SizeTable>
-    );
-  }
-
-  onInstallLocationChange = (item: InstallLocationOption) => {
+  const onInstallLocationChange = (item: InstallLocationOption) => {
     if (item.value === InstallLocationOptionAdd) {
-      const { dispatch } = this.props;
       dispatch(actions.addInstallLocation({ wind: ambientWind() }));
       return;
     }
 
-    this.setState({
-      pickedInstallLocationId: item.value,
-    });
-    const { dispatch } = this.props;
+    setPickedInstallLocationId(item.value);
     dispatch(
       actions.updatePreferences({
         defaultInstallLocation: item.value,
@@ -595,27 +621,19 @@ class PlanInstall extends React.PureComponent<Props, State> {
     );
   };
 
-  onUploadChange = (item: UploadOption) => {
+  const onUploadChange = (item: UploadOption) => {
     const id = item.value;
     if (typeof id !== "number") {
       // group headers aren't selectable, but let's be safe
       return;
     }
-    this.setState({
-      pickedUploadId: id,
-    });
-    this.loadPlanInfo(id);
-  };
-
-  onShowIncompatible = () => {
-    this.setState({ showingIncompatible: true });
+    setPickedUploadId(id);
+    loadPlanInfo(id);
   };
 
   // same menu as right-clicking the cover, but discoverable
-  onMoreActions = (ev: React.MouseEvent<HTMLButtonElement>) => {
+  const onMoreActions = (ev: React.MouseEvent<HTMLButtonElement>) => {
     ev.preventDefault();
-    const { dispatch } = this.props;
-    const { game } = this.state;
     dispatch(
       actions.openGameContextMenu({
         wind: ambientWind(),
@@ -627,38 +645,10 @@ class PlanInstall extends React.PureComponent<Props, State> {
     );
   };
 
-  /** compatible + incompatible uploads, in display order */
-  allUploads(): Upload[] {
-    const { uploads, incompatibleUploads } = this.state;
-    return [...(uploads ?? []), ...(incompatibleUploads ?? [])];
-  }
-
-  uploadToOption(u: Upload, incompatible?: boolean): UploadOption {
-    return {
-      label: `${formatUploadTitle(u)} ${u.size > 0 ? fileSize(u.size) : ""}`,
-      value: u.id,
-      upload: u,
-      incompatible,
-    };
-  }
-
-  close() {
-    const { wind, id } = this.props.modal;
-    const { dispatch } = this.props;
-    dispatch(actions.closeModal({ wind, id }));
-  }
-
-  onCancel = (ev: React.MouseEvent<HTMLElement>) => {
-    this.close();
-  };
-
-  onInstall = (ev: React.MouseEvent<HTMLElement>) => {
-    this.close();
+  const onInstall = () => {
+    close();
     doAsync(async () => {
-      const { dispatch, profileId } = this.props;
-      const { game } = this.state;
-      const { pickedInstallLocationId, pickedUploadId } = this.state;
-      const upload = this.allUploads().find((u) => u.id === pickedUploadId);
+      const upload = pickedUpload;
       if (!upload) {
         // canInstall prevents this, but the modal is already closed by the
         // time we get here
@@ -670,7 +660,6 @@ class PlanInstall extends React.PureComponent<Props, State> {
       const logger = recordingLogger(rendererLogger);
       logger.info(`Queuing install for ${game.url}...`);
       try {
-        // investigate
         await rcall(
           messages.InstallQueue,
           {
@@ -682,8 +671,8 @@ class PlanInstall extends React.PureComponent<Props, State> {
             queueDownload: true,
             fastQueue: true,
             // scopes bundle ownership materialization to the active profile
-            // (null when logged out; omitted on the wire, butler falls back)
-            profileId: profileId ?? undefined,
+            // (omitted when logged out, butler falls back)
+            profileId,
           },
           [hookLogging(logger)]
         );
@@ -691,197 +680,92 @@ class PlanInstall extends React.PureComponent<Props, State> {
         dispatch(actions.downloadQueued({}));
       } catch (e) {
         logger.error(`While queuing download: ${getErrorStack(e)}`);
-        const { intl } = this.props;
-        dispatch(
-          actions.openModal(
-            modals.showError.make({
-              wind: ambientWind(),
-              title: ["prompt.install_error.title"],
-              message: TString(intl, formatError(e)),
-              widgetParams: {
-                game,
-                rawError: e,
-                log: logger.getLog(),
-              },
-              buttons: ["ok"],
-            })
-          )
-        );
+        showError(e, logger.getLog());
       }
     });
   };
 
-  override componentDidMount() {
-    this.unwatch = watchStore(store, (watcher) => this.subscribe(watcher));
-    this.loadInstallLocations();
-    const { uploadId } = this.props.modal.widgetParams;
-    this.loadUploads(uploadId);
-  }
+  return (
+    <PlanInstallDiv>
+      <WideBox>
+        <BoxInner>
+          <StandardGameCover game={game} showAdoptInstall disableLink />
+          <FilterSpacer />
+          <StandardGameDesc game={game} disableLink />
+          <FilterSpacer />
+        </BoxInner>
+        <MoreActionsButton
+          type="button"
+          className="plan-install--more-actions"
+          onClick={onMoreActions}
+        >
+          <Icon icon="more_vert" />
+          {T(_("plan_install.more_actions"))}
+        </MoreActionsButton>
+      </WideBox>
+      <SelectGroup>
+        <SelectHeader>{T(_("plan_install.select_upload"))}</SelectHeader>
+        <SimpleSelect
+          onChange={onUploadChange}
+          value={uploadOptions.find((o) => o.value === pickedUploadId)}
+          options={uploadOptions}
+          OptionComponent={UploadOptionComponent}
+          isLoading={busy}
+        />
+      </SelectGroup>
+      <SelectGroup>
+        <SelectHeader>
+          {T(_("plan_install.select_install_location"))}
+        </SelectHeader>
+        <SimpleSelect
+          onChange={onInstallLocationChange}
+          value={locationOptions.find(
+            (o) => o.value === pickedInstallLocationId
+          )}
+          options={locationOptions}
+          OptionComponent={InstallLocationOptionComponent}
+        />
+      </SelectGroup>
 
-  override componentWillUnmount() {
-    this.unwatch();
-    const { planRequestId } = this.state;
-    if (planRequestId) {
-      rcall(messages.InstallCancel, { id: planRequestId }).catch(() => {
-        // Ignore errors - request may have already completed
-      });
-    }
-  }
+      <Filler />
+      {busy ? (
+        <ComputingSpace />
+      ) : error ? (
+        <PlanError
+          error={error}
+          onShowError={() => showError(error, log || "")}
+        />
+      ) : (
+        <PlanDetails
+          uploads={uploads}
+          incompatibleUploads={incompatibleUploads}
+          pickedUpload={pickedUpload}
+          pickedIsIncompatible={pickedIsIncompatible}
+          infoBusy={infoBusy}
+          info={info}
+          installLocation={installLocations.find(
+            (il) => il.id === pickedInstallLocationId
+          )}
+        />
+      )}
+      <Filler />
+      <ModalButtons>
+        <Button onClick={close}>{T(["prompt.action.cancel"])}</Button>
+        <Filler />
+        <Button
+          disabled={!canInstall}
+          icon="install"
+          primary={!pickedIsIncompatible}
+          onClick={onInstall}
+          id={canInstall ? "modal-install-now" : undefined}
+        >
+          {pickedIsIncompatible
+            ? T(_("plan_install.install_anyway"))
+            : T(["grid.item.install"])}
+        </Button>
+      </ModalButtons>
+    </PlanInstallDiv>
+  );
+};
 
-  loadInstallLocations() {
-    doAsync(async () => {
-      const { defaultInstallLocation } = this.props;
-      const { installLocations } = await rcall(
-        messages.InstallLocationsList,
-        {}
-      );
-
-      const defaultRecord = installLocations.find(
-        (il) => il.id === defaultInstallLocation
-      );
-      this.setState({
-        stage: PlanStage.Planning,
-        installLocations,
-        pickedInstallLocationId: defaultRecord
-          ? defaultRecord.id
-          : installLocations[0].id,
-      });
-    });
-  }
-
-  loadUploads(uploadId?: number) {
-    this.setState({ busy: true });
-
-    doAsync(async () => {
-      try {
-        const { gameId } = this.state;
-        const { profileId } = this.props;
-        // profileId scopes bundle ownership materialization to the active
-        // profile (this endpoint has install intent)
-        const res = await rcall(InstallGetUploads, {
-          gameId,
-          profileId: profileId ?? undefined,
-        });
-        // defensive: older butlers don't return this field
-        const incompatibleUploads = res.incompatibleUploads ?? [];
-        // when a game has *only* incompatible uploads there's nothing to
-        // gate behind a reveal - show them directly (the notice and the
-        // per-upload warnings already make the situation obvious)
-        const onlyIncompatible =
-          res.uploads.length === 0 && incompatibleUploads.length > 0;
-        // never auto-pick an incompatible upload: installing one should
-        // always be a deliberate choice
-        const pickedUploadId =
-          uploadId || (res.uploads.length > 0 ? res.uploads[0].id : undefined);
-        const showingIncompatible =
-          this.state.showingIncompatible ||
-          onlyIncompatible ||
-          // if the caller pre-picked an upload that butler classified as
-          // incompatible, reveal the group so the pick is actually visible
-          (!!uploadId &&
-            !res.uploads.find((u) => u.id === uploadId) &&
-            !!incompatibleUploads.find((u) => u.id === uploadId));
-        this.setState({
-          stage: PlanStage.Planning,
-          game: res.game,
-          uploads: res.uploads,
-          incompatibleUploads,
-          showingIncompatible,
-          pickedUploadId,
-          busy: false,
-        });
-        if (pickedUploadId) {
-          this.loadPlanInfo(pickedUploadId);
-        }
-      } catch (e) {
-        this.setState({
-          busy: false,
-          error: asError(e),
-        });
-      }
-    });
-  }
-
-  loadPlanInfo(uploadId: number) {
-    // Cancel any in-flight PlanUpload request
-    const { planRequestId } = this.state;
-    if (planRequestId) {
-      rcall(messages.InstallCancel, { id: planRequestId }).catch(() => {});
-    }
-
-    const requestId = uuid();
-    this.setState({
-      planRequestId: requestId,
-      infoBusy: true,
-      info: undefined,
-      error: undefined,
-    });
-
-    doAsync(async () => {
-      try {
-        const logger = recordingLogger(rendererLogger);
-        const res = await rcall(
-          InstallPlanUpload,
-          { uploadId, id: requestId },
-          [hookLogging(logger)]
-        );
-        this.setState({
-          info: res.info,
-          infoBusy: false,
-          error:
-            res.info && res.info.error
-              ? getInstallPlanInfoError(res.info) ?? undefined
-              : undefined,
-          log: logger.getLog(),
-        });
-      } catch (e) {
-        this.setState({
-          infoBusy: false,
-          error: asError(e),
-        });
-      }
-    });
-  }
-}
-
-interface Props
-  extends ModalWidgetProps<PlanInstallParams, PlanInstallResponse> {
-  defaultInstallLocation: string;
-  /** null when no profile is logged in */
-  profileId: number | null;
-  systemPlatform: Platform;
-  dispatch: Dispatch;
-
-  intl: IntlShape;
-}
-
-interface State {
-  stage: PlanStage;
-  busy: boolean;
-  infoBusy?: boolean;
-  gameId: number;
-  /** always set: seeded from widgetParams in the constructor */
-  game: Game;
-  /** uploads compatible with the current platform */
-  uploads?: Upload[];
-  /** uploads butler filtered out for this platform (untagged or other-platform) */
-  incompatibleUploads?: Upload[];
-  /** true once the user has revealed the incompatible group */
-  showingIncompatible?: boolean;
-  info?: InstallPlanInfo;
-  error?: Error;
-  log?: string;
-  installLocations: InstallLocationSummary[];
-
-  pickedUploadId?: number;
-  pickedInstallLocationId?: string;
-  planRequestId?: string;
-}
-
-export default injectIntl(
-  hook((map) => ({
-    defaultInstallLocation: map((rs) => rs.preferences.defaultInstallLocation),
-    profileId: map((rs) => (rs.profile.profile ? rs.profile.profile.id : null)),
-    systemPlatform: map((rs) => rs.system.platform),
-  }))(PlanInstall)
-);
+export default PlanInstall;
