@@ -254,6 +254,9 @@ const BigButtonsDiv = styled.div`
 `;
 
 type WidgetPayload = typeof actions.modalResponse.payload;
+
+const focusable =
+  "button:not(:disabled), [href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex='-1'])";
 type OnButton = (button: ModalButton) => void;
 
 interface ButtonsProps {
@@ -353,7 +356,7 @@ const ModalCover = ({ modal }: { modal: Modal }) => {
 interface ModalContentProps {
   modal: Modal;
   onButton: OnButton;
-  updatePayload: (payload: WidgetPayload) => void;
+  updatePayload: (modalId: string | undefined, payload: WidgetPayload) => void;
 }
 
 const ModalContent = ({
@@ -362,6 +365,10 @@ const ModalContent = ({
   updatePayload,
 }: ModalContentProps) => {
   const dispatch = useAppDispatch();
+  const updateOwnPayload = useCallback(
+    (payload: WidgetPayload) => updatePayload(modal.id, payload),
+    [modal.id, updatePayload]
+  );
   const {
     bigButtons = [],
     buttons = [],
@@ -423,7 +430,9 @@ const ModalContent = ({
         </div>
       ) : null}
 
-      {Widget ? <Widget modal={modal} updatePayload={updatePayload} /> : null}
+      {Widget ? (
+        <Widget modal={modal} updatePayload={updateOwnPayload} />
+      ) : null}
 
       {buttons.length > 0 ? (
         <NormalButtons buttons={buttons} onButton={onButton} />
@@ -438,17 +447,25 @@ const Modals = () => {
     (rs): Modal | undefined => ambientWindState(rs)?.modals[0]
   );
   // what the widget wants sent back when a "widgetResponse" button is used.
-  // Only read on click, and widgets set it while they render, so it's a ref
-  const widgetPayload = useRef<WidgetPayload>(null);
-  const updatePayload = useCallback((payload: WidgetPayload) => {
-    widgetPayload.current = payload;
-  }, []);
+  // Only read on click, and widgets set it while they render, so it's a ref.
+  // Tagged with the modal it came from so the next modal can't send it
+  const widgetPayload = useRef<{ modalId?: string; payload: WidgetPayload }>();
+  const updatePayload = useCallback(
+    (modalId: string | undefined, payload: WidgetPayload) => {
+      widgetPayload.current = { modalId, payload };
+    },
+    []
+  );
   const dialog = useRef<HTMLDialogElement>(null);
 
   const onButton: OnButton = (button) => {
+    const own =
+      widgetPayload.current?.modalId === modal?.id
+        ? widgetPayload.current?.payload
+        : null;
     const action =
       button.action === "widgetResponse"
-        ? actions.modalResponse(widgetPayload.current)
+        ? actions.modalResponse(own ?? null)
         : (button.action as Action<any>);
     dispatch(actions.closeModal({ wind: ambientWind(), action }));
   };
@@ -460,15 +477,22 @@ const Modals = () => {
   });
 
   // keeps the native dialog in step with the store
+  const shownId = useRef<string>();
   useLayoutEffect(() => {
     const el = dialog.current;
     if (!el) {
       return;
     }
+    const replaced = !!modal && el.open && shownId.current !== modal.id;
+    shownId.current = modal?.id;
     if (modal && !el.open) {
       el.showModal();
     } else if (!modal && el.open) {
       el.close();
+    } else if (replaced && !el.contains(document.activeElement)) {
+      // the focused element went away with the previous modal, and
+      // showModal only moves focus when the dialog opens
+      (el.querySelector<HTMLElement>(focusable) ?? el).focus();
     }
   });
 
@@ -534,7 +558,10 @@ const Modals = () => {
   return (
     <ModalDialog ref={dialog}>
       {modal && (
+        // keyed so a modal never starts with the previous one's widget
+        // state or scroll position, even when both use the same widget
         <div
+          key={modal.id}
           className={classNames("content", { fullscreen: modal.fullscreen })}
         >
           <ModalContent
