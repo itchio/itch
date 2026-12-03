@@ -14,11 +14,9 @@ import { hookLogging } from "common/helpers/bridge";
 import { recordingLogger } from "common/logger";
 import { ModalWidgetProps } from "common/modals";
 import { AdoptInstallParams, AdoptInstallResponse } from "common/modals/types";
-import { Dispatch } from "common/types";
 import { ambientWind } from "common/util/navigation";
-import { Watcher } from "common/util/watcher";
-import React from "react";
-import { IntlShape } from "react-intl";
+import React, { useEffect, useRef, useState } from "react";
+import { useIntl } from "react-intl";
 import Button from "renderer/basics/Button";
 import Filler from "renderer/basics/Filler";
 import Floater from "renderer/basics/Floater";
@@ -30,9 +28,8 @@ import { electron, files } from "renderer/bridge";
 import { rcall } from "renderer/butlerd/rcall";
 import { doAsync } from "renderer/helpers/doAsync";
 import { LoadingStateDiv } from "renderer/basics/LoadingState";
-import { hook } from "renderer/hocs/hook";
-import { injectIntl } from "renderer/hocs/injectIntl";
-import { watchStore } from "renderer/hooks/useWatcher";
+import { useAppDispatch, useAppSelector } from "renderer/hooks/redux";
+import { useWatcher } from "renderer/hooks/useWatcher";
 import { rendererLogger } from "renderer/logger";
 import modals from "renderer/modals";
 import UploadOptionComponent, {
@@ -40,7 +37,6 @@ import UploadOptionComponent, {
 } from "renderer/modal-widgets/PlanInstall/UploadOptionComponent";
 import { ModalWidgetDiv } from "renderer/modal-widgets/styles";
 import { FilterSpacer } from "renderer/pages/common/SortsAndFilters";
-import store from "renderer/store";
 import styled from "renderer/styles";
 import { T, TString, _ } from "renderer/t";
 
@@ -240,539 +236,6 @@ interface FolderMatch {
   name: string;
 }
 
-class AdoptInstall extends React.PureComponent<Props, State> {
-  private unwatch = () => {};
-
-  constructor(props: Props, context: any) {
-    super(props, context);
-    const { game } = props.modal.widgetParams;
-    this.state = {
-      busy: true,
-      adopting: false,
-      dragHover: false,
-      game,
-      installLocations: [],
-    };
-  }
-
-  subscribe(watcher: Watcher) {
-    watcher.on(actions.installLocationsChanged, async () => {
-      this.loadInstallLocations();
-    });
-  }
-
-  override componentDidMount() {
-    this.unwatch = watchStore(store, (watcher) => this.subscribe(watcher));
-    this.loadInstallLocations();
-    this.loadUploads();
-  }
-
-  override componentWillUnmount() {
-    this.unwatch();
-  }
-
-  override render() {
-    const { game } = this.state;
-    const coverUrl = game.stillCoverUrl || game.coverUrl;
-
-    return (
-      <AdoptInstallDiv>
-        <IntroDiv>
-          {coverUrl ? <CoverImg src={coverUrl} /> : null}
-          <IntroText>
-            <div className="title">{T(_("adopt_install.title"))}</div>
-            <div className="explainer">{T(_("adopt_install.intro"))}</div>
-          </IntroText>
-        </IntroDiv>
-        {this.renderMain()}
-        <ModalButtons>
-          <Button onClick={this.onCancel} disabled={this.state.adopting}>
-            {T(["prompt.action.cancel"])}
-          </Button>
-          <Filler />
-          <Button
-            disabled={!this.canAdopt()}
-            icon="link"
-            primary
-            onClick={this.onAdopt}
-          >
-            {T(_("adopt_install.link_button"))}
-          </Button>
-        </ModalButtons>
-      </AdoptInstallDiv>
-    );
-  }
-
-  renderMain() {
-    const { busy, adopting, pickedFolderPath, error, uploads } = this.state;
-
-    if (busy || adopting) {
-      return (
-        <LoadingStateDiv>
-          {adopting
-            ? T(_("adopt_install.linking_folder"))
-            : T(["sidebar.loading"])}
-          <FilterSpacer />
-          <Floater />
-        </LoadingStateDiv>
-      );
-    }
-
-    // the form below is a dead end without uploads and locations
-    if (error && (!uploads || this.state.installLocations.length === 0)) {
-      return this.renderError();
-    }
-    if (
-      uploads &&
-      uploads.length + (this.state.incompatibleUploads?.length ?? 0) === 0
-    ) {
-      return <HintParagraph>{T(_("adopt_install.no_uploads"))}</HintParagraph>;
-    }
-
-    if (!pickedFolderPath) {
-      return this.renderPickFolder();
-    }
-    return this.renderPickedFolder();
-  }
-
-  renderPickFolder() {
-    const location = this.defaultLocation();
-    return (
-      <>
-        <DropZone
-          className={this.state.dragHover ? "dragover" : ""}
-          onDragOver={this.onDragOver}
-          onDragLeave={this.onDragLeave}
-          onDrop={this.onDrop}
-        >
-          <Icon icon="folder-open" className="drop-icon" />
-          <div className="drop-hint">{T(_("adopt_install.drop_hint"))}</div>
-          <Button primary icon="folder-open" onClick={this.onChooseFolder}>
-            {T(_("adopt_install.choose_folder"))}
-          </Button>
-        </DropZone>
-        <RequirementDiv>
-          {T(_("adopt_install.folder_requirement"))}
-          <div>
-            {location ? <code>{location.path}</code> : null}
-            <RequirementLink
-              label={T(_("adopt_install.open_location"))}
-              onClick={this.onBrowseLocation}
-            />
-          </div>
-        </RequirementDiv>
-      </>
-    );
-  }
-
-  renderPickedFolder() {
-    const { pickedFolderPath, error, hasReceipt } = this.state;
-    const match = this.matchFolder();
-    const reserved = this.reservedFolder();
-    const valid = !!match && !reserved && !hasReceipt;
-
-    return (
-      <>
-        <FolderRow className={valid ? "" : "invalid"}>
-          {valid ? (
-            <Icon icon="folder-open" />
-          ) : (
-            <Icon icon="warning" className="invalid-icon" />
-          )}
-          <span className="path">{pickedFolderPath}</span>
-          {valid ? <Icon icon="checkmark" className="ok" /> : null}
-          <Filler />
-          <Link
-            label={T(_("adopt_install.change_folder"))}
-            onClick={this.onChooseFolder}
-          />
-        </FolderRow>
-        {valid
-          ? error
-            ? this.renderError()
-            : this.renderConfirm()
-          : this.renderProblem(reserved)}
-      </>
-    );
-  }
-
-  renderConfirm() {
-    const { game, uploads, incompatibleUploads, pickedUploadId } = this.state;
-
-    let uploadOptions: UploadOption[] = (uploads ?? []).map((u) =>
-      this.uploadToOption(u)
-    );
-    for (const u of incompatibleUploads ?? []) {
-      uploadOptions.push(this.uploadToOption(u, true));
-    }
-    const uploadValue = uploadOptions.find((o) => o.value === pickedUploadId);
-
-    return (
-      <>
-        <UploadQuestionDiv>
-          <div>{T(_("adopt_install.which_download"))}</div>
-          <SimpleSelect
-            onChange={this.onUploadChange}
-            value={uploadValue}
-            options={uploadOptions}
-            OptionComponent={UploadOptionComponent}
-          />
-        </UploadQuestionDiv>
-        <CautionCallout>
-          <Icon icon="warning" />
-          <span>{T(_("adopt_install.caution", { title: game.title }))}</span>
-        </CautionCallout>
-      </>
-    );
-  }
-
-  renderProblem(reserved: boolean) {
-    const location = this.defaultLocation();
-    if (reserved) {
-      return (
-        <ProblemBox>
-          <div className="problem">{T(_("adopt_install.reserved_folder"))}</div>
-        </ProblemBox>
-      );
-    }
-    if (this.state.hasReceipt) {
-      return (
-        <ProblemBox>
-          <div className="problem">
-            {T(_("adopt_install.folder_has_receipt"))}
-          </div>
-          <div className="fix">
-            {T(_("adopt_install.folder_has_receipt_hint"))}
-          </div>
-          <div>
-            <Button
-              icon="search"
-              label={T(["preferences.scan_install_locations"])}
-              onClick={this.onScanLocations}
-            />
-          </div>
-        </ProblemBox>
-      );
-    }
-    return (
-      <ProblemBox>
-        <div className="problem">
-          {T(_("adopt_install.folder_outside_location"))}
-        </div>
-        {location ? (
-          <div className="fix">
-            {T(
-              _("adopt_install.move_folder_hint", { location: location.path })
-            )}
-          </div>
-        ) : null}
-        <div>
-          <Button
-            icon="folder-open"
-            label={T(_("adopt_install.browse_location"))}
-            onClick={this.onBrowseLocation}
-          />
-        </div>
-      </ProblemBox>
-    );
-  }
-
-  renderError() {
-    const { error } = this.state;
-    return (
-      <ErrorContainer>
-        <ErrorParagraph>
-          <Icon icon="error" /> {T(formatError(error))}
-        </ErrorParagraph>
-        <ErrorButtons>
-          <Button
-            label={T(["grid.item.view_details"])}
-            onClick={this.onShowError}
-          />
-        </ErrorButtons>
-      </ErrorContainer>
-    );
-  }
-
-  onShowError = () => {
-    const { dispatch, intl } = this.props;
-    const { game, error, log } = this.state;
-    dispatch(
-      actions.openModal(
-        modals.showError.make({
-          wind: ambientWind(),
-          title: ["prompt.install_error.title"],
-          message: TString(intl, formatError(error)),
-          widgetParams: {
-            game,
-            rawError: error,
-            log: log || "",
-          },
-          buttons: ["ok"],
-        })
-      )
-    );
-  };
-
-  onUploadChange = (item: UploadOption) => {
-    if (typeof item.value !== "number") {
-      return;
-    }
-    this.setState({ pickedUploadId: item.value });
-  };
-
-  onDragOver = (ev: React.DragEvent) => {
-    ev.preventDefault();
-    if (!this.state.dragHover) {
-      this.setState({ dragHover: true });
-    }
-  };
-
-  onDragLeave = () => {
-    this.setState({ dragHover: false });
-  };
-
-  onDrop = (ev: React.DragEvent) => {
-    ev.preventDefault();
-    this.setState({ dragHover: false });
-    const file = ev.dataTransfer.files?.[0];
-    if (!file) {
-      return;
-    }
-    const path = electron.getPathForFile(file);
-    if (path) {
-      this.pickFolder(path);
-    }
-  };
-
-  onChooseFolder = () => {
-    doAsync(async () => {
-      const { intl } = this.props;
-      const location = this.defaultLocation();
-      const filePaths = await electron.showOpenDialog({
-        title: TString(intl, _("adopt_install.choose_folder_title")),
-        properties: ["openDirectory"],
-        defaultPath: location ? location.path : undefined,
-      });
-      if (!filePaths || filePaths.length === 0) {
-        return;
-      }
-      this.pickFolder(filePaths[0]);
-    });
-  };
-
-  pickFolder(pickedFolderPath: string) {
-    this.setState({
-      pickedFolderPath,
-      error: undefined,
-      hasReceipt: undefined,
-    });
-    doAsync(async () => {
-      let hasReceipt = false;
-      try {
-        await files.readTextFile(`${pickedFolderPath}/.itch/receipt.json.gz`);
-        hasReceipt = true;
-      } catch (e) {
-        // no receipt - the folder is adoptable
-      }
-      this.setState((state) =>
-        state.pickedFolderPath === pickedFolderPath ? { hasReceipt } : null
-      );
-    });
-  }
-
-  onScanLocations = () => {
-    const { wind, id } = this.props.modal;
-    const { dispatch } = this.props;
-    dispatch(
-      actions.closeModal({
-        wind,
-        id,
-        action: actions.scanInstallLocations({}),
-      })
-    );
-  };
-
-  onBrowseLocation = () => {
-    const { dispatch } = this.props;
-    const location = this.defaultLocation();
-    if (location) {
-      dispatch(actions.browseInstallLocation({ id: location.id }));
-    }
-  };
-
-  onCancel = () => {
-    this.close();
-  };
-
-  onAdopt = () => {
-    const { pickedUploadId, game } = this.state;
-    const match = this.matchFolder();
-    if (!match || !pickedUploadId) {
-      return;
-    }
-
-    this.setState({ adopting: true, error: undefined });
-    doAsync(async () => {
-      const { dispatch, profileId } = this.props;
-      const { wind, id } = this.props.modal;
-      // block the header X and Escape while butler takes ownership of
-      // the folder; closing mid-RPC would not stop it
-      dispatch(actions.setModalUnclosable({ wind, id, unclosable: true }));
-      const recLogger = recordingLogger(logger);
-      try {
-        await rcall(
-          messages.InstallAdopt,
-          {
-            gameId: game.id,
-            uploadId: pickedUploadId,
-            installLocationId: match.location.id,
-            installFolderName: match.name,
-            profileId: profileId ?? undefined,
-          },
-          [hookLogging(recLogger)]
-        );
-        this.close();
-        dispatch(actions.newItemsImported({}));
-        dispatch(
-          actions.statusMessage({
-            message: ["adopt_install.success", { title: game.title }],
-          })
-        );
-      } catch (e) {
-        logger.error(`While adopting folder: ${getErrorStack(e)}`);
-        dispatch(actions.setModalUnclosable({ wind, id, unclosable: false }));
-        this.setState({
-          adopting: false,
-          error: asError(e),
-          log: recLogger.getLog(),
-        });
-      }
-    });
-  };
-
-  close() {
-    const { wind, id } = this.props.modal;
-    const { dispatch } = this.props;
-    dispatch(actions.closeModal({ wind, id }));
-  }
-
-  canAdopt(): boolean {
-    const { busy, adopting, pickedUploadId, hasReceipt } = this.state;
-    return (
-      !busy &&
-      !adopting &&
-      !!pickedUploadId &&
-      // undefined means the receipt probe is still running
-      hasReceipt === false &&
-      !!this.matchFolder() &&
-      !this.reservedFolder()
-    );
-  }
-
-  defaultLocation(): InstallLocationSummary | undefined {
-    const { installLocations } = this.state;
-    const { defaultInstallLocation } = this.props;
-    return (
-      installLocations.find((il) => il.id === defaultInstallLocation) ??
-      installLocations[0]
-    );
-  }
-
-  /**
-   * The install location the picked folder sits directly beneath, if any.
-   * Recomputed against current locations so an outdated pick degrades to
-   * the "outside a location" message instead of a butlerd error.
-   */
-  matchFolder(): FolderMatch | null {
-    const path = this.state.pickedFolderPath;
-    if (!path) {
-      return null;
-    }
-    const split = splitFolderPath(path);
-    if (!split) {
-      return null;
-    }
-    // beyond the drive letter, an exact match guarantees butler joins
-    // to exactly the picked folder; a spurious case mismatch only shows
-    // the outside-location message, never adopts the wrong folder
-    const foldDriveLetter = this.props.systemPlatform === Platform.Windows;
-    const parent = normalizeFolderPath(split.parent, foldDriveLetter);
-    for (const location of this.state.installLocations) {
-      if (normalizeFolderPath(location.path, foldDriveLetter) === parent) {
-        return { location, name: split.name };
-      }
-    }
-    return null;
-  }
-
-  reservedFolder(): boolean {
-    const { pickedFolderPath } = this.state;
-    if (!pickedFolderPath) {
-      return false;
-    }
-    const split = splitFolderPath(pickedFolderPath);
-    return !!split && split.name.toLowerCase() === ReservedFolderName;
-  }
-
-  uploadToOption(u: Upload, incompatible?: boolean): UploadOption {
-    return {
-      label: formatUploadTitle(u),
-      value: u.id,
-      upload: u,
-      incompatible,
-    };
-  }
-
-  loadInstallLocations() {
-    doAsync(async () => {
-      try {
-        const { installLocations } = await rcall(
-          messages.InstallLocationsList,
-          {}
-        );
-        this.setState({ installLocations });
-      } catch (e) {
-        this.setState({ error: asError(e) });
-      }
-    });
-  }
-
-  loadUploads() {
-    this.setState({ busy: true });
-
-    doAsync(async () => {
-      try {
-        const { game } = this.state;
-        const { profileId } = this.props;
-        const res = await rcall(messages.InstallGetUploads, {
-          gameId: game.id,
-          profileId: profileId ?? undefined,
-        });
-        const uploads = res.uploads;
-        const incompatibleUploads = res.incompatibleUploads ?? [];
-        const requestedId = this.props.modal.widgetParams.uploadId;
-        const all = [...uploads, ...incompatibleUploads];
-        const pickedUploadId =
-          (requestedId && all.find((u) => u.id === requestedId)?.id) ||
-          (all.length > 0 ? all[0].id : undefined);
-        this.setState({
-          game: res.game,
-          uploads,
-          incompatibleUploads,
-          pickedUploadId,
-          busy: false,
-        });
-      } catch (e) {
-        this.setState({
-          busy: false,
-          error: asError(e),
-        });
-      }
-    });
-  }
-}
-
 /** strip trailing separators and unify to forward slashes for comparison */
 function normalizeFolderPath(p: string, foldDriveLetter: boolean): string {
   let out = p.replace(/\\/g, "/");
@@ -795,41 +258,534 @@ function splitFolderPath(p: string): { parent: string; name: string } | null {
   return { parent: norm.slice(0, idx), name: norm.slice(idx + 1) };
 }
 
-interface Props
-  extends ModalWidgetProps<AdoptInstallParams, AdoptInstallResponse> {
-  defaultInstallLocation: string;
-  /** null when no profile is logged in */
-  profileId: number | null;
-  systemPlatform: Platform;
-  dispatch: Dispatch;
-
-  intl: IntlShape;
+/**
+ * The install location the picked folder sits directly beneath, if any.
+ * Recomputed against current locations so an outdated pick degrades to
+ * the "outside a location" message instead of a butlerd error.
+ */
+function matchFolder(
+  path: string | undefined,
+  installLocations: InstallLocationSummary[],
+  foldDriveLetter: boolean
+): FolderMatch | null {
+  if (!path) {
+    return null;
+  }
+  const split = splitFolderPath(path);
+  if (!split) {
+    return null;
+  }
+  // beyond the drive letter, an exact match guarantees butler joins
+  // to exactly the picked folder; a spurious case mismatch only shows
+  // the outside-location message, never adopts the wrong folder
+  const parent = normalizeFolderPath(split.parent, foldDriveLetter);
+  for (const location of installLocations) {
+    if (normalizeFolderPath(location.path, foldDriveLetter) === parent) {
+      return { location, name: split.name };
+    }
+  }
+  return null;
 }
 
-interface State {
-  busy: boolean;
-  adopting: boolean;
-  dragHover: boolean;
-  /** seeded from widgetParams, refreshed by InstallGetUploads */
+function isReservedFolder(path: string | undefined): boolean {
+  if (!path) {
+    return false;
+  }
+  const split = splitFolderPath(path);
+  return !!split && split.name.toLowerCase() === ReservedFolderName;
+}
+
+function uploadToOption(u: Upload, incompatible?: boolean): UploadOption {
+  return {
+    label: formatUploadTitle(u),
+    value: u.id,
+    upload: u,
+    incompatible,
+  };
+}
+
+interface PickFolderProps {
+  location: InstallLocationSummary | undefined;
+  onChooseFolder: () => void;
+  onPickFolder: (path: string) => void;
+  onBrowseLocation: () => void;
+}
+
+const PickFolder = ({
+  location,
+  onChooseFolder,
+  onPickFolder,
+  onBrowseLocation,
+}: PickFolderProps) => {
+  const [dragHover, setDragHover] = useState(false);
+
+  const onDragOver = (ev: React.DragEvent) => {
+    ev.preventDefault();
+    setDragHover(true);
+  };
+
+  const onDrop = (ev: React.DragEvent) => {
+    ev.preventDefault();
+    setDragHover(false);
+    const file = ev.dataTransfer.files?.[0];
+    if (!file) {
+      return;
+    }
+    const path = electron.getPathForFile(file);
+    if (path) {
+      onPickFolder(path);
+    }
+  };
+
+  return (
+    <>
+      <DropZone
+        className={dragHover ? "dragover" : ""}
+        onDragOver={onDragOver}
+        onDragLeave={() => setDragHover(false)}
+        onDrop={onDrop}
+      >
+        <Icon icon="folder-open" className="drop-icon" />
+        <div className="drop-hint">{T(_("adopt_install.drop_hint"))}</div>
+        <Button primary icon="folder-open" onClick={onChooseFolder}>
+          {T(_("adopt_install.choose_folder"))}
+        </Button>
+      </DropZone>
+      <RequirementDiv>
+        {T(_("adopt_install.folder_requirement"))}
+        <div>
+          {location ? <code>{location.path}</code> : null}
+          <RequirementLink
+            label={T(_("adopt_install.open_location"))}
+            onClick={onBrowseLocation}
+          />
+        </div>
+      </RequirementDiv>
+    </>
+  );
+};
+
+interface ConfirmProps {
   game: Game;
-  /** uploads compatible with the current platform */
-  uploads?: Upload[];
-  /** platform compatibility is advisory here - the user supplies the files */
-  incompatibleUploads?: Upload[];
-  installLocations: InstallLocationSummary[];
-  error?: Error;
-  log?: string;
-
-  pickedUploadId?: number;
-  pickedFolderPath?: string;
-  /** undefined while the receipt probe for pickedFolderPath is in flight */
-  hasReceipt?: boolean;
+  uploads: Upload[] | undefined;
+  incompatibleUploads: Upload[] | undefined;
+  pickedUploadId: number | undefined;
+  onPickUpload: (uploadId: number) => void;
 }
 
-export default injectIntl(
-  hook((map) => ({
-    defaultInstallLocation: map((rs) => rs.preferences.defaultInstallLocation),
-    profileId: map((rs) => (rs.profile.profile ? rs.profile.profile.id : null)),
-    systemPlatform: map((rs) => rs.system.platform),
-  }))(AdoptInstall)
+const Confirm = ({
+  game,
+  uploads,
+  incompatibleUploads,
+  pickedUploadId,
+  onPickUpload,
+}: ConfirmProps) => {
+  const uploadOptions: UploadOption[] = [
+    ...(uploads ?? []).map((u) => uploadToOption(u)),
+    ...(incompatibleUploads ?? []).map((u) => uploadToOption(u, true)),
+  ];
+
+  const onUploadChange = (item: UploadOption) => {
+    if (typeof item.value === "number") {
+      onPickUpload(item.value);
+    }
+  };
+
+  return (
+    <>
+      <UploadQuestionDiv>
+        <div>{T(_("adopt_install.which_download"))}</div>
+        <SimpleSelect
+          onChange={onUploadChange}
+          value={uploadOptions.find((o) => o.value === pickedUploadId)}
+          options={uploadOptions}
+          OptionComponent={UploadOptionComponent}
+        />
+      </UploadQuestionDiv>
+      <CautionCallout>
+        <Icon icon="warning" />
+        <span>{T(_("adopt_install.caution", { title: game.title }))}</span>
+      </CautionCallout>
+    </>
+  );
+};
+
+interface ProblemProps {
+  reserved: boolean;
+  hasReceipt: boolean | undefined;
+  location: InstallLocationSummary | undefined;
+  onScanLocations: () => void;
+  onBrowseLocation: () => void;
+}
+
+const Problem = ({
+  reserved,
+  hasReceipt,
+  location,
+  onScanLocations,
+  onBrowseLocation,
+}: ProblemProps) => {
+  if (reserved) {
+    return (
+      <ProblemBox>
+        <div className="problem">{T(_("adopt_install.reserved_folder"))}</div>
+      </ProblemBox>
+    );
+  }
+  if (hasReceipt) {
+    return (
+      <ProblemBox>
+        <div className="problem">
+          {T(_("adopt_install.folder_has_receipt"))}
+        </div>
+        <div className="fix">
+          {T(_("adopt_install.folder_has_receipt_hint"))}
+        </div>
+        <div>
+          <Button
+            icon="search"
+            label={T(["preferences.scan_install_locations"])}
+            onClick={onScanLocations}
+          />
+        </div>
+      </ProblemBox>
+    );
+  }
+  return (
+    <ProblemBox>
+      <div className="problem">
+        {T(_("adopt_install.folder_outside_location"))}
+      </div>
+      {location ? (
+        <div className="fix">
+          {T(_("adopt_install.move_folder_hint", { location: location.path }))}
+        </div>
+      ) : null}
+      <div>
+        <Button
+          icon="folder-open"
+          label={T(_("adopt_install.browse_location"))}
+          onClick={onBrowseLocation}
+        />
+      </div>
+    </ProblemBox>
+  );
+};
+
+const AdoptError = ({
+  error,
+  onShowError,
+}: {
+  error: Error;
+  onShowError: () => void;
+}) => (
+  <ErrorContainer>
+    <ErrorParagraph>
+      <Icon icon="error" /> {T(formatError(error))}
+    </ErrorParagraph>
+    <ErrorButtons>
+      <Button label={T(["grid.item.view_details"])} onClick={onShowError} />
+    </ErrorButtons>
+  </ErrorContainer>
 );
+
+type Props = ModalWidgetProps<AdoptInstallParams, AdoptInstallResponse>;
+
+const AdoptInstall = ({ modal }: Props) => {
+  const dispatch = useAppDispatch();
+  const intl = useIntl();
+  const defaultInstallLocation = useAppSelector(
+    (rs) => rs.preferences.defaultInstallLocation
+  );
+  const profileId = useAppSelector((rs) => rs.profile.profile?.id);
+  const systemPlatform = useAppSelector((rs) => rs.system.platform);
+
+  const [busy, setBusy] = useState(true);
+  const [adopting, setAdopting] = useState(false);
+  // seeded from widgetParams, refreshed by InstallGetUploads
+  const [game, setGame] = useState(modal.widgetParams.game);
+  // uploads compatible with the current platform
+  const [uploads, setUploads] = useState<Upload[]>();
+  // platform compatibility is advisory here - the user supplies the files
+  const [incompatibleUploads, setIncompatibleUploads] = useState<Upload[]>();
+  const [installLocations, setInstallLocations] = useState<
+    InstallLocationSummary[]
+  >([]);
+  const [error, setError] = useState<Error>();
+  const [log, setLog] = useState<string>();
+  const [pickedUploadId, setPickedUploadId] = useState<number>();
+  const [pickedFolderPath, setPickedFolderPath] = useState<string>();
+  // undefined while the receipt probe for pickedFolderPath is in flight
+  const [hasReceipt, setHasReceipt] = useState<boolean>();
+  // tells a receipt probe whether its folder is still the picked one
+  const latestPickedFolder = useRef<string>();
+
+  const loadInstallLocations = () => {
+    doAsync(async () => {
+      try {
+        const res = await rcall(messages.InstallLocationsList, {});
+        setInstallLocations(res.installLocations);
+      } catch (e) {
+        setError(asError(e));
+      }
+    });
+  };
+
+  useWatcher((watcher) => {
+    watcher.on(actions.installLocationsChanged, async () => {
+      loadInstallLocations();
+    });
+  });
+
+  useEffect(() => {
+    loadInstallLocations();
+
+    doAsync(async () => {
+      try {
+        const res = await rcall(messages.InstallGetUploads, {
+          gameId: game.id,
+          profileId,
+        });
+        const incompatible = res.incompatibleUploads ?? [];
+        const requestedId = modal.widgetParams.uploadId;
+        const all = [...res.uploads, ...incompatible];
+        setGame(res.game);
+        setUploads(res.uploads);
+        setIncompatibleUploads(incompatible);
+        setPickedUploadId(
+          (requestedId && all.find((u) => u.id === requestedId)?.id) ||
+            (all.length > 0 ? all[0].id : undefined)
+        );
+      } catch (e) {
+        setError(asError(e));
+      }
+      setBusy(false);
+    });
+  }, []);
+
+  const defaultLocation =
+    installLocations.find((il) => il.id === defaultInstallLocation) ??
+    installLocations[0];
+  const match = matchFolder(
+    pickedFolderPath,
+    installLocations,
+    systemPlatform === Platform.Windows
+  );
+  const reserved = isReservedFolder(pickedFolderPath);
+  const canAdopt =
+    !busy &&
+    !adopting &&
+    !!pickedUploadId &&
+    // undefined means the receipt probe is still running
+    hasReceipt === false &&
+    !!match &&
+    !reserved;
+
+  const close = () => {
+    dispatch(actions.closeModal({ wind: modal.wind, id: modal.id }));
+  };
+
+  const pickFolder = (path: string) => {
+    latestPickedFolder.current = path;
+    setPickedFolderPath(path);
+    setError(undefined);
+    setHasReceipt(undefined);
+    doAsync(async () => {
+      let found = false;
+      try {
+        await files.readTextFile(`${path}/.itch/receipt.json.gz`);
+        found = true;
+      } catch (e) {
+        // no receipt - the folder is adoptable
+      }
+      if (latestPickedFolder.current === path) {
+        setHasReceipt(found);
+      }
+    });
+  };
+
+  const onChooseFolder = () => {
+    doAsync(async () => {
+      const filePaths = await electron.showOpenDialog({
+        title: TString(intl, _("adopt_install.choose_folder_title")),
+        properties: ["openDirectory"],
+        defaultPath: defaultLocation?.path,
+      });
+      if (!filePaths || filePaths.length === 0) {
+        return;
+      }
+      pickFolder(filePaths[0]);
+    });
+  };
+
+  const onScanLocations = () => {
+    dispatch(
+      actions.closeModal({
+        wind: modal.wind,
+        id: modal.id,
+        action: actions.scanInstallLocations({}),
+      })
+    );
+  };
+
+  const onBrowseLocation = () => {
+    if (defaultLocation) {
+      dispatch(actions.browseInstallLocation({ id: defaultLocation.id }));
+    }
+  };
+
+  const onShowError = () => {
+    dispatch(
+      actions.openModal(
+        modals.showError.make({
+          wind: ambientWind(),
+          title: ["prompt.install_error.title"],
+          message: TString(intl, formatError(error)),
+          widgetParams: {
+            game,
+            rawError: error,
+            log: log || "",
+          },
+          buttons: ["ok"],
+        })
+      )
+    );
+  };
+
+  const onAdopt = () => {
+    if (!match || !pickedUploadId) {
+      return;
+    }
+
+    setAdopting(true);
+    setError(undefined);
+    doAsync(async () => {
+      const { wind, id } = modal;
+      // block the header X and Escape while butler takes ownership of
+      // the folder; closing mid-RPC would not stop it
+      dispatch(actions.setModalUnclosable({ wind, id, unclosable: true }));
+      const recLogger = recordingLogger(logger);
+      try {
+        await rcall(
+          messages.InstallAdopt,
+          {
+            gameId: game.id,
+            uploadId: pickedUploadId,
+            installLocationId: match.location.id,
+            installFolderName: match.name,
+            profileId,
+          },
+          [hookLogging(recLogger)]
+        );
+        close();
+        dispatch(actions.newItemsImported({}));
+        dispatch(
+          actions.statusMessage({
+            message: ["adopt_install.success", { title: game.title }],
+          })
+        );
+      } catch (e) {
+        logger.error(`While adopting folder: ${getErrorStack(e)}`);
+        dispatch(actions.setModalUnclosable({ wind, id, unclosable: false }));
+        setAdopting(false);
+        setError(asError(e));
+        setLog(recLogger.getLog());
+      }
+    });
+  };
+
+  let main: JSX.Element;
+  if (busy || adopting) {
+    main = (
+      <LoadingStateDiv>
+        {adopting
+          ? T(_("adopt_install.linking_folder"))
+          : T(["sidebar.loading"])}
+        <FilterSpacer />
+        <Floater />
+      </LoadingStateDiv>
+    );
+  } else if (error && (!uploads || installLocations.length === 0)) {
+    // the form below is a dead end without uploads and locations
+    main = <AdoptError error={error} onShowError={onShowError} />;
+  } else if (
+    uploads &&
+    uploads.length + (incompatibleUploads?.length ?? 0) === 0
+  ) {
+    main = <HintParagraph>{T(_("adopt_install.no_uploads"))}</HintParagraph>;
+  } else if (!pickedFolderPath) {
+    main = (
+      <PickFolder
+        location={defaultLocation}
+        onChooseFolder={onChooseFolder}
+        onPickFolder={pickFolder}
+        onBrowseLocation={onBrowseLocation}
+      />
+    );
+  } else {
+    const valid = !!match && !reserved && !hasReceipt;
+    main = (
+      <>
+        <FolderRow className={valid ? "" : "invalid"}>
+          {valid ? (
+            <Icon icon="folder-open" />
+          ) : (
+            <Icon icon="warning" className="invalid-icon" />
+          )}
+          <span className="path">{pickedFolderPath}</span>
+          {valid ? <Icon icon="checkmark" className="ok" /> : null}
+          <Filler />
+          <Link
+            label={T(_("adopt_install.change_folder"))}
+            onClick={onChooseFolder}
+          />
+        </FolderRow>
+        {!valid ? (
+          <Problem
+            reserved={reserved}
+            hasReceipt={hasReceipt}
+            location={defaultLocation}
+            onScanLocations={onScanLocations}
+            onBrowseLocation={onBrowseLocation}
+          />
+        ) : error ? (
+          <AdoptError error={error} onShowError={onShowError} />
+        ) : (
+          <Confirm
+            game={game}
+            uploads={uploads}
+            incompatibleUploads={incompatibleUploads}
+            pickedUploadId={pickedUploadId}
+            onPickUpload={setPickedUploadId}
+          />
+        )}
+      </>
+    );
+  }
+
+  const coverUrl = game.stillCoverUrl || game.coverUrl;
+
+  return (
+    <AdoptInstallDiv>
+      <IntroDiv>
+        {coverUrl ? <CoverImg src={coverUrl} /> : null}
+        <IntroText>
+          <div className="title">{T(_("adopt_install.title"))}</div>
+          <div className="explainer">{T(_("adopt_install.intro"))}</div>
+        </IntroText>
+      </IntroDiv>
+      {main}
+      <ModalButtons>
+        <Button onClick={close} disabled={adopting}>
+          {T(["prompt.action.cancel"])}
+        </Button>
+        <Filler />
+        <Button disabled={!canAdopt} icon="link" primary onClick={onAdopt}>
+          {T(_("adopt_install.link_button"))}
+        </Button>
+      </ModalButtons>
+    </AdoptInstallDiv>
+  );
+};
+
+export default AdoptInstall;
