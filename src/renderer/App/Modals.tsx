@@ -53,6 +53,10 @@ const ModalDialog = styled.dialog.withConfig({
   }
 
   .content {
+    &[hidden] {
+      display: none;
+    }
+
     min-width: 600px;
     max-width: 90vw;
     max-height: 90vh;
@@ -255,6 +259,8 @@ const BigButtonsDiv = styled.div`
 
 type WidgetPayload = typeof actions.modalResponse.payload;
 
+const noModals: Modal[] = [];
+
 const focusable =
   "button:not(:disabled), [href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex='-1'])";
 type OnButton = (button: ModalButton) => void;
@@ -443,29 +449,35 @@ const ModalContent = ({
 
 const Modals = () => {
   const dispatch = useAppDispatch();
-  const modal = useAppSelector(
-    (rs): Modal | undefined => ambientWindState(rs)?.modals[0]
+  // the whole stack stays mounted so a modal keeps its state while another
+  // one is open on top of it. Only the first, the one on top, is shown
+  const modals = useAppSelector(
+    (rs) => ambientWindState(rs)?.modals ?? noModals
   );
-  // what the widget wants sent back when a "widgetResponse" button is used.
-  // Only read on click, and widgets set it while they render, so it's a ref.
-  // Tagged with the modal it came from so the next modal can't send it
-  const widgetPayload = useRef<{ modalId?: string; payload: WidgetPayload }>();
+  const modal: Modal | undefined = modals[0];
+  // what each widget wants sent back when a "widgetResponse" button is
+  // used, by modal id. Only read on click, and widgets set it while they
+  // render, so it's a ref
+  const widgetPayloads = useRef(new Map<string | undefined, WidgetPayload>());
   const updatePayload = useCallback(
     (modalId: string | undefined, payload: WidgetPayload) => {
-      widgetPayload.current = { modalId, payload };
+      widgetPayloads.current.set(modalId, payload);
     },
     []
   );
+  useLayoutEffect(() => {
+    for (const id of widgetPayloads.current.keys()) {
+      if (!modals.some((m) => m.id === id)) {
+        widgetPayloads.current.delete(id);
+      }
+    }
+  }, [modals]);
   const dialog = useRef<HTMLDialogElement>(null);
 
   const onButton: OnButton = (button) => {
-    const own =
-      widgetPayload.current?.modalId === modal?.id
-        ? widgetPayload.current?.payload
-        : null;
     const action =
       button.action === "widgetResponse"
-        ? actions.modalResponse(own ?? null)
+        ? actions.modalResponse(widgetPayloads.current.get(modal?.id) ?? null)
         : (button.action as Action<any>);
     dispatch(actions.closeModal({ wind: ambientWind(), action }));
   };
@@ -478,21 +490,43 @@ const Modals = () => {
 
   // keeps the native dialog in step with the store
   const shownId = useRef<string>();
+  // the last focused element of each modal, so focus can go back there
+  // when the modal on top of it closes
+  const lastFocus = useRef(new Map<string | undefined, HTMLElement>());
   useLayoutEffect(() => {
     const el = dialog.current;
     if (!el) {
       return;
     }
-    const replaced = !!modal && el.open && shownId.current !== modal.id;
+    const topChanged = shownId.current !== modal?.id;
     shownId.current = modal?.id;
+    for (const id of lastFocus.current.keys()) {
+      if (!modals.some((m) => m.id === id)) {
+        lastFocus.current.delete(id);
+      }
+    }
+
+    // read before showModal, which focuses the first control and so
+    // counts as this modal's last focus
+    const before = lastFocus.current.get(modal?.id);
     if (modal && !el.open) {
       el.showModal();
     } else if (!modal && el.open) {
       el.close();
-    } else if (replaced && !el.contains(document.activeElement)) {
-      // the focused element went away with the previous modal, and
-      // showModal only moves focus when the dialog opens
-      (el.querySelector<HTMLElement>(focusable) ?? el).focus();
+    }
+    if (!modal || !topChanged) {
+      return;
+    }
+
+    if (before?.isConnected) {
+      before.focus();
+      if (document.activeElement === before) {
+        return;
+      }
+    }
+    const shown = el.querySelector(":scope > .content:not([hidden])");
+    if (!shown?.contains(document.activeElement)) {
+      (shown?.querySelector<HTMLElement>(focusable) ?? el).focus();
     }
   });
 
@@ -523,11 +557,21 @@ const Modals = () => {
       }
     };
 
+    const onFocusIn = (e: FocusEvent) => {
+      const target = e.target as HTMLElement;
+      const content = target.closest<HTMLElement>(".content[data-modal-id]");
+      if (content) {
+        lastFocus.current.set(content.dataset.modalId, target);
+      }
+    };
+
     el.addEventListener("cancel", onCancel);
     el.addEventListener("close", onClose);
+    el.addEventListener("focusin", onFocusIn);
     return () => {
       el.removeEventListener("cancel", onCancel);
       el.removeEventListener("close", onClose);
+      el.removeEventListener("focusin", onFocusIn);
     };
   }, []);
 
@@ -557,20 +601,22 @@ const Modals = () => {
 
   return (
     <ModalDialog ref={dialog}>
-      {modal && (
-        // keyed so a modal never starts with the previous one's widget
-        // state or scroll position, even when both use the same widget
+      {modals.map((m, index) => (
+        // keyed so a modal never starts with another one's widget state
+        // or scroll position, even when both use the same widget
         <div
-          key={modal.id}
-          className={classNames("content", { fullscreen: modal.fullscreen })}
+          key={m.id}
+          data-modal-id={m.id}
+          hidden={index > 0}
+          className={classNames("content", { fullscreen: m.fullscreen })}
         >
           <ModalContent
-            modal={modal}
+            modal={m}
             onButton={onButton}
             updatePayload={updatePayload}
           />
         </div>
-      )}
+      ))}
       {/* the dialog is in the browser's top layer, where Layout's
           tooltip instance can't paint */}
       {modal && <HintTooltip />}
