@@ -110,6 +110,7 @@ const ManageGame = ({ modal }: Props) => {
     dispatch(
       actions.closeModal({
         wind: ambientWind(),
+        id: modal.id,
         action: actions.manageCave({ caveId, fromManageGame: true }),
       })
     );

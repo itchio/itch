@@ -839,9 +839,6 @@ export const actions = wireActions({
     message: LocalizedString;
   }>(),
   dismissStatusMessage: action<{}>(),
-  commandOk: action<{
-    wind: string;
-  }>(),
   commandBack: action<{
     wind: string;
   }>(),

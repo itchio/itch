@@ -1,5 +1,6 @@
 import { asError } from "common/butlerd/errors";
 import { actions } from "common/actions";
+import { ambientWind } from "common/util/navigation";
 import * as messages from "common/butlerd/messages";
 import {
   SecretSettingsParams,
@@ -45,7 +46,7 @@ const ControlsDiv = styled.div`
 type Props = ModalWidgetProps<SecretSettingsParams, SecretSettingsResponse>;
 
 // debug tools behind a secret click
-const SecretSettings = (_props: Props) => {
+const SecretSettings = ({ modal }: Props) => {
   const dispatch = useAppDispatch();
   const store = useStore<RootState>();
   const reduxLoggingEnabled = useAppSelector(
@@ -144,7 +145,7 @@ const SecretSettings = (_props: Props) => {
 
   const onOpenCrashy = () => {
     dispatch(actions.navigate({ wind: "root", url: "itch://crashy" }));
-    dispatch(actions.closeModal({ wind: "root" }));
+    dispatch(actions.closeModal({ wind: ambientWind(), id: modal.id }));
   };
 
   const onSimulateLaunchCrash = () => {
@@ -209,7 +210,7 @@ const SecretSettings = (_props: Props) => {
         versionPrefix: butlerState.versionPrefix,
       })
     );
-    dispatch(actions.closeModal({ wind: "root" }));
+    dispatch(actions.closeModal({ wind: ambientWind(), id: modal.id }));
     dispatch(actions.statusMessage({ message: "Butler restarted!" }));
   };
 

@@ -793,20 +793,25 @@ function hookNativeWindow(
     store.dispatch(actions.windClosed({ wind }));
   });
 
+  // an Escape that started on a modal belongs to the native dialog, even
+  // if the modal is gone by the time the key is released
+  let escapeForModal = false;
   nativeWindow.webContents.on(
     "before-input-event",
     (ev: Electron.Event, input: Electron.Input) => {
-      if (input.type === "keyUp") {
-        if (input.key === "Enter") {
-          store.dispatch(actions.commandOk({ wind }));
-        } else if (input.key === "Escape") {
-          // Check if a modal is open - if so, let the native dialog handle Escape
-          const windState = store.getState().winds[wind];
-          const hasModal = windState?.modals?.length > 0;
-          if (!hasModal) {
-            store.dispatch(actions.commandBack({ wind }));
-          }
+      if (input.key !== "Escape") {
+        return;
+      }
+      const hasModal = store.getState().winds[wind]?.modals?.length > 0;
+      if (input.type === "keyDown") {
+        if (!input.isAutoRepeat) {
+          escapeForModal = hasModal;
         }
+      } else if (input.type === "keyUp") {
+        if (!escapeForModal && !hasModal) {
+          store.dispatch(actions.commandBack({ wind }));
+        }
+        escapeForModal = false;
       }
     }
   );

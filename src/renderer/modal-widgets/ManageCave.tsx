@@ -167,7 +167,7 @@ const ManageCave = ({ modal }: Props) => {
   const closeAnd = (
     action: Parameters<typeof actions.closeModal>[0]["action"]
   ) => {
-    dispatch(actions.closeModal({ wind: ambientWind(), action }));
+    dispatch(actions.closeModal({ wind: ambientWind(), id: modal.id, action }));
   };
 
   const onSwitchVersion = () =>

@@ -307,6 +307,7 @@ const PickManifestAction = ({ modal }: Props) => {
     dispatch(
       actions.closeModal({
         wind: ambientWind(),
+        id: modal.id,
         action: modals.pickManifestAction.action({ index, remember }),
       })
     );
@@ -363,7 +364,9 @@ const PickManifestAction = ({ modal }: Props) => {
       </BodyRow>
       <ModalButtons>
         <Button
-          onClick={() => dispatch(actions.closeModal({ wind: ambientWind() }))}
+          onClick={() =>
+            dispatch(actions.closeModal({ wind: ambientWind(), id: modal.id }))
+          }
         >
           {T(["prompt.action.cancel"])}
         </Button>

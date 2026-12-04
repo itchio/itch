@@ -144,6 +144,7 @@ const SwitchVersionCave = ({ modal }: Props) => {
     dispatch(
       actions.closeModal({
         wind: ambientWind(),
+        id: modal.id,
         action: actions.modalResponse(res),
       })
     );

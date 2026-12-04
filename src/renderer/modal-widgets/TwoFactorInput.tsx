@@ -79,6 +79,7 @@ const TwoFactorInput = ({ modal, updatePayload }: Props) => {
           maxLength={CODE_MAX_LENGTH}
           onKeyDown={(ev) => {
             if (ev.key === "Enter") {
+              ev.preventDefault();
               onContinue();
             }
           }}

@@ -5,7 +5,7 @@ import { specToButton } from "common/helpers/spec-to-button";
 import modals from "renderer/modals";
 import { Action, Modal, ModalButton, ModalButtonSpec } from "common/types";
 import { ambientWind, ambientWindState } from "common/util/navigation";
-import React, { useCallback, useLayoutEffect, useRef } from "react";
+import React, { useCallback, useLayoutEffect, useRef, useState } from "react";
 import HintTooltip from "renderer/App/HintTooltip";
 import Button from "renderer/basics/Button";
 import { HoverCover } from "renderer/basics/Cover";
@@ -19,7 +19,6 @@ import RowButton, {
 } from "renderer/basics/RowButton";
 import TimeAgo from "renderer/basics/TimeAgo";
 import { useAppDispatch, useAppSelector } from "renderer/hooks/redux";
-import { useWatcher } from "renderer/hooks/useWatcher";
 import { modalWidgets } from "renderer/modal-widgets";
 import styled, * as styles from "renderer/styles";
 import { T } from "renderer/t";
@@ -270,6 +269,21 @@ interface ButtonsProps {
   onButton: OnButton;
 }
 
+const isPrimary = (button: ModalButton) => button.className !== "secondary";
+
+/**
+ * The button a modal opens with focus on, so Enter presses it: the only
+ * primary one. Modals with big buttons, several primary buttons or none
+ * don't have one.
+ */
+function enterButton(modal: Modal): ModalButton | null {
+  if (modal.bigButtons && modal.bigButtons.length > 0) {
+    return null;
+  }
+  const primary = (modal.buttons ?? []).map(specToButton).filter(isPrimary);
+  return primary.length === 1 ? primary[0] : null;
+}
+
 const BigButtons = ({ buttons, onButton }: ButtonsProps) => (
   <BigButtonsDiv>
     {buttons.map((buttonSpec, index) => {
@@ -311,7 +325,11 @@ const BigButtons = ({ buttons, onButton }: ButtonsProps) => (
   </BigButtonsDiv>
 );
 
-const NormalButtons = ({ buttons, onButton }: ButtonsProps) => {
+const NormalButtons = ({
+  buttons,
+  onButton,
+  enter,
+}: ButtonsProps & { enter: ModalButton | null }) => {
   const leftButtons: JSX.Element[] = [];
   const rightButtons: JSX.Element[] = [];
 
@@ -322,7 +340,8 @@ const NormalButtons = ({ buttons, onButton }: ButtonsProps) => {
     (button.left ? leftButtons : rightButtons).push(
       <Button
         id={id}
-        primary={className !== "secondary"}
+        className={button === enter ? "modal-enter" : undefined}
+        primary={isPrimary(button)}
         key={index}
         onClick={() => onButton(button)}
         icon={icon}
@@ -332,7 +351,7 @@ const NormalButtons = ({ buttons, onButton }: ButtonsProps) => {
   });
 
   return (
-    <ButtonsDiv>
+    <ButtonsDiv className="modal-buttons">
       {leftButtons}
       <Filler />
       {rightButtons}
@@ -390,7 +409,7 @@ const ModalContent = ({
       dispatch(
         actions.openModal(
           modals.exploreJson.make({
-            wind: "root",
+            wind: ambientWind(),
             title: "Modal payload",
             message: "",
             widgetParams: {
@@ -412,9 +431,12 @@ const ModalContent = ({
         <Filler />
         {modal.unclosable ? null : (
           <IconButton
+            className="modal-close"
             icon="cross"
             onClick={() =>
-              dispatch(actions.closeModal({ wind: ambientWind() }))
+              dispatch(
+                actions.closeModal({ wind: ambientWind(), id: modal.id })
+              )
             }
           />
         )}
@@ -441,7 +463,11 @@ const ModalContent = ({
       ) : null}
 
       {buttons.length > 0 ? (
-        <NormalButtons buttons={buttons} onButton={onButton} />
+        <NormalButtons
+          buttons={buttons}
+          onButton={onButton}
+          enter={enterButton(modal)}
+        />
       ) : null}
     </ModalsDiv>
   );
@@ -479,16 +505,21 @@ const Modals = () => {
       button.action === "widgetResponse"
         ? actions.modalResponse(widgetPayloads.current.get(modal?.id) ?? null)
         : (button.action as Action<any>);
-    dispatch(actions.closeModal({ wind: ambientWind(), action }));
+    // by id: main may already have a newer modal on top that hasn't
+    // rendered here yet
+    dispatch(
+      actions.closeModal({ wind: ambientWind(), id: modal?.id, action })
+    );
   };
 
   // for the listeners below, which are set up once
-  const latest = useRef({ modal, onButton });
+  const latest = useRef({ modal });
   useLayoutEffect(() => {
-    latest.current = { modal, onButton };
+    latest.current = { modal };
   });
 
   // keeps the native dialog in step with the store
+  const [mounted, setMounted] = useState(false);
   const shownId = useRef<string>();
   // the last focused element of each modal, so focus can go back there
   // when the modal on top of it closes
@@ -498,8 +529,6 @@ const Modals = () => {
     if (!el) {
       return;
     }
-    const topChanged = shownId.current !== modal?.id;
-    shownId.current = modal?.id;
     for (const id of lastFocus.current.keys()) {
       if (!modals.some((m) => m.id === id)) {
         lastFocus.current.delete(id);
@@ -509,24 +538,40 @@ const Modals = () => {
     // read before showModal, which focuses the first control and so
     // counts as this modal's last focus
     const before = lastFocus.current.get(modal?.id);
+    // keeps Escape from closing it, where the browser supports that
+    (el as any).closedBy = modal?.unclosable ? "none" : "closerequest";
     if (modal && !el.open) {
       el.showModal();
     } else if (!modal && el.open) {
       el.close();
     }
+    if (mounted !== !!modal) {
+      // the contents mount in a second pass, once the dialog is open:
+      // an autoFocus inside a closed dialog does nothing
+      setMounted(!!modal);
+      return;
+    }
+    const topChanged = shownId.current !== modal?.id;
+    shownId.current = modal?.id;
     if (!modal || !topChanged) {
       return;
     }
 
-    if (before?.isConnected) {
+    if (before?.isConnected && !before.closest(".modal-close")) {
       before.focus();
       if (document.activeElement === before) {
         return;
       }
     }
+    // showModal focuses the first control, which is the close button.
+    // Prefer the button Enter would press, unless a widget took focus
     const shown = el.querySelector(":scope > .content:not([hidden])");
-    if (!shown?.contains(document.activeElement)) {
-      (shown?.querySelector<HTMLElement>(focusable) ?? el).focus();
+    const active = document.activeElement;
+    if (!shown?.contains(active) || active?.closest(".modal-close")) {
+      const target =
+        shown?.querySelector<HTMLElement>(".modal-enter:not(:disabled)") ??
+        shown?.querySelector<HTMLElement>(focusable);
+      (target ?? el).focus();
     }
   });
 
@@ -552,9 +597,16 @@ const Modals = () => {
         return;
       }
       const { modal } = latest.current;
-      if (modal) {
-        dispatch(actions.closeModal({ wind: ambientWind(), id: modal.id }));
+      if (!modal) {
+        return;
       }
+      if (modal.unclosable) {
+        // without closedBy the browser closes on a second Escape even
+        // when the first cancel was refused
+        el.showModal();
+        return;
+      }
+      dispatch(actions.closeModal({ wind: ambientWind(), id: modal.id }));
     };
 
     const onFocusIn = (e: FocusEvent) => {
@@ -565,43 +617,38 @@ const Modals = () => {
       }
     };
 
+    // A held Enter only counts for the modal it was first pressed on. The
+    // next one opens with focus on a button or list that Enter activates,
+    // so its repeats are dropped before anything sees them
+    let enterPressedOn: string | undefined;
+    const onKeyDownCapture = (e: KeyboardEvent) => {
+      if (e.key !== "Enter") {
+        return;
+      }
+      const top = latest.current.modal?.id;
+      if (!e.repeat) {
+        enterPressedOn = top;
+      } else if (top !== enterPressedOn) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    };
+
     el.addEventListener("cancel", onCancel);
     el.addEventListener("close", onClose);
     el.addEventListener("focusin", onFocusIn);
+    document.addEventListener("keydown", onKeyDownCapture, true);
     return () => {
       el.removeEventListener("cancel", onCancel);
       el.removeEventListener("close", onClose);
       el.removeEventListener("focusin", onFocusIn);
+      document.removeEventListener("keydown", onKeyDownCapture, true);
     };
   }, []);
 
-  useWatcher((watcher) => {
-    watcher.on(actions.commandOk, async () => {
-      const { modal, onButton } = latest.current;
-      if (!modal) {
-        return;
-      }
-
-      if (modal.bigButtons && modal.bigButtons.length > 0) {
-        // 'ok' does nothing when there's big buttons
-        return;
-      }
-
-      if (modal.buttons && modal.buttons.length > 0) {
-        const primaryButtons = modal.buttons
-          .map(specToButton)
-          .filter((b) => !b.className || !/secondary/.test(b.className));
-        // if there's more than one primary button, or none at all, 'ok' does nothing
-        if (primaryButtons.length === 1) {
-          onButton(primaryButtons[0]);
-        }
-      }
-    });
-  });
-
   return (
     <ModalDialog ref={dialog}>
-      {modals.map((m, index) => (
+      {(mounted ? modals : noModals).map((m, index) => (
         // keyed so a modal never starts with another one's widget state
         // or scroll position, even when both use the same widget
         <div
@@ -619,7 +666,7 @@ const Modals = () => {
       ))}
       {/* the dialog is in the browser's top layer, where Layout's
           tooltip instance can't paint */}
-      {modal && <HintTooltip />}
+      {mounted && modal && <HintTooltip />}
     </ModalDialog>
   );
 };

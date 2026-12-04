@@ -33,6 +33,10 @@ export default function (watcher: Watcher) {
     let modal: Modal | undefined = modals[0];
     if (id) {
       modal = modals.find((m) => m.id === id);
+      if (!modal) {
+        // already closed, e.g. a double click. Its action ran the first time
+        return;
+      }
     }
 
     let response: any = null;
