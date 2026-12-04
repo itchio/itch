@@ -371,7 +371,9 @@ const GameCollections = ({ modal }: Props) => {
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
 
-  const load = () => {
+  // after a save that failed partway, keepChecked keeps what the user
+  // picked, so only what didn't go through is still pending
+  const load = (keepChecked = false) => {
     if (!profileId) {
       return;
     }
@@ -384,12 +386,15 @@ const GameCollections = ({ modal }: Props) => {
           gameId: game.id,
         });
         const collections = res.items ?? [];
-        const checked: Checked = {};
-        for (const c of collections) {
-          checked[c.id] = !!c.hasGame;
-        }
         setCollections(collections);
-        setChecked(checked);
+        setChecked((picked) => {
+          const checked: Checked = {};
+          for (const c of collections) {
+            checked[c.id] =
+              keepChecked && c.id in picked ? picked[c.id] : !!c.hasGame;
+          }
+          return checked;
+        });
       } catch (e) {
         setError(e as Error);
       }
@@ -397,7 +402,7 @@ const GameCollections = ({ modal }: Props) => {
     });
   };
 
-  useEffect(load, []);
+  useEffect(() => load(), []);
 
   const { adds, removes } = getDiff(collections, checked);
   const hasChanges =
@@ -432,6 +437,8 @@ const GameCollections = ({ modal }: Props) => {
     if (
       newTitle === "" ||
       exactMatchExists(newTitle, collections, newCollections) ||
+      // the list to check the title against isn't there yet
+      loading ||
       saving
     ) {
       return;
@@ -495,7 +502,7 @@ const GameCollections = ({ modal }: Props) => {
         }
         updateSaving(false, getErrorMessage(e));
         // show what actually went through
-        load();
+        load(true);
         return;
       }
 
@@ -526,7 +533,8 @@ const GameCollections = ({ modal }: Props) => {
           ref={filterRef}
           value={filter}
           placeholder={TString(intl, ["collection.dialog.filter_placeholder"])}
-          disabled={loading || saving}
+          // not disabled while loading, which would refuse the autoFocus
+          disabled={saving}
           onChange={(ev) => setFilter(ev.target.value)}
           onKeyDown={onFilterKeyDown}
           autoFocus
@@ -576,7 +584,8 @@ const GameCollections = ({ modal }: Props) => {
         <Button
           primary
           onClick={onSave}
-          disabled={loading || saving || !hasChanges}
+          // after a failed load the pending changes can't be trusted
+          disabled={loading || saving || !!error || !hasChanges}
         >
           {saving ? <LoadingCircle progress={-1} /> : null}
           {T(["prompt.action.save"])}

@@ -310,6 +310,10 @@ const SaveError = styled.div`
   line-height: 1.35;
 `;
 
+const GeneralError = styled(SaveError)`
+  margin-bottom: 12px;
+`;
+
 type TriState = "inherit" | "on" | "off";
 
 function toTriState(value: boolean | undefined): TriState {
@@ -362,7 +366,16 @@ const fieldId = (caveId: string, name: string) => `cave-${caveId}-${name}`;
 const hintId = (caveId: string, name: string) =>
   `${fieldId(caveId, name)}-hint`;
 
+const sameNames = (a: string[], b: string[]) =>
+  a.length === b.length && a.every((name, i) => name === b[i]);
+
 type Save = (patch: Partial<CaveSettings>) => void;
+
+interface SaveFailure {
+  message: string;
+  /** the launch options were part of the failed save, so it shows there */
+  commandTemplate: boolean;
+}
 
 interface TargetSelectProps {
   caveId: string;
@@ -524,6 +537,9 @@ const SandboxRows = ({
 
   const onAllowEnvCommit = () => {
     const allowEnv = parseSandboxAllowEnv(allowEnvText);
+    if (sameNames(allowEnv, settings.sandboxAllowEnv ?? [])) {
+      return;
+    }
     save({ sandboxAllowEnv: allowEnv.length > 0 ? allowEnv : undefined });
   };
 
@@ -610,7 +626,7 @@ const CaveLaunchSettings = ({ caveId }: Props) => {
   const [targetsLoading, setTargetsLoading] = useState(true);
   const [commandTemplateText, setCommandTemplateText] = useState("");
   const [allowEnvText, setAllowEnvText] = useState("");
-  const [saveError, setSaveError] = useState<string | null>(null);
+  const [saveError, setSaveError] = useState<SaveFailure | null>(null);
 
   // the settings as of the last save, which can be ahead of the render
   // when two saves start back to back
@@ -619,6 +635,9 @@ const CaveLaunchSettings = ({ caveId }: Props) => {
     latestSettings.current = settings;
     setSettings(settings);
   };
+  // the last settings butler confirmed, to go back to when a save fails
+  const savedSettings = useRef<CaveSettings | null>(null);
+  const sending = useRef(false);
 
   useEffect(() => {
     let unmounted = false;
@@ -629,13 +648,12 @@ const CaveLaunchSettings = ({ caveId }: Props) => {
           return;
         }
         applySettings(settings);
+        savedSettings.current = settings;
         setCommandTemplateText(settings.commandTemplate || "");
         setAllowEnvText((settings.sandboxAllowEnv || []).join(", "));
       } catch (e) {
+        // nothing is shown without settings, so don't scan for targets
         logger.error(`could not fetch cave settings: ${e}`);
-      }
-
-      if (unmounted) {
         return;
       }
 
@@ -660,32 +678,71 @@ const CaveLaunchSettings = ({ caveId }: Props) => {
     return null;
   }
 
-  const save = async (patch: Partial<CaveSettings>) => {
-    const previousSettings = latestSettings.current;
-    if (!previousSettings) {
+  // Sends the latest settings until butler has them. One request at a
+  // time: Caves.SetSettings replaces the whole object, so only the newest
+  // ever needs sending and it must not be overtaken by an older one
+  const flush = async () => {
+    if (sending.current) {
       return;
     }
-    const settings = { ...previousSettings, ...patch };
-    applySettings(settings);
-    setSaveError(null);
-
-    try {
-      // Caves.SetSettings replaces the whole settings object
-      await rcall(messages.CavesSetSettings, { caveId, settings });
-    } catch (e) {
-      logger.error(`could not save cave settings: ${e}`);
-      if (latestSettings.current === settings) {
-        applySettings(previousSettings);
+    sending.current = true;
+    while (latestSettings.current !== savedSettings.current) {
+      const settings = latestSettings.current!;
+      const saved = savedSettings.current!;
+      try {
+        await rcall(messages.CavesSetSettings, { caveId, settings });
+        savedSettings.current = settings;
+      } catch (e) {
+        logger.error(`could not save cave settings: ${e}`);
+        if (latestSettings.current !== settings) {
+          // something newer is waiting, its result is the one that counts
+          continue;
+        }
+        applySettings(saved);
+        // put the text back too, unless it has been edited since
+        setAllowEnvText((text) =>
+          sameNames(parseSandboxAllowEnv(text), settings.sandboxAllowEnv ?? [])
+            ? (saved.sandboxAllowEnv || []).join(", ")
+            : text
+        );
+        setSaveError({
+          message: getErrorMessage(e),
+          commandTemplate: settings.commandTemplate !== saved.commandTemplate,
+        });
       }
-      setSaveError(getErrorMessage(e));
     }
+    sending.current = false;
   };
+
+  const save = (patch: Partial<CaveSettings>) => {
+    if (!latestSettings.current) {
+      return;
+    }
+    applySettings({ ...latestSettings.current, ...patch });
+    // a launch options error stays until that field is edited or saved
+    setSaveError((error) =>
+      error?.commandTemplate && !("commandTemplate" in patch) ? error : null
+    );
+    flush();
+  };
+
+  const commandError = saveError?.commandTemplate ? saveError : null;
+  const otherError = saveError && !saveError.commandTemplate ? saveError : null;
 
   const onCommandTemplateChange = (
     e: React.ChangeEvent<HTMLTextAreaElement>
   ) => {
     setCommandTemplateText(e.currentTarget.value);
-    setSaveError(null);
+    if (commandError) {
+      setSaveError(null);
+    }
+  };
+
+  const onAllowEnvChange = (text: string) => {
+    setAllowEnvText(text);
+    if (otherError) {
+      setSaveError(null);
+    }
   };
 
   const onCommandTemplateCommit = () => {
@@ -700,6 +757,10 @@ const CaveLaunchSettings = ({ caveId }: Props) => {
   return (
     <LaunchSettingsDiv>
       <SectionHeading>{T(["manage_cave.launch_settings"])}</SectionHeading>
+
+      {otherError ? (
+        <GeneralError role="alert">{otherError.message}</GeneralError>
+      ) : null}
 
       <TargetSelect
         caveId={caveId}
@@ -726,9 +787,9 @@ const CaveLaunchSettings = ({ caveId }: Props) => {
           aria-describedby={[
             hintId(caveId, "command-template"),
             hintId(caveId, "command-template-advanced"),
-            ...(saveError ? [fieldId(caveId, "save-error")] : []),
+            ...(commandError ? [fieldId(caveId, "save-error")] : []),
           ].join(" ")}
-          aria-invalid={saveError ? true : undefined}
+          aria-invalid={commandError ? true : undefined}
           value={commandTemplateText}
           placeholder={TString(intl, [
             "manage_cave.launch_settings.command_template.placeholder",
@@ -737,9 +798,9 @@ const CaveLaunchSettings = ({ caveId }: Props) => {
           onChange={onCommandTemplateChange}
           onBlur={onCommandTemplateCommit}
         />
-        {saveError ? (
+        {commandError ? (
           <SaveError id={fieldId(caveId, "save-error")} role="alert">
-            {saveError}
+            {commandError.message}
           </SaveError>
         ) : null}
       </CommandRow>
@@ -758,7 +819,7 @@ const CaveLaunchSettings = ({ caveId }: Props) => {
             caveId={caveId}
             settings={settings}
             allowEnvText={allowEnvText}
-            onAllowEnvChange={setAllowEnvText}
+            onAllowEnvChange={onAllowEnvChange}
             save={save}
           />
         </GroupRows>
