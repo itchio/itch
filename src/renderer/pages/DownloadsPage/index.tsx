@@ -198,13 +198,17 @@ const DownloadsPage = (_props: MeatProps) => {
   const hasUpdates = useAppSelector(
     (rs) => Object.keys(rs.gameUpdates.updates).length > 0
   );
+  const checkingUpdates = useAppSelector((rs) => rs.gameUpdates.checking);
 
   useEffect(() => {
     dispatchTabPageUpdate({ tab, dispatch }, { label: ["sidebar.downloads"] });
   }, []);
 
   const allEmpty =
-    items.length === 0 && finishedItems.length === 0 && !hasUpdates;
+    items.length === 0 &&
+    finishedItems.length === 0 &&
+    !hasUpdates &&
+    !checkingUpdates;
   if (allEmpty) {
     return (
       <DownloadsDiv>
