@@ -12,6 +12,7 @@ import { formatError } from "common/format/errors";
 import { formatUploadTitle } from "common/format/upload";
 import { hookLogging } from "common/helpers/bridge";
 import { recordingLogger } from "common/logger";
+import type { PathKind } from "common/ipc";
 import { ModalWidgetProps } from "common/modals";
 import { AdoptInstallParams, AdoptInstallResponse } from "common/modals/types";
 import { ambientWind } from "common/util/navigation";
@@ -228,7 +229,7 @@ const ErrorParagraph = styled.div`
 `;
 
 /** the folder butler stores pending downloads in, refused by Install.Adopt */
-const ReservedFolderName = "downloads";
+const ReservedFolderNames = ["downloads", ".prefixes"];
 
 interface FolderMatch {
   location: InstallLocationSummary;
@@ -292,7 +293,7 @@ function isReservedFolder(path: string | undefined): boolean {
     return false;
   }
   const split = splitFolderPath(path);
-  return !!split && split.name.toLowerCase() === ReservedFolderName;
+  return !!split && ReservedFolderNames.includes(split.name.toLowerCase());
 }
 
 function uploadToOption(u: Upload, incompatible?: boolean): UploadOption {
@@ -410,7 +411,16 @@ const Confirm = ({
   );
 };
 
+const kindProblems: { [K in Exclude<PathKind, "directory">]: string } = {
+  file: "adopt_install.not_a_folder",
+  missing: "adopt_install.folder_missing",
+  symlink: "adopt_install.folder_symlink",
+  unreadable: "adopt_install.folder_unreadable",
+};
+
 interface ProblemProps {
+  /** undefined while the probe is running */
+  kind: PathKind | undefined;
   reserved: boolean;
   hasReceipt: boolean | undefined;
   location: InstallLocationSummary | undefined;
@@ -419,12 +429,20 @@ interface ProblemProps {
 }
 
 const Problem = ({
+  kind,
   reserved,
   hasReceipt,
   location,
   onScanLocations,
   onBrowseLocation,
 }: ProblemProps) => {
+  if (kind && kind !== "directory") {
+    return (
+      <ProblemBox>
+        <div className="problem">{T(_(kindProblems[kind]))}</div>
+      </ProblemBox>
+    );
+  }
   if (reserved) {
     return (
       <ProblemBox>
@@ -511,22 +529,28 @@ const AdoptInstall = ({ modal }: Props) => {
   const [installLocations, setInstallLocations] = useState<
     InstallLocationSummary[]
   >([]);
+  const [uploadsError, setUploadsError] = useState<Error>();
+  // from the latest load of the install locations
+  const [locationsError, setLocationsError] = useState<Error>();
+  // from checking or linking the picked folder, with butler's log if any
   const [error, setError] = useState<Error>();
   const [log, setLog] = useState<string>();
   const [pickedUploadId, setPickedUploadId] = useState<number>();
   const [pickedFolderPath, setPickedFolderPath] = useState<string>();
-  // undefined while the receipt probe for pickedFolderPath is in flight
+  // both undefined while the probe for pickedFolderPath is in flight
+  const [folderKind, setFolderKind] = useState<PathKind>();
   const [hasReceipt, setHasReceipt] = useState<boolean>();
-  // tells a receipt probe whether its folder is still the picked one
-  const latestPickedFolder = useRef<string>();
+  // counts picks, so a probe can tell whether it's still the latest one
+  const latestPick = useRef(0);
 
   const loadInstallLocations = () => {
     doAsync(async () => {
       try {
         const res = await rcall(messages.InstallLocationsList, {});
         setInstallLocations(res.installLocations);
+        setLocationsError(undefined);
       } catch (e) {
-        setError(asError(e));
+        setLocationsError(asError(e));
       }
     });
   };
@@ -557,7 +581,7 @@ const AdoptInstall = ({ modal }: Props) => {
             (all.length > 0 ? all[0].id : undefined)
         );
       } catch (e) {
-        setError(asError(e));
+        setUploadsError(asError(e));
       }
       setBusy(false);
     });
@@ -576,8 +600,11 @@ const AdoptInstall = ({ modal }: Props) => {
     !busy &&
     !adopting &&
     !!pickedUploadId &&
-    // undefined means the receipt probe is still running
+    // undefined means the probe is still running
+    folderKind === "directory" &&
     hasReceipt === false &&
+    // the folder was matched against a list that may be out of date
+    !locationsError &&
     !!match &&
     !reserved;
 
@@ -586,22 +613,32 @@ const AdoptInstall = ({ modal }: Props) => {
   };
 
   const pickFolder = (path: string) => {
-    latestPickedFolder.current = path;
+    const pick = ++latestPick.current;
     setPickedFolderPath(path);
     setError(undefined);
+    setLog(undefined);
+    setFolderKind(undefined);
     setHasReceipt(undefined);
     doAsync(async () => {
-      let found = false;
-      try {
-        await files.readTextFile(`${path}/.itch/receipt.json.gz`);
-        found = true;
-      } catch (e) {
-        // no receipt - the folder is adoptable
+      const kind = await files.pathKind(path);
+      const receipt =
+        kind === "directory"
+          ? await files.pathKind(`${path}/.itch/receipt.json.gz`)
+          : "missing";
+      if (latestPick.current !== pick) {
+        return;
       }
-      if (latestPickedFolder.current === path) {
-        setHasReceipt(found);
-      }
+      // when the receipt can't be checked, neither can the folder
+      setFolderKind(receipt === "unreadable" ? "unreadable" : kind);
+      setHasReceipt(receipt !== "missing");
     });
+  };
+
+  const pickUpload = (uploadId: number) => {
+    setPickedUploadId(uploadId);
+    // whatever went wrong was about the previous download
+    setError(undefined);
+    setLog(undefined);
   };
 
   const onChooseFolder = () => {
@@ -634,7 +671,7 @@ const AdoptInstall = ({ modal }: Props) => {
     }
   };
 
-  const onShowError = () => {
+  const showError = (error: Error, log?: string) => {
     dispatch(
       actions.openModal(
         modals.showError.make({
@@ -659,6 +696,7 @@ const AdoptInstall = ({ modal }: Props) => {
 
     setAdopting(true);
     setError(undefined);
+    setLog(undefined);
     doAsync(async () => {
       const { wind, id } = modal;
       // block the header X and Escape while butler takes ownership of
@@ -694,6 +732,12 @@ const AdoptInstall = ({ modal }: Props) => {
     });
   };
 
+  // without uploads or locations there is no form to show
+  const deadEnd = uploadsError ?? locationsError;
+  // what to show above the form: the folder's own error, or a failed
+  // reload of the locations it's being checked against
+  const formError = error ?? locationsError;
+
   let main: JSX.Element;
   if (busy || adopting) {
     main = (
@@ -705,9 +749,11 @@ const AdoptInstall = ({ modal }: Props) => {
         <Floater />
       </LoadingStateDiv>
     );
-  } else if (error && (!uploads || installLocations.length === 0)) {
+  } else if (deadEnd && (!uploads || installLocations.length === 0)) {
     // the form below is a dead end without uploads and locations
-    main = <AdoptError error={error} onShowError={onShowError} />;
+    main = (
+      <AdoptError error={deadEnd} onShowError={() => showError(deadEnd)} />
+    );
   } else if (
     uploads &&
     uploads.length + (incompatibleUploads?.length ?? 0) === 0
@@ -723,7 +769,11 @@ const AdoptInstall = ({ modal }: Props) => {
       />
     );
   } else {
-    const valid = !!match && !reserved && !hasReceipt;
+    const valid =
+      !!match &&
+      !reserved &&
+      (!folderKind || folderKind === "directory") &&
+      !hasReceipt;
     main = (
       <>
         <FolderRow className={valid ? "" : "invalid"}>
@@ -742,22 +792,29 @@ const AdoptInstall = ({ modal }: Props) => {
         </FolderRow>
         {!valid ? (
           <Problem
+            kind={folderKind}
             reserved={reserved}
             hasReceipt={hasReceipt}
             location={defaultLocation}
             onScanLocations={onScanLocations}
             onBrowseLocation={onBrowseLocation}
           />
-        ) : error ? (
-          <AdoptError error={error} onShowError={onShowError} />
         ) : (
-          <Confirm
-            game={game}
-            uploads={uploads}
-            incompatibleUploads={incompatibleUploads}
-            pickedUploadId={pickedUploadId}
-            onPickUpload={setPickedUploadId}
-          />
+          <>
+            {formError ? (
+              <AdoptError
+                error={formError}
+                onShowError={() => showError(formError, error && log)}
+              />
+            ) : null}
+            <Confirm
+              game={game}
+              uploads={uploads}
+              incompatibleUploads={incompatibleUploads}
+              pickedUploadId={pickedUploadId}
+              onPickUpload={pickUpload}
+            />
+          </>
         )}
       </>
     );

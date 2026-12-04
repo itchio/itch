@@ -60,7 +60,16 @@ export type AsyncIpcHandlers = {
   fetchGitHubReleases: (url: string) => Promise<any>;
   sysinfoReport: (x: undefined) => Promise<SysinfoReport>;
   readTextFile: (path: string) => Promise<string>;
+  pathKind: (path: string) => Promise<PathKind>;
 };
+
+/** what is at a path, without following a symlink */
+export type PathKind =
+  | "file"
+  | "directory"
+  | "symlink"
+  | "missing"
+  | "unreadable";
 
 export type SyncIpcHandlers = {
   buildApp: (x: undefined) => { name: string; isPackaged: boolean };

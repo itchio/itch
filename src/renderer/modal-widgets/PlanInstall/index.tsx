@@ -395,6 +395,8 @@ const PlanInstall = ({ modal }: Props) => {
   const [info, setInfo] = useState<InstallPlanInfo>();
   const [error, setError] = useState<Error>();
   const [log, setLog] = useState<string>();
+  // kept apart from error, which every size check resets
+  const [locationsError, setLocationsError] = useState<Error>();
   const [installLocations, setInstallLocations] = useState<
     InstallLocationSummary[]
   >([]);
@@ -420,12 +422,13 @@ const PlanInstall = ({ modal }: Props) => {
     setInfoBusy(true);
     setInfo(undefined);
     setError(undefined);
+    setLog(undefined);
 
     doAsync(async () => {
       // a newer request owns the result once the upload changes
       const superseded = () => planRequestId.current !== requestId;
+      const logger = recordingLogger(rendererLogger);
       try {
-        const logger = recordingLogger(rendererLogger);
         const res = await rcall(
           InstallPlanUpload,
           { uploadId, id: requestId },
@@ -446,6 +449,7 @@ const PlanInstall = ({ modal }: Props) => {
           return;
         }
         setError(asError(e));
+        setLog(logger.getLog());
       }
       planRequestId.current = undefined;
       setInfoBusy(false);
@@ -457,15 +461,17 @@ const PlanInstall = ({ modal }: Props) => {
   const loadInstallLocations = () => {
     doAsync(async () => {
       const { defaultInstallLocation } = store.getState().preferences;
-      const res = await rcall(messages.InstallLocationsList, {});
-
-      const defaultRecord = res.installLocations.find(
-        (il) => il.id === defaultInstallLocation
-      );
-      setInstallLocations(res.installLocations);
-      setPickedInstallLocationId(
-        defaultRecord ? defaultRecord.id : res.installLocations[0].id
-      );
+      try {
+        const res = await rcall(messages.InstallLocationsList, {});
+        const defaultRecord =
+          res.installLocations.find((il) => il.id === defaultInstallLocation) ??
+          res.installLocations[0];
+        setInstallLocations(res.installLocations);
+        setPickedInstallLocationId(defaultRecord?.id);
+        setLocationsError(undefined);
+      } catch (e) {
+        setLocationsError(asError(e));
+      }
     });
   };
 
@@ -541,7 +547,14 @@ const PlanInstall = ({ modal }: Props) => {
   const pickedUpload = allUploads.find((u) => u.id === pickedUploadId);
   const pickedIsIncompatible =
     !!pickedUpload && !(uploads ?? []).find((u) => u.id === pickedUploadId);
-  const canInstall = !error && !busy && !!pickedUpload;
+  const pickedInstallLocation = installLocations.find(
+    (il) => il.id === pickedInstallLocationId
+  );
+  // a failed reload doesn't matter while an earlier list is still loaded
+  const shownError =
+    error ?? (installLocations.length === 0 ? locationsError : undefined);
+  const canInstall =
+    !shownError && !busy && !!pickedUpload && !!pickedInstallLocation;
 
   const locationOptions: InstallLocationOption[] = installLocations.map(
     (il) => ({
@@ -730,10 +743,10 @@ const PlanInstall = ({ modal }: Props) => {
       <Filler />
       {busy ? (
         <ComputingSpace />
-      ) : error ? (
+      ) : shownError ? (
         <PlanError
-          error={error}
-          onShowError={() => showError(error, log || "")}
+          error={shownError}
+          onShowError={() => showError(shownError, (error && log) || "")}
         />
       ) : (
         <PlanDetails
@@ -743,9 +756,7 @@ const PlanInstall = ({ modal }: Props) => {
           pickedIsIncompatible={pickedIsIncompatible}
           infoBusy={infoBusy}
           info={info}
-          installLocation={installLocations.find(
-            (il) => il.id === pickedInstallLocationId
-          )}
+          installLocation={pickedInstallLocation}
         />
       )}
       <Filler />

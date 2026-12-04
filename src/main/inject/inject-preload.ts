@@ -136,6 +136,7 @@ export const mainWorldSupplement = {
   },
   files: {
     readTextFile: (path: string) => emitAsyncIpcEvent("readTextFile", path),
+    pathKind: (path: string) => emitAsyncIpcEvent("pathKind", path),
   },
 };
 

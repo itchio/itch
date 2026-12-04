@@ -33,6 +33,7 @@ export const paths = {
 
 export const files = {
   readTextFile: supplement.files.readTextFile,
+  pathKind: supplement.files.pathKind,
 };
 
 export const sysinfo = {

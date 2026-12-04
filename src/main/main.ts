@@ -227,6 +227,21 @@ export function main() {
         readTextFile: (path: string) => {
           return fsPromises.readFile(path, { encoding: "utf8" });
         },
+        pathKind: async (path: string) => {
+          try {
+            const stats = await fsPromises.lstat(path);
+            if (stats.isSymbolicLink()) {
+              return "symlink";
+            }
+            return stats.isDirectory() ? "directory" : "file";
+          } catch (e) {
+            const { code } = e as NodeJS.ErrnoException;
+            if (code === "ENOENT" || code === "ENOTDIR") {
+              return "missing";
+            }
+            return "unreadable";
+          }
+        },
         fetchGitHubReleases: async (url: string) => {
           if (!url.startsWith("https://api.github.com/")) {
             throw new Error("Only GitHub API URLs are allowed");
