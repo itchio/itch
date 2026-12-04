@@ -1,7 +1,7 @@
 import { execFileSync } from "child_process";
 import { existsSync, readdirSync, readFileSync, statSync } from "fs";
 import { homedir } from "os";
-import { join } from "path";
+import { join, normalize } from "path";
 import { processes } from "systeminformation";
 import { mainLogger } from "main/logger";
 import {
@@ -28,8 +28,12 @@ function windowsRegistrySteamPath(): string | null {
       { encoding: "utf8" }
     );
     const m = /SteamPath\s+REG_SZ\s+(.+)/.exec(out);
-    if (m) {
-      registrySteamPath = m[1].trim();
+    const value = m ? m[1].trim() : "";
+    if (value) {
+      // Steam writes it with forward slashes, paths built from it with
+      // join() come out with backslashes. No trailing separator either,
+      // so it can be cut off the front of those paths
+      registrySteamPath = normalize(value).replace(/[\\/]+$/, "");
       return registrySteamPath;
     }
   } catch (e) {

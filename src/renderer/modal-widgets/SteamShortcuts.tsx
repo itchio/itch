@@ -373,8 +373,15 @@ interface Modes {
 interface Draft {
   /** identifies the entries the draft was staged against */
   baselineKey: string;
+  /** the Steam account those entries belong to */
+  userId: string | null;
   checked: Checked;
   modes: Modes;
+  /**
+   * the game the dialog was opened for is still waiting to be added: not
+   * saved yet, so it follows the user to another account
+   */
+  initialPending: boolean;
   /** initialMode still to apply, waiting for direct targets to resolve */
   pendingInitialMode: boolean;
 }
@@ -440,10 +447,10 @@ function rowsOf(params: SteamShortcutsParams): RowData[] {
   );
 }
 
-// the account is part of the key: its entries are a different file, so
-// staged changes against the previous account are dropped on a switch
-function baselineKeyOf(snapshot: Snapshot, rows: RowData[]): string {
-  const rowKeys = rows
+// changes when the entries of an account do, e.g. after a save. A switch
+// to another account is told apart by Draft.userId
+function baselineKeyOf(rows: RowData[]): string {
+  return rows
     .map(
       (r) =>
         `${r.gameId}:${r.installed ? 1 : 0}${r.inSteam ? 1 : 0}${
@@ -451,7 +458,6 @@ function baselineKeyOf(snapshot: Snapshot, rows: RowData[]): string {
         }`
     )
     .join(",");
-  return `${snapshot.userId ?? ""}|${rowKeys}`;
 }
 
 function userLabel(user: SteamUserSummary): string {
@@ -876,23 +882,38 @@ const SteamShortcuts = ({ modal }: Props) => {
   const { initialGameId, initialMode, directTargets } = params;
   const busy = saving || loading;
   const rows = rowsOf(params);
-  const key = baselineKeyOf(snapshot, rows);
+  const key = baselineKeyOf(rows);
 
-  const [draft, setDraft] = useState<Draft>(() => {
+  // the baseline for an account. `stage` also checks the game the dialog
+  // was opened for
+  const freshDraft = (stage: boolean): Draft => {
     const checked = baselineChecked(rows);
-    if (initialGameId && checked[initialGameId] === false) {
+    if (stage && initialGameId && checked[initialGameId] === false) {
       checked[initialGameId] = true;
     }
     return {
       baselineKey: key,
+      userId: snapshot.userId,
       checked,
       modes: {},
-      pendingInitialMode: !!(initialGameId && initialMode),
+      initialPending: stage && !!initialGameId,
+      pendingInitialMode: stage && !!(initialGameId && initialMode),
     };
-  });
+  };
+  const [draft, setDraft] = useState(() => freshDraft(true));
 
   // adjusted during render so a new baseline never shows the old staging
-  if (key !== draft.baselineKey) {
+  if (snapshot.userId !== draft.userId) {
+    // another account: the game still needs adding there, unless it was
+    // unchecked or already saved
+    setDraft(
+      freshDraft(
+        draft.initialPending &&
+          !!initialGameId &&
+          !!draft.checked[initialGameId]
+      )
+    );
+  } else if (key !== draft.baselineKey) {
     // a save (or external change) replaced the union; polling updates
     // that only flip steamRunning keep the same key and keep staging
     setDraft({
@@ -900,6 +921,8 @@ const SteamShortcuts = ({ modal }: Props) => {
       baselineKey: key,
       checked: baselineChecked(rows),
       modes: {},
+      initialPending: false,
+      pendingInitialMode: false,
     });
   } else if (draft.pendingInitialMode && directTargets && initialGameId) {
     // a requested direct mode only applies once the game is known to

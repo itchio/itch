@@ -291,7 +291,14 @@ async function refreshDialog(
     store,
     previous.installedGames
   );
-  if (openModalId !== modalId || !dialogParams(store, modalId)) {
+  // read again: direct targets may have resolved while this was loading,
+  // and the game the dialog was opened for has to carry over
+  const current = dialogParams(store, modalId);
+  if (openModalId !== modalId || !current) {
+    return;
+  }
+  if (current.snapshot.userId !== previous.snapshot.userId) {
+    // the account was switched meanwhile, this snapshot is the old one's
     return;
   }
   store.dispatch(
@@ -299,12 +306,12 @@ async function refreshDialog(
       modals.steamShortcuts.update({
         id: modalId,
         widgetParams: {
+          ...current,
           snapshot,
           installedGames,
           saving: saveInProgress,
           saveProgress,
           loading: false,
-          directTargets: previous.directTargets,
         },
       })
     )
