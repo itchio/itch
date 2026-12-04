@@ -117,18 +117,10 @@ const MeatError = ({ url, error, info, loading, onReload }: MeatErrorProps) => {
       <details>
         <summary>View details for nerds</summary>
         <ErrorContents>
-          <p>
-            <pre>
-              {error
-                ? error.stack
-                  ? error.stack
-                  : String(error)
-                : "(no error)"}
-            </pre>
-          </p>
-          <p>
-            <pre>{info ? info.componentStack : "(no component stack)"}</pre>
-          </p>
+          <pre>
+            {error ? (error.stack ? error.stack : String(error)) : "(no error)"}
+          </pre>
+          <pre>{info ? info.componentStack : "(no component stack)"}</pre>
         </ErrorContents>
       </details>
     </ErrorDiv>

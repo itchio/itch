@@ -49,8 +49,8 @@ const LocationSizeBar = ({ location }: Props) => {
     return null;
   }
   const { sizeInfo } = location;
-  if (!sizeInfo || sizeInfo.totalSize < 0) {
-    return <>Not available</>;
+  if (!sizeInfo || !(sizeInfo.totalSize > 0) || sizeInfo.freeSize < 0) {
+    return <>{T(["preferences.install_location.size_not_available"])}</>;
   }
 
   const { totalSize, freeSize, installedSize } = sizeInfo;

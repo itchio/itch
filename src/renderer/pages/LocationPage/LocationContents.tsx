@@ -113,7 +113,7 @@ interface Props {
 
 const LocationContents = ({ location }: Props) => {
   if (!location) {
-    return <>Location not found</>;
+    return <>{T(["install_location.not_found"])}</>;
   }
   return <LocationSeries location={location} />;
 };

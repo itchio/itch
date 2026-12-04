@@ -146,27 +146,28 @@ const AppLogPage = ({ sequence }: MeatProps) => {
     <AppLogDiv>
       <AppLogContentDiv>
         {error ? <ErrorState error={error} /> : null}
-        {log ? (
-          <Log
-            log={log || ""}
-            extraControls={
-              <ControlsDiv>
-                <Spacer />
-                <Link
-                  onContextMenu={onContextMenu}
-                  onClick={onOpenAppLog}
-                  label={T(showInExplorerString())}
-                />
-                <Spacer />
-                {loading ? (
-                  <LoadingCircle progress={-1} />
-                ) : (
-                  <IconButton icon="repeat" onClick={onReload} />
-                )}
-              </ControlsDiv>
-            }
-          />
-        ) : null}
+        <Log
+          // mounts again once the text is in, Log scrolls to the newest
+          // entries on mount
+          key={log === null ? "pending" : "loaded"}
+          log={log ?? ""}
+          extraControls={
+            <ControlsDiv>
+              <Spacer />
+              <Link
+                onContextMenu={onContextMenu}
+                onClick={onOpenAppLog}
+                label={T(showInExplorerString())}
+              />
+              <Spacer />
+              {loading ? (
+                <LoadingCircle progress={-1} />
+              ) : (
+                <IconButton icon="repeat" onClick={onReload} />
+              )}
+            </ControlsDiv>
+          }
+        />
       </AppLogContentDiv>
     </AppLogDiv>
   );

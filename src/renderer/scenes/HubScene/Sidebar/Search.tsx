@@ -108,6 +108,9 @@ const Search = () => {
   };
 
   const openItchioSearch = (query: string) => {
+    if (query.trim() === "") {
+      return;
+    }
     close();
     dispatch(actions.navigate({ wind: "root", url: urlForSearch(query) }));
   };

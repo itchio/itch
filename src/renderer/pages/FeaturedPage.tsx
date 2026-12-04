@@ -11,7 +11,12 @@ const FeaturedPage = (_props: MeatProps) => {
   const dispatch = useAppDispatch();
 
   useEffect(() => {
-    dispatchTabEvolve({ tab, dispatch }, { replace: true, url: urls.itchio });
+    // with the slash, as the page reports it once loaded. Without it the
+    // loaded url counts as a second history entry and back loops
+    dispatchTabEvolve(
+      { tab, dispatch },
+      { replace: true, url: new URL(urls.itchio).href }
+    );
   }, []);
 
   return null;
