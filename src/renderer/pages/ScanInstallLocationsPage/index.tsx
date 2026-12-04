@@ -234,6 +234,8 @@ const ScanInstallLocations = (_props: MeatProps) => {
       { label: ["preferences.scan_install_locations"] }
     );
 
+    let closed = false;
+
     doAsync(async () => {
       let imported = false;
       const logger = recordingLogger(rendererLogger);
@@ -256,6 +258,9 @@ const ScanInstallLocations = (_props: MeatProps) => {
             onRequest(
               messages.InstallLocationsScanConfirmImport.__method,
               async ({ numItems }) => {
+                if (closed) {
+                  return { confirm: false };
+                }
                 setNumItems(numItems);
                 setStage(Stage.NeedConfirm);
                 const confirmPromise = new Promise<void>((resolve, reject) => {
@@ -286,6 +291,7 @@ const ScanInstallLocations = (_props: MeatProps) => {
     });
 
     return () => {
+      closed = true;
       confirm.current?.reject(new Error("closed!"));
     };
   }, []);

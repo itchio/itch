@@ -7,20 +7,17 @@ function isWellKnownProtocol(protocol: string): boolean {
   return wellKnownProtocols.indexOf(protocol) !== -1;
 }
 
-// itch.io is only browsed in the app over https
 function upgradeItchioToHttps(req: string): string {
   try {
     const parsed = new URL(req);
-    // with credentials the host is not what was typed before the "@"
+    // "mailto:someone@itch.io" parses as host itch.io with a username
     if (parsed.protocol === "http:" && !parsed.username && !parsed.password) {
       parsed.protocol = "https:";
       if (isItchioOrigin(parsed.href)) {
         return parsed.href;
       }
     }
-  } catch {
-    // not parseable, leave it alone
-  }
+  } catch {}
   return req;
 }
 
@@ -44,7 +41,7 @@ export function transformUrl(original: string): string {
     return searchUrl(original);
   }
 
-  // add a scheme if needed
+  // add http: if needed
   let parsed = url.parse(req);
   if (!parsed.protocol || !isWellKnownProtocol(parsed.protocol)) {
     req = "http://" + original;
@@ -58,12 +55,9 @@ export function transformUrl(original: string): string {
 
   if (/^https?:/i.test(req)) {
     try {
-      // the form the page reports once loaded ("https://itch.io" becomes
-      // "https://itch.io/"), anything else counts as a second history entry
+      // normalize url so tab history works correctly
       return new URL(req).href;
-    } catch {
-      // not parseable, pass it on as typed
-    }
+    } catch {}
   }
 
   return req;

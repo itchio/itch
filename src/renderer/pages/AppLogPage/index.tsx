@@ -147,8 +147,7 @@ const AppLogPage = ({ sequence }: MeatProps) => {
       <AppLogContentDiv>
         {error ? <ErrorState error={error} /> : null}
         <Log
-          // mounts again once the text is in, Log scrolls to the newest
-          // entries on mount
+          // Log only scrolls to the newest entries when it mounts
           key={log === null ? "pending" : "loaded"}
           log={log ?? ""}
           extraControls={

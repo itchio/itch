@@ -30,7 +30,7 @@ const GateScene = () => {
       ? rs.profile.login.blockingOperation
       : rs.setup.blockingOperation
   );
-  // kept here because LoginScreen is unmounted during a login attempt
+  // LoginScreen unmounts during a login attempt
   const [showLegacy, setShowLegacy] = useState(false);
 
   return (

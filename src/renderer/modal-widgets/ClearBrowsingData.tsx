@@ -55,7 +55,9 @@ type Props = ModalWidgetProps<
 const ClearBrowsingData = ({ updatePayload }: Props) => {
   const userId = useAppSelector((rs) => rs.profile.profile?.id);
   // undefined until electron answers
-  const [cacheSize, setCacheSize] = useState<number | undefined>(undefined);
+  const [cacheSize, setCacheSize] = useState<number | null | undefined>(
+    userId == null ? null : undefined
+  );
   const [clearCache, setClearCache] = useState(true);
   const [clearCookies, setClearCookies] = useState(false);
 
@@ -69,11 +71,17 @@ const ClearBrowsingData = ({ updatePayload }: Props) => {
       return;
     }
     let stale = false;
-    electron.getUserCacheSize(userId).then((size) => {
-      if (!stale) {
-        setCacheSize(size);
-      }
-    });
+    electron
+      .getUserCacheSize(userId)
+      .catch((e) => {
+        console.error(e);
+        return null;
+      })
+      .then((size) => {
+        if (!stale) {
+          setCacheSize(size);
+        }
+      });
     return () => {
       stale = true;
     };
@@ -91,22 +99,24 @@ const ClearBrowsingData = ({ updatePayload }: Props) => {
             />
             {T(["prompt.clear_browsing_data.category.cache"])}
           </div>
-          <div className="checkbox-info">
-            {cacheSize !== undefined ? (
-              T([
-                "prompt.clear_browsing_data.cache_size_used",
-                {
-                  // chrome sometimes return negative values (-2 B)
-                  size: fileSize(Math.max(0, cacheSize)),
-                },
-              ])
-            ) : (
-              <span>
-                <LoadingCircle progress={0.1} />{" "}
-                {T(["prompt.clear_browsing_data.retrieving_cache_size"])}
-              </span>
-            )}
-          </div>
+          {cacheSize === null ? null : (
+            <div className="checkbox-info">
+              {cacheSize !== undefined ? (
+                T([
+                  "prompt.clear_browsing_data.cache_size_used",
+                  {
+                    // chrome sometimes return negative values (-2 B)
+                    size: fileSize(Math.max(0, cacheSize)),
+                  },
+                ])
+              ) : (
+                <span>
+                  <LoadingCircle progress={0.1} />{" "}
+                  {T(["prompt.clear_browsing_data.retrieving_cache_size"])}
+                </span>
+              )}
+            </div>
+          )}
         </label>
         <label className={classNames({ active: clearCookies })}>
           <div className="checkbox">

@@ -235,7 +235,7 @@ const SendFeedback = ({ modal }: Props) => {
 
   const [stage, setStage] = useState(ReportStage.Filling);
   const [message, setMessage] = useState("Dear itch app team, ");
-  const [system, setSystem] = useState<any>({ state: "Loading..." });
+  const [system, setSystem] = useState<any>(null);
   const [includeSystemInfo, setIncludeSystemInfo] = useState(true);
   const [tabIndex, setTabIndex] = useState(0);
   const [reportURL, setReportURL] = useState<string | undefined>(undefined);
@@ -376,7 +376,7 @@ ${log}
           <InfoBlock>
             {includeSystemInfo ? (
               <SystemInfo>
-                <SystemValue value={system} />
+                <SystemValue value={system ?? { state: "Loading..." }} />
               </SystemInfo>
             ) : (
               <span>({T(["send_feedback.consent.redacted"])})</span>
@@ -409,6 +409,7 @@ ${log}
               fat
               wide
               primary
+              disabled={includeSystemInfo && system === null}
               onClick={onSend}
             >
               {T(["send_feedback.send.do_send"])}

@@ -93,7 +93,7 @@ function monthFor(b: Build): number {
     return 0;
   }
   const date = new Date(b.updatedAt);
-  return date.getUTCFullYear() * 12 + date.getUTCMonth();
+  return date.getFullYear() * 12 + date.getMonth();
 }
 
 interface BuildRowProps {
