@@ -1,12 +1,13 @@
 import { darken, transparentize } from "polished";
 import React, { useState } from "react";
+import { useIntl } from "react-intl";
 import * as messages from "common/butlerd/messages";
 import { PublishChannel } from "common/butlerd/messages";
 import ErrorState from "renderer/basics/ErrorState";
 import LoadingState from "renderer/basics/LoadingState";
 import { useButlerd } from "renderer/hooks/useButlerd";
 import styled, * as styles from "renderer/styles";
-import { T, _ } from "renderer/t";
+import { T, TString, _ } from "renderer/t";
 
 const Wrapper = styled.div`
   margin: 16px 0;
@@ -203,6 +204,7 @@ const ChannelList = ({
   onChange,
   onExistingChannels,
 }: Props) => {
+  const intl = useIntl();
   const [newChannel, setNewChannel] = useState("");
 
   if (!target) {
@@ -234,7 +236,7 @@ const ChannelList = ({
       <NewChannelRow>
         <NewChannelInput
           type="text"
-          placeholder={"+ new channel (e.g. win-64, linux, mac)"}
+          placeholder={TString(intl, _("upload.new_channel_placeholder"))}
           value={newChannel}
           onChange={onNewChannelChange}
         />

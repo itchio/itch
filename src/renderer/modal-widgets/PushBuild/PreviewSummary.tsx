@@ -273,7 +273,10 @@ const ChangedFiles = ({ topChangedFiles, filter }: ChangedFilesProps) => {
     ...topChangedFiles.modified,
     ...topChangedFiles.deleted,
   ]
-    .sort((a, b) => b.size - a.size || a.path.localeCompare(b.path))
+    .sort(
+      (a, b) =>
+        b.size - a.size || (a.path < b.path ? -1 : a.path > b.path ? 1 : 0)
+    )
     .slice(0, 20);
 
   const list: PublishPushPreviewEntry[] = filter

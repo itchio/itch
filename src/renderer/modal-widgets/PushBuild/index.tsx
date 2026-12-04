@@ -2,6 +2,7 @@ import { actions } from "common/actions";
 import { Game } from "common/butlerd/messages";
 import { ModalWidgetProps } from "common/modals";
 import { PushBuildParams, PushBuildResponse } from "common/modals/types";
+import { useIntl } from "react-intl";
 import { ambientNavigation, ambientWind } from "common/util/navigation";
 import React, {
   useCallback,
@@ -21,7 +22,7 @@ import ReviewPanel from "renderer/modal-widgets/PushBuild/ReviewPanel";
 import SourcePicker from "renderer/modal-widgets/PushBuild/SourcePicker";
 import { targetForGame } from "renderer/modal-widgets/PushBuild/target";
 import styled from "renderer/styles";
-import { T, _ } from "renderer/t";
+import { T, TString, _ } from "renderer/t";
 
 const Sub = styled.p`
   color: ${(props) => props.theme.secondaryText};
@@ -94,6 +95,7 @@ function pickGame(game: Game): PickedGame {
 }
 
 const PushBuild = ({ modal }: Props) => {
+  const intl = useIntl();
   const dispatch = useAppDispatch();
   const profile = useAppSelector((rs) => rs.profile.profile);
   // only the id and status, progress ticks should not render the whole form
@@ -241,13 +243,15 @@ const PushBuild = ({ modal }: Props) => {
           <span>{T(_("upload.user_version"))}</span>
           <UserVersionInput
             type="text"
-            placeholder="e.g. 1.2.3"
+            placeholder={TString(intl, _("upload.user_version_placeholder"))}
             value={userVersion}
             onChange={(ev) => setUserVersion(ev.target.value)}
           />
         </UserVersionLabel>
         {isNewChannel ? (
-          <HiddenLabel title="When checked, the new channel will be created hidden. It won't be visible on your project page or in downloads until you unhide it from the itch.io dashboard. Subsequent pushes to the same channel keep it hidden until you change it.">
+          <HiddenLabel
+            title={TString(intl, _("upload.hidden_on_creation_hint"))}
+          >
             <Checkbox
               checked={hidden}
               onChange={(ev) => setHidden(ev.target.checked)}

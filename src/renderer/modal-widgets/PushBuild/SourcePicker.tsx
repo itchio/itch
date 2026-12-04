@@ -1,10 +1,11 @@
 import React, { useState } from "react";
+import { useIntl } from "react-intl";
 import Button from "renderer/basics/Button";
 import Icon from "renderer/basics/Icon";
 import Link from "renderer/basics/Link";
 import { electron } from "renderer/bridge";
 import styled from "renderer/styles";
-import { T, _ } from "renderer/t";
+import { T, TString, _ } from "renderer/t";
 
 const Wrapper = styled.div`
   margin: 16px 0;
@@ -47,6 +48,7 @@ interface Props {
 }
 
 const SourcePicker = ({ src, onChange }: Props) => {
+  const intl = useIntl();
   // a file is being dragged over the drop area
   const [hover, setHover] = useState(false);
 
@@ -61,15 +63,20 @@ const SourcePicker = ({ src, onChange }: Props) => {
 
   const onBrowseFolder = () =>
     browse({
-      title: "Pick a folder to push",
+      title: TString(intl, _("upload.pick_folder_title")),
       properties: ["openDirectory"],
     });
 
   const onBrowseZip = () =>
     browse({
-      title: "Pick a .zip to push",
+      title: TString(intl, _("upload.pick_zip_title")),
       properties: ["openFile"],
-      filters: [{ name: "Archives", extensions: ["zip"] }],
+      filters: [
+        {
+          name: TString(intl, _("upload.zip_filter_name")),
+          extensions: ["zip"],
+        },
+      ],
     });
 
   const onDrop = (ev: React.DragEvent) => {
@@ -90,7 +97,19 @@ const SourcePicker = ({ src, onChange }: Props) => {
         ev.preventDefault();
         setHover(true);
       }}
-      onDragLeave={() => setHover(false)}
+      onDragLeave={(ev) => {
+        // moving onto a child fires this too. Goes by position, a drag
+        // from outside the window may not report a relatedTarget
+        const rect = ev.currentTarget.getBoundingClientRect();
+        const inside =
+          ev.clientX > rect.left &&
+          ev.clientX < rect.right &&
+          ev.clientY > rect.top &&
+          ev.clientY < rect.bottom;
+        if (!inside) {
+          setHover(false);
+        }
+      }}
       onDrop={onDrop}
     >
       <Hint>

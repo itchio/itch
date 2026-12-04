@@ -19,12 +19,16 @@ const activeConvos = new Map<string, Conversation>();
 // A cancel request that arrives before its convo has been registered is
 // stashed here; the startPush handler checks this on convo creation.
 const pendingCancels = new Set<string>();
+// convo.cancel() rejects the call with the same client-side error a dropped
+// socket gives, so what the user asked to cancel is remembered here
+const cancelledPushes = new Set<string>();
 
 // Preview gets its own tracking maps so a push and a preview with colliding
 // uuids can't cross-cancel. Only one preview is meaningful at a time but we
 // still key by id for late-arriving cancels against a replaced run.
 const activePreviewConvos = new Map<string, Conversation>();
 const pendingPreviewCancels = new Set<string>();
+const cancelledPreviews = new Set<string>();
 
 export default function (watcher: Watcher) {
   watcher.on(actions.startPush, async (store, action) => {
@@ -108,7 +112,7 @@ export default function (watcher: Watcher) {
         actions.pushDone({ jobId, channel, buildId: res.buildId })
       );
     } catch (e) {
-      if (isCancelled(e)) {
+      if (isCancelled(e) || cancelledPushes.has(jobId)) {
         store.dispatch(
           actions.pushFailed({ jobId, channel, message: "Cancelled" })
         );
@@ -119,11 +123,13 @@ export default function (watcher: Watcher) {
     } finally {
       activeConvos.delete(jobId);
       pendingCancels.delete(jobId);
+      cancelledPushes.delete(jobId);
     }
   });
 
   watcher.on(actions.cancelPush, async (store, action) => {
     const { jobId } = action.payload;
+    cancelledPushes.add(jobId);
     const convo = activeConvos.get(jobId);
     if (convo) {
       logger.info(`cancelling butler push ${jobId}`);
@@ -187,7 +193,7 @@ export default function (watcher: Watcher) {
         })
       );
     } catch (e) {
-      if (isCancelled(e)) {
+      if (isCancelled(e) || cancelledPreviews.has(id)) {
         store.dispatch(actions.previewFailed({ id, message: "Cancelled" }));
       } else {
         const message = e instanceof Error ? e.message : String(e);
@@ -196,11 +202,13 @@ export default function (watcher: Watcher) {
     } finally {
       activePreviewConvos.delete(id);
       pendingPreviewCancels.delete(id);
+      cancelledPreviews.delete(id);
     }
   });
 
   watcher.on(actions.cancelPreview, async (_store, action) => {
     const { id } = action.payload;
+    cancelledPreviews.add(id);
     const convo = activePreviewConvos.get(id);
     if (convo) {
       logger.info(`cancelling butler push-preview ${id}`);
