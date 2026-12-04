@@ -9,7 +9,12 @@ import { useWatcher } from "renderer/hooks/useWatcher";
 import LoginForm from "renderer/scenes/GateScene/LoginForm";
 import RememberedProfiles from "renderer/scenes/GateScene/RememberedProfiles";
 
-const LoginScreen = () => {
+interface Props {
+  showLegacy: boolean;
+  setShowLegacy: (showLegacy: boolean) => void;
+}
+
+const LoginScreen = ({ showLegacy, setShowLegacy }: Props) => {
   const [{ loading, profiles }, setProfilesState] = useState({
     loading: true,
     profiles: [] as Profile[],
@@ -50,7 +55,13 @@ const LoginScreen = () => {
   if (showingSaved) {
     return <RememberedProfiles profiles={profiles} showForm={showForm} />;
   }
-  return <LoginForm showSaved={showSaved} />;
+  return (
+    <LoginForm
+      showSaved={showSaved}
+      showLegacy={showLegacy}
+      setShowLegacy={setShowLegacy}
+    />
+  );
 };
 
 export default LoginScreen;

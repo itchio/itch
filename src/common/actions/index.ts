@@ -262,8 +262,8 @@ export const actions = wireActions({
     profile: Profile;
   }>(),
   loginFailed: action<{
-    /** the username we couldn't log in as (useful to prefill login form for retry) */
-    username: string;
+    /** the username we couldn't log in as, prefills the password form for a retry */
+    username?: string;
 
     /** an error that occured while logging in */
     error: Error;

@@ -54,7 +54,6 @@ async function exchangeOAuthCode(store: Store, code: string): Promise<boolean> {
     logger.error("No code verifier available for OAuth exchange");
     store.dispatch(
       actions.loginFailed({
-        username: "OAuth",
         error: new Error(
           "OAuth flow error (missing verifier). Please restart the login process."
         ),
@@ -96,9 +95,7 @@ async function exchangeOAuthCode(store: Store, code: string): Promise<boolean> {
     return true;
   } catch (e) {
     logger.error(`OAuth code exchange failed: ${getErrorStack(e)}`);
-    store.dispatch(
-      actions.loginFailed({ username: "OAuth", error: asError(e) })
-    );
+    store.dispatch(actions.loginFailed({ error: asError(e) }));
     return false;
   }
 }
@@ -140,7 +137,6 @@ export default function (watcher: Watcher) {
       );
       store.dispatch(
         actions.loginFailed({
-          username: "OAuth",
           error: new Error(
             "Security check failed (state mismatch). Please try again."
           ),

@@ -11,6 +11,7 @@ export default reducer<ProfileLoginState>(initialState, (on) => {
     return {
       ...state,
       error: undefined,
+      oauthURL: undefined,
     };
   });
 

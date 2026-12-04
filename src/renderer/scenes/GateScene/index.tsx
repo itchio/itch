@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import Filler from "renderer/basics/Filler";
 import TitleBar from "renderer/basics/TitleBar";
 import { useAppSelector } from "renderer/hooks/redux";
@@ -30,6 +30,8 @@ const GateScene = () => {
       ? rs.profile.login.blockingOperation
       : rs.setup.blockingOperation
   );
+  // kept here because LoginScreen is unmounted during a login attempt
+  const [showLegacy, setShowLegacy] = useState(false);
 
   return (
     <GateSceneDiv>
@@ -40,7 +42,7 @@ const GateScene = () => {
         {blockingOperation ? (
           <BlockingOperation blockingOperation={blockingOperation} />
         ) : (
-          <LoginScreen />
+          <LoginScreen showLegacy={showLegacy} setShowLegacy={setShowLegacy} />
         )}
       </section>
       <Filler />

@@ -212,11 +212,11 @@ const OAuthForm = ({ showSaved, onSwitch }: FormProps) => {
         <LoginError />
         {pending ? (
           <ManualCodeSection>
-            <p>{T(["A browser window has opened for login."])}</p>
+            <p>{T(["login.oauth.browser_opened"])}</p>
             {oauthURL ? (
               <OAuthURLSection>
                 <details>
-                  <summary>{T(["Browser didn't open?"])}</summary>
+                  <summary>{T(["login.oauth.browser_not_opened"])}</summary>
                   <div className="url-row">
                     <input
                       id="oauth-url"
@@ -227,7 +227,7 @@ const OAuthForm = ({ showSaved, onSwitch }: FormProps) => {
                     />
                     <IconButton
                       icon="copy"
-                      title="Copy URL"
+                      hint={["login.oauth.copy_url"]}
                       onClick={() =>
                         dispatch(actions.copyToClipboard({ text: oauthURL }))
                       }
@@ -236,11 +236,7 @@ const OAuthForm = ({ showSaved, onSwitch }: FormProps) => {
                 </details>
               </OAuthURLSection>
             ) : null}
-            <p className="hint">
-              {T([
-                "If the link didn't work, paste the authorization code below:",
-              ])}
-            </p>
+            <p className="hint">{T(["login.oauth.paste_code"])}</p>
             <input
               id="manual-code"
               type="text"
@@ -265,7 +261,7 @@ const OAuthForm = ({ showSaved, onSwitch }: FormProps) => {
             onClick={initiate}
             fat
             primary
-            label={T(["Log in with itch.io"])}
+            label={T(["login.action.login_with_itchio"])}
             icon="itchio"
           />
         )}
@@ -273,11 +269,11 @@ const OAuthForm = ({ showSaved, onSwitch }: FormProps) => {
 
       <Links>
         {pending ? (
-          <Link label={T(["Cancel"])} onClick={cancel} />
+          <Link label={T(["prompt.action.cancel"])} onClick={cancel} />
         ) : (
           <Link
             id="show-password-login"
-            label={T(["Log in with password"])}
+            label={T(["login.action.login_with_password"])}
             onClick={onSwitch}
           />
         )}
@@ -363,7 +359,7 @@ const PasswordForm = ({ showSaved, onSwitch }: FormProps) => {
       </Form>
 
       <Links>
-        <Link label={T(["Go back"])} onClick={onSwitch} />
+        <Link label={T(["prompt.action.back"])} onClick={onSwitch} />
         <span>{" · "}</span>
         <Link
           label={T(["login.action.register"])}
@@ -396,11 +392,11 @@ const PasswordForm = ({ showSaved, onSwitch }: FormProps) => {
 
 interface Props {
   showSaved: () => void;
+  showLegacy: boolean;
+  setShowLegacy: (showLegacy: boolean) => void;
 }
 
-const LoginForm = ({ showSaved }: Props) => {
-  const [showLegacy, setShowLegacy] = useState(false);
-
+const LoginForm = ({ showSaved, showLegacy, setShowLegacy }: Props) => {
   return showLegacy ? (
     <PasswordForm showSaved={showSaved} onSwitch={() => setShowLegacy(false)} />
   ) : (

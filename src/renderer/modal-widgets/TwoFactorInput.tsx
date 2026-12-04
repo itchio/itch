@@ -4,7 +4,7 @@ import {
   TwoFactorInputParams,
   TwoFactorInputResponse,
 } from "common/modals/types";
-import React, { useRef, useState } from "react";
+import React, { useState } from "react";
 import { ModalWidgetDiv } from "renderer/modal-widgets/styles";
 import { T } from "renderer/t";
 import styled from "renderer/styles";
@@ -28,31 +28,29 @@ const CodeInputContainer = styled.div`
 `;
 
 const CODE_LENGTH = 6;
-const CODE_MIN_LENGTH = CODE_LENGTH;
-const CODE_MAX_LENGTH = CODE_LENGTH;
 
 type Props = ModalWidgetProps<TwoFactorInputParams, TwoFactorInputResponse>;
 
 const TwoFactorInput = ({ modal, updatePayload }: Props) => {
   const dispatch = useAppDispatch();
-  const [valid, setValid] = useState(false);
-  const input = useRef<HTMLInputElement>(null);
+  const [code, setCode] = useState("");
   const { username } = modal.widgetParams;
+  const valid = code.length === CODE_LENGTH;
 
-  const onChange = () => {
-    if (!input.current) {
-      return;
-    }
-    setValid(input.current.value.length === CODE_LENGTH);
-    updatePayload({ totpCode: input.current.value });
+  const onChange = (ev: React.ChangeEvent<HTMLInputElement>) => {
+    const code = ev.currentTarget.value
+      .replace(/\D/g, "")
+      .slice(0, CODE_LENGTH);
+    setCode(code);
+    updatePayload({ totpCode: code });
   };
 
   const onContinue = () => {
-    if (!valid || !input.current) {
+    if (!valid) {
       return;
     }
     const response: TwoFactorInputResponse = {
-      totpCode: input.current.value,
+      totpCode: code,
     };
     dispatch(
       actions.closeModal({
@@ -73,17 +71,16 @@ const TwoFactorInput = ({ modal, updatePayload }: Props) => {
 
       <CodeInputContainer>
         <CodeInput
-          ref={input}
-          type="number"
-          minLength={CODE_MIN_LENGTH}
-          maxLength={CODE_MAX_LENGTH}
+          type="text"
+          inputMode="numeric"
+          autoComplete="one-time-code"
+          value={code}
           onKeyDown={(ev) => {
             if (ev.key === "Enter") {
               ev.preventDefault();
               onContinue();
             }
           }}
-          onKeyUp={onChange}
           onChange={onChange}
           autoFocus
         />

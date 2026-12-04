@@ -47,7 +47,6 @@ export default function (watcher: Watcher) {
         logger.error(`OAuth error: ${error} - ${error_description}`);
         store.dispatch(
           actions.loginFailed({
-            username: "OAuth",
             error: new Error(
               error_description
                 ? String(error_description)
