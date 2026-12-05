@@ -98,15 +98,19 @@ const SendFeedbackDiv = styled(ModalWidgetDiv)`
   p {
     line-height: 1.4;
     margin: 1em 0 0;
-
-    ul {
-      list-style-type: disc;
-      padding-left: 2em;
-    }
   }
 `;
 
+const InfoList = styled.ul`
+  line-height: 1.4;
+  margin: 1em 0 0;
+  list-style-type: disc;
+  padding-left: 2em;
+`;
+
 const ExternalLink = styled.div`
+  line-height: 1.4;
+  margin: 1em 0 0;
   color: ${(props) => props.theme.secondaryText};
   text-decoration: underline;
 
@@ -350,25 +354,21 @@ ${log}
             value={message}
           />
           <p>{T(["send_feedback.reminders.header"])}</p>
-          <p>
-            <ul>
-              <li>{T(["send_feedback.reminders.we_are_humans"])}</li>
-              <li>{T(["send_feedback.reminders.be_precise"])}</li>
-              <li>{T(["send_feedback.reminders.include_reproduce_steps"])}</li>
-              <li>{T(["send_feedback.reminders.mention_itchio_account"])}</li>
-            </ul>
-          </p>
+          <InfoList>
+            <li>{T(["send_feedback.reminders.we_are_humans"])}</li>
+            <li>{T(["send_feedback.reminders.be_precise"])}</li>
+            <li>{T(["send_feedback.reminders.include_reproduce_steps"])}</li>
+            <li>{T(["send_feedback.reminders.mention_itchio_account"])}</li>
+          </InfoList>
           <p>{T(["send_feedback.reminders.thanks"])}</p>
-          <p>
-            <ExternalLink
-              onClick={(ev) => {
-                ev.preventDefault();
-                dispatch(actions.openInExternalBrowser({ url: `${daleURL}/` }));
-              }}
-            >
-              {T(["send_feedback.questions.where_does_report_go"])}
-            </ExternalLink>
-          </p>
+          <ExternalLink
+            onClick={(ev) => {
+              ev.preventDefault();
+              dispatch(actions.openInExternalBrowser({ url: `${daleURL}/` }));
+            }}
+          >
+            {T(["send_feedback.questions.where_does_report_go"])}
+          </ExternalLink>
         </TabPanel>
 
         <TabPanel>
@@ -395,14 +395,10 @@ ${log}
         <TabPanel>
           <p>{T(["send_feedback.send.secret_url"])}</p>
           <p>{T(["send_feedback.send.secret_url.feature_list"])}</p>
-          <p>
-            <ul>
-              <li>{T(["send_feedback.send.secret_url.feature_list.view"])}</li>
-              <li>
-                {T(["send_feedback.send.secret_url.feature_list.delete"])}
-              </li>
-            </ul>
-          </p>
+          <InfoList>
+            <li>{T(["send_feedback.send.secret_url.feature_list.view"])}</li>
+            <li>{T(["send_feedback.send.secret_url.feature_list.delete"])}</li>
+          </InfoList>
           <CallToAction>
             <BigButton
               icon={"upload-to-cloud"}
