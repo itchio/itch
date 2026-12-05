@@ -342,5 +342,6 @@
     "plan_install.disk_space_available": "Διαθέσιμος χώρος στο δίσκο",
     "send_feedback.final_thanks": "Σας ευχαριστούμε που στείλατε μια αναφορά, μας βοηθάει όλους!",
     "send_feedback.success.view_report": "Προβολή αναφοράς",
-    "send_feedback.error.intro": "Λυπούμαστε, δεν μπορέσαμε να στείλουμε την αναφορά σας."
+    "send_feedback.error.intro": "Λυπούμαστε, δεν μπορέσαμε να στείλουμε την αναφορά σας.",
+    "download.outcome.reinstalled": "επανεγκαταστήθηκε"
 }

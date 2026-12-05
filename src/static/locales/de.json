@@ -414,5 +414,20 @@
     "steam.dialog.not_installed": "Nicht installiert",
     "steam.dialog.no_changes": "Noch keine Änderungen",
     "steam.dialog.details.size": "Größe",
-    "steam.dialog.details.steam_root": "Steam-Ordner"
+    "steam.dialog.details.steam_root": "Steam-Ordner",
+    "steam.dialog.account": "Steam Konto",
+    "steam.dialog.account_unknown": "Unbekanntes Konto",
+    "steam.dialog.not_installed_hint": "nicht installiert",
+    "steam.dialog.summary_add": "{count} hinzufügen",
+    "steam.dialog.summary_remove": "{count} entfernen",
+    "steam.dialog.save": "Speichern",
+    "steam.dialog.saving": "Speichern…",
+    "steam.dialog.details.user": "Steam Nutzer",
+    "steam.dialog.details.file": "Datei",
+    "steam.dialog.details.missing": "existiert noch nicht",
+    "steam.dialog.details.entries": "Einträge",
+    "steam.dialog.details.none": "keine",
+    "steam.dialog.details.steam": "Steam",
+    "steam.dialog.details.running": "läuft",
+    "steam.dialog.details.not_running": "läuft nicht"
 }

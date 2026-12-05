@@ -662,5 +662,17 @@
     "collection.order.empty": "Тази колекция е празна.",
     "collection.order.save": "Запазване на реда",
     "collection.order.save_failed": "Редът не може да бъде запазен: {message}",
-    "upload.empty_filtered": "Няма компилации отговарящи на текущите филтри."
+    "upload.empty_filtered": "Няма компилации отговарящи на текущите филтри.",
+    "prompt.manifest_action.platform.linux": "Линукс",
+    "prompt.manifest_action.platform.windows": "Уиндоус",
+    "prompt.manifest_action.platform.osx": "МакОС",
+    "prompt.manifest_action.via_runner": "работи през {name}",
+    "prompt.manifest_action.opens_folder": "отваря папката",
+    "prompt.manifest_action.remember": "Изборът ми да се запомни за тази игра",
+    "prompt.manifest_action.remember_hint": "Можете да го промените по-късно в Управление › Настройки за стартиране.",
+    "manage_cave.launch_settings.launch_target": "Цел за стартиране",
+    "manage_cave.launch_settings.launch_target.hint": "Какво да се стартира при натискане на бутона за Пускане. „По подразбиране“ избира вместо Вас, или пита, ако има няколко възможности.",
+    "manage_cave.launch_settings.launch_target.detail_runner": "{path} · чрез {name}",
+    "manage_cave.launch_settings.launch_target.not_found": "не е намерено",
+    "manage_cave.launch_settings.launch_target.stale": "Запазената цел за стартиране не е намерена в тази версия на играта, така че приложението ще избира по нормалния начин, докато не изберете друга цел."
 }

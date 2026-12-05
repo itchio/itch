@@ -662,5 +662,17 @@
     "collection.order.empty": "Эта коллекция пуста.",
     "collection.order.save": "Сохранить порядок",
     "collection.order.save_failed": "Не получилось сохранить порядок: {message}",
-    "upload.empty_filtered": "Нет сборок, соответствующих текущим фильтрам."
+    "upload.empty_filtered": "Нет сборок, соответствующих текущим фильтрам.",
+    "prompt.manifest_action.platform.linux": "Linux",
+    "prompt.manifest_action.platform.windows": "Windows",
+    "prompt.manifest_action.platform.osx": "macOS",
+    "prompt.manifest_action.via_runner": "запускается через {name}",
+    "prompt.manifest_action.opens_folder": "открывает папку",
+    "prompt.manifest_action.remember": "Запомнить выбор для этой игры",
+    "prompt.manifest_action.remember_hint": "Вы можете изменить его в Управление › Настройки запуска.",
+    "manage_cave.launch_settings.launch_target": "Цель запуска",
+    "manage_cave.launch_settings.launch_target.hint": "Что запускать, когда вы нажимаете «Запустить». «По умолчанию» выбирает за вас или спрашивает, если вариантов несколько.",
+    "manage_cave.launch_settings.launch_target.detail_runner": "{path} · через {name}",
+    "manage_cave.launch_settings.launch_target.not_found": "не найдено",
+    "manage_cave.launch_settings.launch_target.stale": "Сохранённая цель запуска не находится в этой версии игры, так что приложение будет делать выбор по умолчанию, пока вы не выберете другую цель."
 }
