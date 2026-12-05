@@ -9,155 +9,9 @@ import IconButton from "renderer/basics/IconButton";
 import Link from "renderer/basics/Link";
 import { useAppDispatch, useAppSelector } from "renderer/hooks/redux";
 import { Links } from "renderer/scenes/GateScene/styles";
-import styled, * as styles from "renderer/styles";
+import shared from "renderer/shared.module.css";
 import { T } from "renderer/t";
-
-const ErrorDiv = styled.div.withConfig({
-  displayName: "ErrorDiv",
-})`
-  width: var(--control-width);
-
-  .header {
-    text-align: center;
-  }
-
-  .icon {
-    margin-right: 8px;
-  }
-
-  color: ${(props) => props.theme.error};
-`;
-
-const PasswordContainer = styled.div.withConfig({
-  displayName: "PasswordContainer",
-})`
-  position: relative;
-  width: 100%;
-`;
-
-const RevealButton = styled(IconButton).withConfig({
-  displayName: "RevealButton",
-})`
-  position: absolute;
-  right: 8px;
-  top: 0;
-  height: 100%;
-  font-size: 20px;
-
-  .icon {
-    color: ${(props) => props.theme.ternaryText} !important;
-  }
-
-  &.passwordShown {
-    .icon {
-      color: ${(props) => props.theme.accent} !important;
-    }
-  }
-`;
-
-const ManualCodeSection = styled.div.withConfig({
-  displayName: "ManualCodeSection",
-})`
-  width: var(--control-width);
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 0.5em;
-  text-align: center;
-
-  p {
-    margin: 0;
-    color: ${(props) => props.theme.secondaryText};
-  }
-
-  p.hint {
-    font-size: 90%;
-  }
-
-  #manual-code {
-    margin: 0;
-  }
-`;
-
-const OAuthURLSection = styled.div.withConfig({
-  displayName: "OAuthURLSection",
-})`
-  width: var(--control-width);
-
-  details {
-    summary {
-      cursor: pointer;
-      font-size: 90%;
-      color: ${(props) => props.theme.ternaryText};
-      text-align: center;
-      padding: 4px 0;
-      user-select: none;
-
-      &:hover {
-        color: ${(props) => props.theme.secondaryText};
-      }
-    }
-
-    &[open] {
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      border-radius: 4px;
-      padding: 8px;
-    }
-  }
-
-  .url-row {
-    display: flex;
-    align-items: center;
-    gap: 0;
-    margin-top: 4px;
-  }
-
-  #oauth-url {
-    flex: 1;
-    min-width: 0;
-    font-size: 12px;
-    margin: 0;
-    color: ${(props) => props.theme.secondaryText};
-  }
-`;
-
-const Form = styled.form.withConfig({
-  displayName: "Form",
-})`
-  --control-width: 380px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 1em;
-
-  label {
-    width: var(--control-width);
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 0.35em;
-
-    span {
-      margin: 0 4px;
-      color: ${(props) => props.theme.secondaryText};
-      font-size: 90%;
-    }
-  }
-
-  #login-password {
-    padding-right: 35px;
-  }
-
-  input {
-    ${styles.heavyInput};
-    font-size: ${(props) => props.theme.fontSizes.large};
-    width: 100%;
-  }
-
-  .login-button {
-    width: var(--control-width);
-  }
-`;
+import styles from "./LoginForm.module.css";
 
 const LoginError = () => {
   const error = useAppSelector((rs) => rs.profile.login.error);
@@ -166,12 +20,12 @@ const LoginError = () => {
   }
 
   return (
-    <ErrorDiv>
-      <div className="header">
+    <div className={styles.error}>
+      <div className={styles.header}>
         <Icon icon="error" />
         {T(formatError(error, "login"))}
       </div>
-    </ErrorDiv>
+    </div>
   );
 };
 
@@ -209,17 +63,18 @@ const OAuthForm = ({ showSaved, onSwitch }: FormProps) => {
 
   return (
     <>
-      <Form onSubmit={onSubmit}>
+      <form className={styles.form} onSubmit={onSubmit}>
         <LoginError />
         {pending ? (
-          <ManualCodeSection>
+          <div className={styles.manualCodeSection}>
             <p>{T(["login.oauth.browser_opened"])}</p>
             {oauthURL ? (
-              <OAuthURLSection>
+              <div className={styles.oauthUrlSection}>
                 <details>
                   <summary>{T(["login.oauth.browser_not_opened"])}</summary>
-                  <div className="url-row">
+                  <div className={styles.urlRow}>
                     <input
+                      className={shared.heavyInput}
                       id="oauth-url"
                       type="text"
                       value={oauthURL}
@@ -235,10 +90,11 @@ const OAuthForm = ({ showSaved, onSwitch }: FormProps) => {
                     />
                   </div>
                 </details>
-              </OAuthURLSection>
+              </div>
             ) : null}
-            <p className="hint">{T(["login.oauth.paste_code"])}</p>
+            <p className={styles.hint}>{T(["login.oauth.paste_code"])}</p>
             <input
+              className={shared.heavyInput}
               id="manual-code"
               type="text"
               value={manualCode}
@@ -247,18 +103,18 @@ const OAuthForm = ({ showSaved, onSwitch }: FormProps) => {
             />
             <Button
               id="manual-code-submit"
-              className="login-button"
+              className={styles.loginButton}
               type="submit"
               fat
               primary
               disabled={!manualCode.trim()}
               label={T(["login.action.login"])}
             />
-          </ManualCodeSection>
+          </div>
         ) : (
           <Button
             id="oauth-login-button"
-            className="login-button"
+            className={styles.loginButton}
             onClick={initiate}
             fat
             primary
@@ -266,7 +122,7 @@ const OAuthForm = ({ showSaved, onSwitch }: FormProps) => {
             icon="itchio"
           />
         )}
-      </Form>
+      </form>
 
       <Links>
         {pending ? (
@@ -315,11 +171,12 @@ const PasswordForm = ({ showSaved, onSwitch }: FormProps) => {
 
   return (
     <>
-      <Form onSubmit={onSubmit}>
+      <form className={styles.form} onSubmit={onSubmit}>
         <LoginError />
         <label>
           {T(["login.field.username"])}
           <input
+            className={shared.heavyInput}
             id="login-username"
             ref={username}
             type="text"
@@ -329,14 +186,15 @@ const PasswordForm = ({ showSaved, onSwitch }: FormProps) => {
         </label>
         <label>
           {T(["login.field.password"])}
-          <PasswordContainer>
+          <div className={styles.passwordContainer}>
             <input
+              className={shared.heavyInput}
               id="login-password"
               ref={password}
               type={passwordShown ? "text" : "password"}
               autoFocus={!!lastUsername}
             />
-            <RevealButton
+            <IconButton
               onMouseDown={togglePasswordReveal}
               icon={passwordShown ? "visibility" : "visibility_off"}
               hint={
@@ -344,20 +202,23 @@ const PasswordForm = ({ showSaved, onSwitch }: FormProps) => {
                   ? ["login.action.hide_password"]
                   : ["login.action.reveal_password"]
               }
-              className={classNames({ passwordShown })}
+              className={classNames(
+                styles.revealButton,
+                passwordShown && styles.passwordShown
+              )}
               hintPosition="top"
             />
-          </PasswordContainer>
+          </div>
         </label>
         <Button
           id="login-button"
-          className="login-button"
+          className={styles.loginButton}
           type="submit"
           fat
           primary
           label={T(["login.action.login"])}
         />
-      </Form>
+      </form>
 
       <Links>
         <Link label={T(["prompt.action.back"])} onClick={onSwitch} />

@@ -1,5 +1,7 @@
+import classNames from "classnames";
 import React, { useEffect, useMemo, useState } from "react";
-import styled, * as styles from "renderer/styles";
+import shared from "renderer/shared.module.css";
+import styles from "./JsonInspector.module.css";
 
 function isComposite(value: any): boolean {
   const type = Object.prototype.toString.call(value);
@@ -55,7 +57,11 @@ const Highlight = ({ text, query }: { text: string; query: string }) => {
     if (idx > i) {
       parts.push(text.slice(i, idx));
     }
-    parts.push(<Mark key={idx}>{text.slice(idx, idx + query.length)}</Mark>);
+    parts.push(
+      <span className={styles.mark} key={idx}>
+        {text.slice(idx, idx + query.length)}
+      </span>
+    );
     i = idx + query.length;
   }
   parts.push(text.slice(i));
@@ -96,32 +102,35 @@ const Leaf = ({ name, value, originalValue, root, query }: LeafProps) => {
   if (composite) {
     const count = Object.keys(displayedValue).length;
     title = (
-      <HelperValue>
+      <span className={styles.helperValue}>
         {Array.isArray(displayedValue) ? "[]" : "{}"} {count}{" "}
         {count === 1 ? "item" : "items"}
-      </HelperValue>
+      </span>
     );
   } else {
     title = (
-      <LeafValue data-type={valueType(displayedValue)}>
+      <span className={styles.leafValue} data-type={valueType(displayedValue)}>
         <Highlight text={String(displayedValue)} query={query} />
-      </LeafValue>
+      </span>
     );
   }
 
   return (
-    <LeafDiv>
-      <Line
+    <div>
+      <div
         onClick={composite ? () => setExpanded(!expanded) : undefined}
-        className={composite ? "composite" : undefined}
+        className={classNames(styles.line, composite && styles.composite)}
       >
-        {composite ? <Arrow>{expanded ? "▾" : "▸"}</Arrow> : null}
-        <Key>
+        {composite ? (
+          <span className={styles.arrow}>{expanded ? "▾" : "▸"}</span>
+        ) : null}
+        <span className={styles.key}>
           <Highlight text={name} query={query} />:
-        </Key>
+        </span>
         {title}
         {pruned && !showOriginal ? (
-          <ShowOriginal
+          <button
+            className={styles.showOriginal}
             type="button"
             onClick={(e) => {
               e.stopPropagation();
@@ -129,11 +138,11 @@ const Leaf = ({ name, value, originalValue, root, query }: LeafProps) => {
             }}
           >
             ⥂ expand
-          </ShowOriginal>
+          </button>
         ) : null}
-      </Line>
+      </div>
       {composite && expanded ? (
-        <Children>
+        <div className={styles.children}>
           {Object.keys(displayedValue).map((key) => (
             <Leaf
               key={key}
@@ -143,9 +152,9 @@ const Leaf = ({ name, value, originalValue, root, query }: LeafProps) => {
               query={query}
             />
           ))}
-        </Children>
+        </div>
       ) : null}
-    </LeafDiv>
+    </div>
   );
 };
 
@@ -171,15 +180,16 @@ const JsonInspector = ({ data }: { data: any }) => {
   }, [data, query]);
 
   return (
-    <InspectorDiv>
-      <SearchInput
+    <div className={styles.inspector}>
+      <input
+        className={classNames(shared.heavyInput, styles.searchInput)}
         type="search"
         placeholder="Search"
         value={input}
         onChange={(e) => setInput(e.currentTarget.value)}
       />
       {shown === NOT_FOUND ? (
-        <NotFound>Nothing found</NotFound>
+        <div className={styles.notFound}>Nothing found</div>
       ) : (
         <Leaf
           name="root"
@@ -189,106 +199,8 @@ const JsonInspector = ({ data }: { data: any }) => {
           query={query}
         />
       )}
-    </InspectorDiv>
+    </div>
   );
 };
-
-const InspectorDiv = styled.div`
-  font-family: monospace;
-  font-size: 14px;
-  line-height: 1.4;
-`;
-
-const SearchInput = styled.input`
-  ${styles.heavyInput};
-  min-width: 300px;
-  margin: 0 0 10px 0;
-`;
-
-const LeafDiv = styled.div``;
-
-const Line = styled.div`
-  display: flex;
-  align-items: baseline;
-  padding: 1px 2px;
-
-  &:hover {
-    background: rgba(255, 255, 255, 0.05);
-  }
-
-  &.composite {
-    cursor: pointer;
-  }
-`;
-
-const Arrow = styled.span`
-  color: ${(props) => props.theme.ternaryText};
-  margin-right: 4px;
-  user-select: none;
-`;
-
-const Key = styled.span`
-  color: ${(props) => props.theme.secondaryText};
-  margin-right: 5px;
-  white-space: nowrap;
-`;
-
-const LeafValue = styled.span`
-  word-break: break-all;
-  white-space: pre-wrap;
-
-  &[data-type="string"] {
-    color: ${(props) => props.theme.success};
-  }
-
-  &[data-type="number"] {
-    color: ${(props) => props.theme.baseColors.amber};
-  }
-
-  &[data-type="boolean"] {
-    color: ${(props) => props.theme.buy};
-  }
-
-  &[data-type="null"],
-  &[data-type="undefined"] {
-    color: ${(props) => props.theme.ternaryText};
-  }
-`;
-
-const HelperValue = styled.span`
-  color: ${(props) => props.theme.ternaryText};
-`;
-
-const ShowOriginal = styled.button`
-  appearance: none;
-  border: 0;
-  background: none;
-  color: ${(props) => props.theme.ternaryText};
-  cursor: pointer;
-  font: inherit;
-  margin-left: 6px;
-  padding: 0;
-
-  &:hover {
-    color: ${(props) => props.theme.secondaryText};
-  }
-`;
-
-const Children = styled.div`
-  padding-left: 16px;
-  border-left: 1px solid rgba(255, 255, 255, 0.08);
-  margin-left: 4px;
-`;
-
-const NotFound = styled.div`
-  color: ${(props) => props.theme.ternaryText};
-  padding: 10px 0;
-`;
-
-const Mark = styled.span`
-  background: ${(props) => props.theme.baseColors.amber};
-  color: ${(props) => props.theme.baseColors.codGray};
-  border-radius: 2px;
-`;
 
 export default JsonInspector;

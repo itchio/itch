@@ -309,30 +309,6 @@ export const squircle = (radius: string = "12px") => css`
   border-radius: ${radius};
 `;
 
-export const heavyInput = css`
-  font-size: ${(props) => props.theme.fontSizes.baseText};
-  padding: 12px 10px 9px 10px;
-  margin: 8px 4px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  ${squircle("12px")};
-
-  background-color: rgba(0, 0, 0, 0.4);
-  color: ${(props) => props.theme.inputText};
-
-  text-shadow: 0 0 2px ${(props) => props.theme.inputTextShadow};
-  transition: all 0.4s;
-
-  &::-webkit-input-placeholder {
-    text-shadow: 0 0 2px transparent;
-    color: ${(props) => props.theme.inputPlaceholder};
-  }
-
-  &:focus {
-    outline: 0;
-    border-color: rgba(255, 255, 255, 0.4);
-  }
-`;
-
 export const searchInput = css`
   color: ${(props) => props.theme.secondaryTextHover};
 

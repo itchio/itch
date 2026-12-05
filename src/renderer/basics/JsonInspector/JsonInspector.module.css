@@ -1,0 +1,94 @@
+.inspector {
+  font-family: monospace;
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.searchInput {
+  min-width: 300px;
+  margin: 0 0 10px 0;
+}
+
+.line {
+  display: flex;
+  align-items: baseline;
+  padding: 1px 2px;
+
+  &:hover {
+    background: rgba(255, 255, 255, 0.05);
+  }
+
+  &.composite {
+    cursor: pointer;
+  }
+}
+
+.arrow {
+  color: var(--ternary-text);
+  margin-right: 4px;
+  user-select: none;
+}
+
+.key {
+  color: var(--secondary-text);
+  margin-right: 5px;
+  white-space: nowrap;
+}
+
+.leafValue {
+  word-break: break-all;
+  white-space: pre-wrap;
+
+  &[data-type="string"] {
+    color: var(--success);
+  }
+
+  &[data-type="number"] {
+    color: var(--base-color-amber);
+  }
+
+  &[data-type="boolean"] {
+    color: var(--buy);
+  }
+
+  &[data-type="null"],
+  &[data-type="undefined"] {
+    color: var(--ternary-text);
+  }
+}
+
+.helperValue {
+  color: var(--ternary-text);
+}
+
+.showOriginal {
+  appearance: none;
+  border: 0;
+  background: none;
+  color: var(--ternary-text);
+  cursor: pointer;
+  font: inherit;
+  margin-left: 6px;
+  padding: 0;
+
+  &:hover {
+    color: var(--secondary-text);
+  }
+}
+
+.children {
+  padding-left: 16px;
+  border-left: 1px solid rgba(255, 255, 255, 0.08);
+  margin-left: 4px;
+}
+
+.notFound {
+  color: var(--ternary-text);
+  padding: 10px 0;
+}
+
+.mark {
+  background: var(--base-color-amber);
+  color: var(--base-color-cod-gray);
+  border-radius: 2px;
+}

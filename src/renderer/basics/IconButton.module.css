@@ -1,0 +1,57 @@
+.iconButton {
+  &:not(:disabled) {
+    filter: brightness(90%);
+
+    &:hover {
+      filter: brightness(110%);
+      cursor: pointer;
+    }
+
+    &:active {
+      transform: translateY(1px);
+    }
+  }
+
+  font-size: var(--font-size-base-text);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  flex-shrink: 0;
+
+  width: 30px;
+  height: 30px;
+
+  &:hover:not(:disabled) {
+    color: var(--secondary-text-hover);
+  }
+
+  &:disabled {
+    opacity: 0.2;
+    cursor: not-allowed;
+  }
+
+  &.emphasized {
+    border-radius: 50%;
+    background-color: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+  }
+
+  &.big {
+    font-size: var(--font-size-huge);
+    width: 36px;
+    height: 36px;
+  }
+
+  &.huge {
+    font-size: var(--font-size-huger);
+    width: 48px;
+    height: 48px;
+  }
+
+  &.enormous {
+    font-size: var(--font-size-enormous);
+    width: 48px;
+    height: 48px;
+  }
+}

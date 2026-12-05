@@ -1,0 +1,133 @@
+.error {
+  width: var(--control-width);
+
+  .header {
+    text-align: center;
+  }
+
+  :global(.icon) {
+    margin-right: 8px;
+  }
+
+  color: var(--error);
+}
+
+.passwordContainer {
+  position: relative;
+  width: 100%;
+}
+
+.revealButton {
+  position: absolute;
+  right: 8px;
+  top: 0;
+  height: 100%;
+  font-size: 20px;
+
+  :global(.icon) {
+    color: var(--ternary-text) !important;
+  }
+
+  &.passwordShown {
+    :global(.icon) {
+      color: var(--accent) !important;
+    }
+  }
+}
+
+.manualCodeSection {
+  width: var(--control-width);
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.5em;
+  text-align: center;
+
+  p {
+    margin: 0;
+    color: var(--secondary-text);
+  }
+
+  p.hint {
+    font-size: 90%;
+  }
+
+  :global(#manual-code) {
+    margin: 0;
+  }
+}
+
+.oauthUrlSection {
+  width: var(--control-width);
+
+  details {
+    summary {
+      cursor: pointer;
+      font-size: 90%;
+      color: var(--ternary-text);
+      text-align: center;
+      padding: 4px 0;
+      user-select: none;
+
+      &:hover {
+        color: var(--secondary-text);
+      }
+    }
+
+    &[open] {
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 4px;
+      padding: 8px;
+    }
+  }
+
+  .urlRow {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    margin-top: 4px;
+  }
+
+  :global(#oauth-url) {
+    flex: 1;
+    min-width: 0;
+    font-size: 12px;
+    margin: 0;
+    color: var(--secondary-text);
+  }
+}
+
+.form {
+  --control-width: 380px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1em;
+
+  label {
+    width: var(--control-width);
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.35em;
+
+    span {
+      margin: 0 4px;
+      color: var(--secondary-text);
+      font-size: 90%;
+    }
+  }
+
+  :global(#login-password) {
+    padding-right: 35px;
+  }
+
+  input {
+    font-size: var(--font-size-large);
+    width: 100%;
+  }
+
+  .loginButton {
+    width: var(--control-width);
+  }
+}

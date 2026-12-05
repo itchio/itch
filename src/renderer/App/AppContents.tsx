@@ -2,6 +2,8 @@ import "../fonts/icomoon/style.css";
 import "../fonts/lato/latofonts-custom.css";
 import "react-hint/css/index.css";
 import "react-tabs/style/react-tabs.css";
+// first, so a component's own module can override the shared classes
+import "renderer/shared.module.css";
 import React from "react";
 import Layout from "renderer/App/Layout";
 import Modals from "renderer/App/Modals";
