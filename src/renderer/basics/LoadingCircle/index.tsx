@@ -1,8 +1,8 @@
 import React from "react";
 import classNames from "classnames";
 
-import styled, { keyframes } from "renderer/styles";
 import Circle from "renderer/basics/LoadingCircle/Circle";
+import styles from "./LoadingCircle.module.css";
 
 interface LoadingCircleProps {
   className?: string;
@@ -12,46 +12,6 @@ interface LoadingCircleProps {
   huge?: boolean;
 }
 
-const turn = keyframes`
-  0% {
-    transform: rotateZ(0deg);
-  }
-  100% {
-    transform: rotateZ(360deg);
-  }
-`;
-
-const CircleContainer = styled.span`
-  display: inline;
-
-  animation: ${turn} 6s infinite linear;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-
-  &,
-  & > svg {
-    width: 14px;
-    height: 14px;
-  }
-
-  &.wide {
-    &,
-    & > svg {
-      width: 18px;
-      height: 18px;
-    }
-  }
-
-  &.huge {
-    &,
-    & > svg {
-      width: 30px;
-      height: 30px;
-    }
-  }
-`;
-
 const LoadingCircle = ({
   className,
   progress,
@@ -60,8 +20,14 @@ const LoadingCircle = ({
   huge,
 }: LoadingCircleProps) => {
   return (
-    <CircleContainer
-      className={classNames(className, { bare, wide, huge })}
+    <span
+      className={classNames(
+        styles.container,
+        className,
+        { bare },
+        wide && styles.wide,
+        huge && styles.huge
+      )}
       role="progressbar"
       aria-valuenow={Math.round(progress * 100)}
       aria-valuemin={0}
@@ -74,7 +40,7 @@ const LoadingCircle = ({
         strokeWidth={15}
         strokeColor="white"
       />
-    </CircleContainer>
+    </span>
   );
 };
 

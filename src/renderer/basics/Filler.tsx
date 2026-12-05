@@ -1,7 +1,5 @@
-import styled from "renderer/styles";
+import styles from "./Filler.module.css";
 
-const Filler = styled.div`
-  flex-grow: 100;
-`;
+const Filler = () => <div className={styles.filler} />;
 
 export default Filler;

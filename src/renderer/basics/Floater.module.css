@@ -1,0 +1,50 @@
+@keyframes floater {
+  0% {
+    transform: scale(0);
+    opacity: 0.6;
+  }
+
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+.floater {
+  --duration: 0.5s;
+
+  width: 30px;
+  height: 10px;
+
+  display: flex;
+  flex-flow: row;
+  align-items: center;
+  justify-content: center;
+
+  div {
+    width: 8px;
+    height: 6px;
+    margin: 0 2px;
+    border-radius: 50%;
+    background: white;
+    animation: floater var(--duration) infinite ease-in-out alternate;
+  }
+
+  &.tiny {
+    width: 20px;
+    height: 8px;
+
+    div {
+      width: 6px;
+      height: 3px;
+    }
+  }
+
+  div:nth-child(1) {
+    animation-delay: calc(var(--duration) * -2 / 3);
+  }
+
+  div:nth-child(2) {
+    animation-delay: calc(var(--duration) * -1 / 3);
+  }
+}

@@ -1,0 +1,39 @@
+@keyframes turn {
+  0% {
+    transform: rotateZ(0deg);
+  }
+  100% {
+    transform: rotateZ(360deg);
+  }
+}
+
+.container {
+  display: inline;
+
+  animation: turn 6s infinite linear;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  &,
+  & > svg {
+    width: 14px;
+    height: 14px;
+  }
+
+  &.wide {
+    &,
+    & > svg {
+      width: 18px;
+      height: 18px;
+    }
+  }
+
+  &.huge {
+    &,
+    & > svg {
+      width: 30px;
+      height: 30px;
+    }
+  }
+}
