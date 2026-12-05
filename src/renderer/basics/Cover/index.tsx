@@ -81,7 +81,7 @@ const Cover = ({
           onLoadStart={onLoadStart}
           onLoadEnd={onLoadEnd}
           onError={onError}
-          className={error ? "error" : ""}
+          error={error}
         />
       ) : (
         <div style={{ background: "#323" }} />

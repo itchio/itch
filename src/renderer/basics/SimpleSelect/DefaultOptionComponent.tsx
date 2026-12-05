@@ -1,22 +1,16 @@
 import React from "react";
 import { BaseOptionType } from "renderer/basics/SimpleSelect";
-import styled from "renderer/styles";
 import { T } from "renderer/t";
+import styles from "renderer/basics/SimpleSelect/DefaultOptionComponent.module.css";
 
 export interface OptionComponentProps<OptionType> {
   option: OptionType;
 }
 
-const DefaultOptionDiv = styled.div`
-  display: flex;
-  flex-flow: row;
-  align-items: center;
-`;
-
 const DefaultOptionComponent = <OptionType extends BaseOptionType>({
   option,
 }: OptionComponentProps<OptionType>) => (
-  <DefaultOptionDiv>{T(option.label)}</DefaultOptionDiv>
+  <div className={styles.option}>{T(option.label)}</div>
 );
 
 export default DefaultOptionComponent;

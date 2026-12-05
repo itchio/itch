@@ -2,28 +2,8 @@ import { actions } from "common/actions";
 import React from "react";
 import Icon from "renderer/basics/Icon";
 import { useAppDispatch, useAppSelector } from "renderer/hooks/redux";
-import styled from "renderer/styles";
 import { T } from "renderer/t";
-
-const Container = styled.div.withConfig({
-  displayName: "NewVersionAvailable-Container",
-})`
-  align-self: stretch;
-  font-weight: bold;
-  padding: 0 0.5em;
-  margin-right: 1em;
-
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  gap: 0.4em;
-  border-radius: 2px;
-
-  &:hover {
-    background: ${(props) => props.theme.baseBackground};
-    cursor: pointer;
-  }
-`;
+import styles from "renderer/basics/TitleBar/NewVersionAvailable.module.css";
 
 const NewVersionAvailable = () => {
   const dispatch = useAppDispatch();
@@ -41,10 +21,10 @@ const NewVersionAvailable = () => {
   };
 
   return (
-    <Container onClick={onClick}>
+    <div className={styles.newVersionAvailable} onClick={onClick}>
       <Icon icon="install" />
       {T(["prompt.self_update_ready.short"])}
-    </Container>
+    </div>
   );
 };
 

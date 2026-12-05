@@ -1,15 +1,4 @@
-import styled from "renderer/styles";
-
-const ButlerErrorDiv = styled.div`
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  margin: 2em 0;
-
-  .spacer {
-    width: 8px;
-  }
-`;
+import styles from "renderer/basics/ErrorState.module.css";
 
 const ErrorState = ({ error }: { error: Error | null | undefined }) => {
   if (!error) {
@@ -17,13 +6,12 @@ const ErrorState = ({ error }: { error: Error | null | undefined }) => {
   }
 
   return (
-    <ButlerErrorDiv>
+    <div className={styles.errorState}>
       <span className="icon icon-error" />
-      <div className="spacer" />
       <abbr title={error && error.stack ? error.stack : String(error)}>
         {String(error)}
       </abbr>
-    </ButlerErrorDiv>
+    </div>
   );
 };
 

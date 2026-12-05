@@ -1,13 +1,12 @@
 import React from "react";
 import Floater from "renderer/basics/Floater";
-import styled from "renderer/styles";
+import styles from "renderer/basics/LoadingState.module.css";
 
-export const LoadingStateDiv = styled.div`
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  margin: 20px auto;
-`;
+export const LoadingStateDiv = ({
+  children,
+}: {
+  children?: React.ReactNode;
+}) => <div className={styles.loadingState}>{children}</div>;
 
 const LoadingState = () => (
   <LoadingStateDiv>

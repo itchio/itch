@@ -1,14 +1,9 @@
 import React from "react";
-import styled from "renderer/styles";
+import classNames from "classnames";
 import PlatformIcon from "renderer/basics/PlatformIcons/PlatformIcon";
 import Icon from "renderer/basics/Icon";
 import { PlatformHolder, hasPlatforms } from "common/constants/platform-data";
-
-const PlatformIconsDiv = styled.span`
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-`;
+import styles from "renderer/basics/PlatformIcons/PlatformIcons.module.css";
 
 interface Props {
   target: PlatformHolder;
@@ -16,7 +11,7 @@ interface Props {
   before?: () => JSX.Element;
 }
 
-const PlatformIcons = ({ target, before, ...restProps }: Props) => {
+const PlatformIcons = ({ target, before, className }: Props) => {
   if (!hasPlatforms(target)) {
     return null;
   }
@@ -24,12 +19,12 @@ const PlatformIcons = ({ target, before, ...restProps }: Props) => {
   return (
     <>
       {before ? before() : null}
-      <PlatformIconsDiv {...restProps}>
+      <span className={classNames(styles.platformIcons, className)}>
         <PlatformIcon field="windows" target={target} />
         <PlatformIcon field="osx" target={target} />
         <PlatformIcon field="linux" target={target} />
         {target.type === "html" ? <Icon icon="html5" hint="web" /> : null}
-      </PlatformIconsDiv>
+      </span>
     </>
   );
 };

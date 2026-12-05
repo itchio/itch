@@ -1,39 +1,20 @@
 import classNames from "classnames";
 import React from "react";
 import NavigationBar from "renderer/basics/NavigationBar";
-import styled, { animations } from "renderer/styles";
+import styles from "renderer/basics/FiltersContainer.module.css";
 
+// also the height in FiltersContainer.module.css
 export const filtersContainerHeight = 40;
 
-export const FiltersContainerDiv = styled.section`
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  /* keeps content clear of the loading bar pinned to the bottom edge */
-  padding-bottom: 2px;
-  width: 100%;
-  overflow: hidden;
-  background: ${(props) => props.theme.sidebarBackground};
-  box-shadow: 0 4px 8px -4px ${(props) => props.theme.sidebarBackground};
-  flex-shrink: 0;
-  padding-left: 10px;
-  padding-right: 10px;
-  height: ${filtersContainerHeight}px;
-
-  position: relative;
-
-  &.loading {
-    &::after {
-      position: absolute;
-      bottom: 0px;
-      content: " ";
-      width: 100%;
-      height: 2px;
-      background: ${(props) => props.theme.accent};
-      animation: ${animations.lineSpinner} 2s ease-in-out infinite;
-    }
-  }
-`;
+export const FiltersContainerDiv = ({
+  className,
+  ...rest
+}: React.HTMLAttributes<HTMLElement>) => (
+  <section
+    {...rest}
+    className={classNames(styles.filtersContainer, className)}
+  />
+);
 
 interface Props {
   loading: boolean;
@@ -49,7 +30,9 @@ const FiltersContainer = ({
   hideAddressBar,
 }: Props) => {
   return (
-    <FiltersContainerDiv className={classNames(className, { loading })}>
+    <FiltersContainerDiv
+      className={classNames(className, loading && styles.loading)}
+    >
       <NavigationBar loading={loading} showAddressBar={!hideAddressBar} />
       {children}
     </FiltersContainerDiv>

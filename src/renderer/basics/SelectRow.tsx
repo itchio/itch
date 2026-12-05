@@ -1,25 +1,8 @@
 import { LocalizedString } from "common/types";
 import React from "react";
 import { useIntl } from "react-intl";
-import styled from "renderer/styles";
 import { TString } from "renderer/t";
-
-const SelectRowDiv = styled.div`
-  display: inline-block;
-`;
-
-const Select = styled.select`
-  border: none;
-  padding: 6px 8px;
-  margin-left: 2px;
-  background: ${(props) => props.theme.itemBackground};
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 2px;
-  color: ${(props) => props.theme.baseText};
-  cursor: pointer;
-  font-family: inherit;
-  font-size: inherit;
-`;
+import styles from "renderer/basics/SelectRow.module.css";
 
 export interface SelectOption {
   label: LocalizedString;
@@ -39,8 +22,9 @@ const SelectRow = ({ options, value, onChange }: Props) => {
   const intl = useIntl();
 
   return (
-    <SelectRowDiv>
-      <Select
+    <div className={styles.selectRow}>
+      <select
+        className={styles.select}
         value={value}
         onChange={(event) => onChange?.(event.currentTarget.value)}
       >
@@ -49,8 +33,8 @@ const SelectRow = ({ options, value, onChange }: Props) => {
             {TString(intl, option.label)}
           </option>
         ))}
-      </Select>
-    </SelectRowDiv>
+      </select>
+    </div>
   );
 };
 

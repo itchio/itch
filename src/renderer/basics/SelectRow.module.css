@@ -1,0 +1,15 @@
+.selectRow {
+  display: inline-block;
+}
+
+.select {
+  padding: 6px 8px;
+  margin-left: 2px;
+  background: var(--item-background);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 2px;
+  color: var(--base-text);
+  cursor: pointer;
+  font-family: inherit;
+  font-size: inherit;
+}

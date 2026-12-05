@@ -1,0 +1,37 @@
+.filtersContainer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  /* keeps content clear of the loading bar pinned to the bottom edge */
+  padding-bottom: 2px;
+  width: 100%;
+  overflow: hidden;
+  background: var(--sidebar-background);
+  box-shadow: 0 4px 8px -4px var(--sidebar-background);
+  flex-shrink: 0;
+  padding-left: 10px;
+  padding-right: 10px;
+  /* also filtersContainerHeight in FiltersContainer.tsx */
+  height: 40px;
+
+  position: relative;
+}
+
+.loading::after {
+  position: absolute;
+  bottom: 0px;
+  content: " ";
+  width: 100%;
+  height: 2px;
+  background: var(--accent);
+  animation: lineSpinner 2s ease-in-out infinite;
+}
+
+@keyframes lineSpinner {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(100%);
+  }
+}

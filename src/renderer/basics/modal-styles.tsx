@@ -1,15 +1,12 @@
-import styled from "renderer/styles";
+import classNames from "classnames";
+import React from "react";
+import styles from "renderer/basics/ModalButtons.module.css";
 
-export const ModalButtons = styled.div`
-  width: 100%;
-  flex-shrink: 0;
-  display: flex;
-  flex-direction: row;
-  justify-content: flex-end;
-`;
+export const ModalButtons = ({
+  className,
+  ...rest
+}: React.HTMLAttributes<HTMLDivElement>) => (
+  <div {...rest} className={classNames(styles.modalButtons, className)} />
+);
 
-export const ModalButtonSpacer = styled.div`
-  flex-shrink: 0;
-  flex-grow: 0;
-  width: 1em;
-`;
+export const ModalButtonSpacer = () => <div className={styles.spacer} />;
