@@ -11,9 +11,7 @@ const FeaturedPage = (_props: MeatProps) => {
   const dispatch = useAppDispatch();
 
   useEffect(() => {
-    // normalize itchio url with trailing slash so tab history works correctly
-    const url = new URL(urls.itchio).href;
-    dispatchTabEvolve({ tab, dispatch }, { replace: true, url });
+    dispatchTabEvolve({ tab, dispatch }, { replace: true, url: urls.itchio });
   }, []);
 
   return null;

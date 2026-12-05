@@ -157,7 +157,7 @@ const baseReducer = reducer<TabInstance>(initialState, (on) => {
   });
 
   on(actions.evolveTab, (state, action) => {
-    const { onlyIfMatchingURL } = action.payload;
+    const { onlyIfMatchingURL, fromWebContents } = action.payload;
     let { url, resource, label, replace } = action.payload;
 
     let { history, currentIndex } = state;
@@ -171,17 +171,25 @@ const baseReducer = reducer<TabInstance>(initialState, (on) => {
       url = `itch://${resource}`;
     }
 
-    if (!resource && replace) {
+    // the web contents landed on another page than the entry asked for (a
+    // redirect), what was known about the requested one does not carry over
+    const redirected =
+      !!replace && !!fromWebContents && history[currentIndex].url !== url;
+
+    if (!resource && replace && !redirected) {
       // keep the resource in case it's not specified
       resource = history[currentIndex].resource;
     }
 
-    if (!label && replace) {
+    if (!label && replace && !redirected) {
       label = history[currentIndex].label;
     }
 
     let { visit = 0 } = state;
-    if (replace) {
+    if (redirected) {
+      history = [...history];
+      history[currentIndex] = { url, resource, label };
+    } else if (replace) {
       let page = history[currentIndex];
       if (page.url !== url) {
         // scroll positions were for the old url

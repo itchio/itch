@@ -34,6 +34,12 @@ function withWebContents<T>(
   return null;
 }
 
+// Web contents the app told to load the page of the tab's current history
+// entry. Whatever commits next belongs to that entry, even when a redirect
+// lands it on another url. A second entry would make "back" load the first
+// url again and bounce forward
+const appLoads = new WeakSet<WebContents>();
+
 function loadURL(wc: WebContents, url: string): boolean {
   if (ITCH_URL_RE.test(url)) {
     return true;
@@ -43,6 +49,7 @@ function loadURL(wc: WebContents, url: string): boolean {
   // occurs if the most recent url in a given tab was an
   // external page back when the app permitted that
   if (isItchioOrigin(url)) {
+    appLoads.add(wc);
     wc.loadURL(url);
     return true;
   }
@@ -119,6 +126,7 @@ export default function (watcher: Watcher) {
   watcher.on(actions.tabReloaded, async (store, action) => {
     const { wind, tab } = action.payload;
     withWebContents(store, wind, tab, (wc) => {
+      appLoads.add(wc);
       wc.reload();
     });
   });
@@ -317,8 +325,17 @@ async function hookWebContents(
       logger.warn(
         `Did fail load: ${errorCode}, ${errorDescription} for ${validatedURL}`
       );
+      // ERR_ABORTED is also how a load the app just replaced with another
+      // one ends, the mark is the new load's by then
+      if (errorCode !== -3) {
+        appLoads.delete(wc);
+      }
     }
   );
+
+  wc.on("will-prevent-unload", () => {
+    appLoads.delete(wc);
+  });
 
   wc.once("did-finish-load", () => {
     logger.debug(`did-finish-load (once)`);
@@ -344,6 +361,9 @@ async function hookWebContents(
   });
 
   wc.on("did-stop-loading", () => {
+    // a load that never committed (download, failure) must not turn the
+    // next link click into a replace
+    appLoads.delete(wc);
     setLoading(false);
   });
 
@@ -432,7 +452,8 @@ async function hookWebContents(
   const commit = (
     reason: "will-navigate" | "did-navigate",
     event: any,
-    url: string // latest URL
+    url: string, // latest URL
+    navMode: NavMode
   ) => {
     const space = Space.fromStore(store, wind, tab);
     const wcTitle = wc.getTitle();
@@ -452,10 +473,11 @@ async function hookWebContents(
       });
     }
 
-    didNavigate(url, NavMode.Append);
+    didNavigate(url, navMode);
   };
   wc.on("did-navigate", (event, url) => {
-    commit("did-navigate", event, url);
+    const navMode = appLoads.delete(wc) ? NavMode.Replace : NavMode.Append;
+    commit("did-navigate", event, url, navMode);
   });
   // keeps the tab's URL in sync with pushState/hash navigation, so a later
   // analyzePage's evolveTab (onlyIfMatchingURL) matches the current page
@@ -463,6 +485,8 @@ async function hookWebContents(
     if (!isMainFrame) {
       return;
     }
-    commit("did-navigate", event, url);
+    // an app load of the current page with another hash commits here
+    const navMode = appLoads.delete(wc) ? NavMode.Replace : NavMode.Append;
+    commit("did-navigate", event, url, navMode);
   });
 }

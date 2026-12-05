@@ -20,6 +20,64 @@ function evolve(ti: TabInstance, url: string, replace: boolean) {
   return tabReducer(ti, actions.evolveTab({ wind, tab, url, replace }));
 }
 
+test("a redirected load takes over the entry without its resource", () => {
+  let ti = makeTab(2);
+  ti = tabReducer(
+    ti,
+    actions.evolveTab({
+      wind,
+      tab,
+      url: "https://leafo.itch.io/x-moon",
+      resource: "games/3",
+      label: "X-Moon",
+      replace: false,
+    })
+  );
+  ti = tabReducer(
+    ti,
+    actions.evolveTab({
+      wind,
+      tab,
+      url: "https://itch.io/login",
+      label: "Log in",
+      replace: true,
+      fromWebContents: true,
+    })
+  );
+  assert.equal(ti.history.length, 3);
+  assert.equal(ti.currentIndex, 2);
+  assert.deepEqual(ti.history[2], {
+    url: "https://itch.io/login",
+    resource: undefined,
+    label: "Log in",
+  });
+});
+
+test("a load that lands on the same url keeps the entry's resource", () => {
+  let ti = makeTab(1);
+  ti = tabReducer(
+    ti,
+    actions.evolveTab({
+      wind,
+      tab,
+      url: "https://leafo.itch.io/x-moon",
+      resource: "games/3",
+      replace: false,
+    })
+  );
+  ti = tabReducer(
+    ti,
+    actions.evolveTab({
+      wind,
+      tab,
+      url: "https://leafo.itch.io/x-moon",
+      replace: true,
+      fromWebContents: true,
+    })
+  );
+  assert.equal(ti.history[ti.currentIndex].resource, "games/3");
+});
+
 function goTo(ti: TabInstance, index: number) {
   return tabReducer(
     ti,
