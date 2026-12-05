@@ -204,6 +204,7 @@ const OAuthForm = ({ showSaved, onSwitch }: FormProps) => {
   const cancel = () => {
     setPending(false);
     setManualCode("");
+    dispatch(actions.cancelOAuthLogin({}));
   };
 
   return (

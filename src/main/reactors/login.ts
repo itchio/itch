@@ -26,6 +26,8 @@ const LOGIN_TIMEOUT = 5 * 1000; // 5 seconds
 // State for OAuth PKCE flow
 let oauthState: string | null = null;
 let codeVerifier: string | null = null;
+// the user backed out, the browser tab may still answer
+let oauthCancelled = false;
 
 const OAUTH_CLIENT_ID = "85252daf268d27fbefac93e1ac462bfd";
 const OAUTH_REDIRECT_URI = "itch://oauth-callback";
@@ -105,6 +107,7 @@ export default function (watcher: Watcher) {
     logger.info("Initiating OAuth login with PKCE...");
 
     // Generate PKCE credentials
+    oauthCancelled = false;
     oauthState = uuidv4();
     codeVerifier = generateCodeVerifier();
     const codeChallenge = generateCodeChallenge(codeVerifier);
@@ -127,9 +130,21 @@ export default function (watcher: Watcher) {
     store.dispatch(actions.openInExternalBrowser({ url: loginUrl }));
   });
 
+  watcher.on(actions.cancelOAuthLogin, async () => {
+    logger.info("OAuth login cancelled");
+    oauthCancelled = true;
+    oauthState = null;
+    codeVerifier = null;
+  });
+
   watcher.on(actions.handleOAuthCallback, async (store, action) => {
     const { code, state } = action.payload;
     logger.info("Handling OAuth callback...");
+
+    if (oauthCancelled) {
+      logger.warn("OAuth callback for a cancelled login, ignoring");
+      return;
+    }
 
     if (state !== oauthState) {
       logger.error(

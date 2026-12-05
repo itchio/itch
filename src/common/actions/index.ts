@@ -247,6 +247,7 @@ export const actions = wireActions({
   }>(),
   initiateOAuthLogin: action<{}>(),
   oauthURLGenerated: action<{ url: string }>(),
+  cancelOAuthLogin: action<{}>(),
   handleOAuthCallback: action<{
     /** The authorization code extracted from the URL */
     code: string;
