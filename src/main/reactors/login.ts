@@ -29,6 +29,17 @@ let codeVerifier: string | null = null;
 // the user backed out, the browser tab may still answer
 let oauthCancelled = false;
 
+function abandonOAuthLogin() {
+  oauthCancelled = true;
+  oauthState = null;
+  codeVerifier = null;
+}
+
+/** an OAuth login was started and neither exchanged nor abandoned */
+export function isOAuthLoginPending(): boolean {
+  return oauthState !== null;
+}
+
 const OAUTH_CLIENT_ID = "85252daf268d27fbefac93e1ac462bfd";
 const OAUTH_REDIRECT_URI = "itch://oauth-callback";
 const OAUTH_SCOPE = "itch";
@@ -132,9 +143,7 @@ export default function (watcher: Watcher) {
 
   watcher.on(actions.cancelOAuthLogin, async () => {
     logger.info("OAuth login cancelled");
-    oauthCancelled = true;
-    oauthState = null;
-    codeVerifier = null;
+    abandonOAuthLogin();
   });
 
   watcher.on(actions.handleOAuthCallback, async (store, action) => {
@@ -352,6 +361,8 @@ async function setCookie(profile: Profile, cookie: { [key: string]: string }) {
 
 async function loginSucceeded(store: Store, profile: Profile) {
   logger.info(`Login succeeded, setting up session`);
+  // approving in the browser later must not replace this login
+  abandonOAuthLogin();
   try {
     const userId = profile.id;
     const partition = partitionForUser(String(userId));

@@ -11,6 +11,7 @@ import querystring from "querystring";
 import { doAsync } from "renderer/helpers/doAsync";
 import { queueInstall } from "main/reactors/tasks/queue-game";
 import { mcall } from "main/butlerd/mcall";
+import { isOAuthLoginPending } from "main/reactors/login";
 import * as messages from "common/butlerd/messages";
 
 const logger = mainLogger.child(__filename);
@@ -44,6 +45,10 @@ export default function (watcher: Watcher) {
       const { code, state, error, error_description } = parsed.query;
 
       if (error) {
+        if (!isOAuthLoginPending()) {
+          logger.warn(`OAuth error with no login pending, ignoring: ${error}`);
+          return;
+        }
         logger.error(`OAuth error: ${error} - ${error_description}`);
         store.dispatch(
           actions.loginFailed({
