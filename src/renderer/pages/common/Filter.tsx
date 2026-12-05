@@ -1,4 +1,3 @@
-import classNames from "classnames";
 import { LocalizedString } from "common/types";
 import { ambientTab } from "common/util/navigation";
 import { urlWithParams } from "renderer/helpers/tab-utils";
@@ -41,10 +40,11 @@ export const FilterOption = ({
     <FilterOptionLink
       target="_replace"
       href={href}
-      className={classNames(baseClass, { active })}
+      className={baseClass}
+      active={active}
     >
       <FilterOptionIcon
-        className={classNames({ inactive: !active })}
+        inactive={!active}
         icon={active ? "checkbox-checked" : "filter"}
       />
 

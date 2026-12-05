@@ -1,0 +1,13 @@
+.filterInput {
+  width: 20em;
+  height: var(--control-height);
+  padding: 6px 10px 5px;
+  font-size: 14px;
+  color: var(--secondary-text-hover);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(0, 0, 0, 0.3);
+
+  &::-webkit-input-placeholder {
+    color: var(--input-placeholder);
+  }
+}

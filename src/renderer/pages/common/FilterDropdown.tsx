@@ -8,14 +8,9 @@ import { useAppDispatch, useAppSelector } from "renderer/hooks/redux";
 import { useTab } from "renderer/hooks/useTab";
 import {
   FilterOptionIcon,
-  optionButtonLike,
+  filterOptionClass,
 } from "renderer/pages/common/SortsAndFilters";
-import styled from "renderer/styles";
-
-const FilterDropdownDiv = styled.div`
-  ${optionButtonLike};
-  padding: 0 0 0 1em;
-`;
+import styles from "renderer/pages/common/FilterDropdown.module.css";
 
 export interface FilterDropdownOption {
   value: string;
@@ -69,9 +64,11 @@ export const FilterDropdown = ({
   };
 
   return (
-    <FilterDropdownDiv className={classNames({ active })}>
+    <div
+      className={classNames(filterOptionClass(active), styles.filterDropdown)}
+    >
       <FilterOptionIcon
-        className={classNames({ inactive: !active })}
+        inactive={!active}
         icon={active ? "checkbox-checked" : "filter"}
       />
       <SimpleSelect
@@ -80,6 +77,6 @@ export const FilterDropdown = ({
         value={current}
         onChange={onChange}
       />
-    </FilterDropdownDiv>
+    </div>
   );
 };

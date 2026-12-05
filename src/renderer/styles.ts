@@ -133,9 +133,6 @@ export const borderRadii = {
   explanation: "4px",
 };
 
-// shared height for the controls sitting in the filters bar, so they line up
-export const controlHeight = 30;
-
 export const widths = {
   searchSidebar: "500px",
   handle: "8px",
@@ -169,7 +166,8 @@ export const themeVars = [
   ...cssVars("font-size-", fontSizes),
   ...cssVars("border-radius-", borderRadii),
   ...cssVars("width-", widths),
-  `--control-height: ${controlHeight}px;`,
+  // shared by the controls sitting in the filters bar, so they line up
+  "--control-height: 30px;",
 ].join("\n");
 
 declare module "styled-components" {

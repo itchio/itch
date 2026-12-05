@@ -1,0 +1,4 @@
+/* the select brings its own padding on the other three sides */
+.filterDropdown {
+  padding: 0 0 0 1em;
+}

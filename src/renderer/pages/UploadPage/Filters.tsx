@@ -1,4 +1,3 @@
-import classNames from "classnames";
 import { ambientTab } from "common/util/navigation";
 import React from "react";
 import { dispatchTabEvolve, urlWithParams } from "renderer/helpers/tab-utils";
@@ -85,11 +84,11 @@ const Filters = ({ totals }: Props) => {
         return (
           <FilterOptionButton
             key={f.value}
-            className={classNames({ active })}
+            active={active}
             onClick={() => setStatus(f.value)}
           >
             <FilterOptionIcon
-              className={classNames({ inactive: !active })}
+              inactive={!active}
               icon={active ? "checkbox-checked" : "filter"}
             />
             <span>

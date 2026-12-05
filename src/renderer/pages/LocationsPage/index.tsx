@@ -1,4 +1,3 @@
-import classNames from "classnames";
 import { actions } from "common/actions";
 import * as messages from "common/butlerd/messages";
 import { InstallLocationSummary } from "common/butlerd/messages";
@@ -89,7 +88,7 @@ const LocationsPage = ({ sequence }: MeatProps) => {
         <FilterGroup>
           <FilterOptionLink
             href="itch://scan-install-locations"
-            className={classNames({ disabled: scanningLocations })}
+            disabled={scanningLocations}
           >
             <FilterOptionIcon icon="search" />
             {T(["preferences.scan_install_locations"])}
