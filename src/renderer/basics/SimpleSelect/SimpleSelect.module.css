@@ -1,0 +1,169 @@
+.simpleSelect {
+  flex-grow: 1;
+  display: flex;
+  flex-direction: column;
+
+  /* behave like a native <select>: one consistent cursor over the whole
+     control, and no text-selection I-beam over option labels */
+  cursor: default;
+  user-select: none;
+}
+
+.button {
+  cursor: default;
+
+  background: var(--input-background);
+  border: 1px solid var(--input-border);
+  corner-shape: squircle;
+  border-radius: 12px;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  padding: 0;
+
+  transition: border-color 0.1s;
+
+  &:hover {
+    border-color: var(--input-border-focused);
+  }
+}
+
+.value,
+.option {
+  display: flex;
+  flex-flow: row;
+  align-items: center;
+  min-width: 180px;
+  min-height: 2em;
+  padding: 10px;
+}
+
+.placeholder {
+  display: flex;
+  flex-flow: row;
+  align-items: center;
+  color: var(--ternary-text);
+}
+
+.floaterSpacer {
+  width: 8px;
+  flex-shrink: 0;
+}
+
+.bar {
+  height: auto;
+  width: 1px;
+  background: var(--input-border-focused);
+  align-self: stretch;
+}
+
+.iconWrapper {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  padding-right: 4px;
+  padding-left: 14px;
+}
+
+.optionsAnchor {
+  position: relative;
+}
+
+.options {
+  position: absolute;
+  top: 4px;
+  left: 0;
+  /* at least as wide as the trigger, but grow so long options aren't cut */
+  min-width: 100%;
+  width: max-content;
+  max-width: 400px;
+  padding: 4px 0;
+  corner-shape: squircle;
+  border-radius: 12px;
+
+  background: var(--input-background);
+  border: 1px solid var(--input-border);
+
+  z-index: 10;
+
+  /* keep the popup short enough that it doesn't spill past the modal and
+     make the surrounding dialog scroll; it scrolls internally instead */
+  max-height: 230px;
+  overflow-y: auto;
+}
+
+.option {
+  background: var(--input-background);
+
+  /* selection is marked by the checkmark; backgrounds form a brightness
+     ladder so the keyboard cursor stays visible on the selected option */
+  &.focused {
+    background: var(--input-focused-background);
+  }
+
+  &.selected {
+    background: var(--input-selected-background);
+  }
+
+  &.focused.selected {
+    background: hsl(from var(--input-selected-background) h s calc(l + 10));
+  }
+}
+
+.checkmark {
+  flex-shrink: 0;
+  width: 1.5em;
+  font-size: 80%;
+  opacity: 0;
+}
+
+.selected .checkmark {
+  opacity: 1;
+}
+
+.groupHeader {
+  /* generous top space separates the group from the row above (instead of a
+     cramped divider line); text lines up with the option icons below it:
+     the option padding plus the checkmark width */
+  padding: 14px calc(10px + 1.5em) 5px;
+  font-size: 70%;
+  font-weight: bold;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--secondary-text);
+  background: var(--input-background);
+}
+
+/* the default look is for forms (opaque input background, generous
+   min-width); compact strips that down to sit inside a filter bar */
+.compact {
+  flex-grow: 0;
+
+  .button {
+    background: none;
+    border: none;
+    cursor: pointer;
+  }
+
+  .value {
+    min-width: 7em;
+    min-height: 0;
+    padding: 0.5em 0 0.5em 0.5em;
+  }
+
+  .bar {
+    display: none;
+  }
+
+  .iconWrapper {
+    padding-left: 0.5em;
+    padding-right: 0.7em;
+  }
+
+  .option {
+    min-width: 0;
+    min-height: 0;
+    padding: 0.5em 0.8em;
+  }
+}

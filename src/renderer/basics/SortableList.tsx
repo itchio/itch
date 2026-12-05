@@ -1,11 +1,6 @@
 import React, { useEffect, useLayoutEffect, useRef } from "react";
-import styled from "renderer/styles";
-
-const Container = styled.div`
-  overflow-y: auto;
-  overflow-x: hidden;
-  user-select: none;
-`;
+import classNames from "classnames";
+import styles from "renderer/basics/SortableList.module.css";
 
 const ACTIVATION_DISTANCE = 5;
 const ROW_TRANSITION = "transform 300ms cubic-bezier(0.2, 0, 0, 1)";
@@ -294,9 +289,9 @@ export default function SortableList<T>({
   };
 
   return (
-    <Container
+    <div
       ref={containerRef}
-      className={className}
+      className={classNames(styles.sortableList, className)}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
@@ -310,6 +305,6 @@ export default function SortableList<T>({
           {renderItem(item, index)}
         </div>
       ))}
-    </Container>
+    </div>
   );
 }

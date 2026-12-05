@@ -1,7 +1,5 @@
 import React, { useLayoutEffect, useRef, useState } from "react";
 import classNames from "classnames";
-import { lighten } from "polished";
-import styled, { css, singleLine, squircle } from "renderer/styles";
 import DefaultOptionComponent, {
   OptionComponentProps,
 } from "renderer/basics/SimpleSelect/DefaultOptionComponent";
@@ -10,6 +8,8 @@ import Filler from "renderer/basics/Filler";
 import Floater from "renderer/basics/Floater";
 import { T } from "renderer/t";
 import { LocalizedString } from "common/types";
+import shared from "renderer/shared.module.css";
+import styles from "renderer/basics/SimpleSelect/SimpleSelect.module.css";
 
 export interface BaseOptionType {
   label: LocalizedString;
@@ -25,91 +25,6 @@ export interface BaseOptionType {
    */
   onSelect?: () => void;
 }
-
-export const FloaterSpacer = styled.div`
-  width: 8px;
-  flex-shrink: 0;
-`;
-
-const SimpleSelectDiv = styled.div`
-  flex-grow: 1;
-  display: flex;
-  flex-direction: column;
-
-  /* behave like a native <select>: one consistent cursor over the whole
-     control, and no text-selection I-beam over option labels */
-  cursor: default;
-  user-select: none;
-`;
-
-const SimpleSelectButton = styled.button`
-  cursor: default;
-
-  background: ${(props) => props.theme.inputBackground};
-  border: 1px solid ${(props) => props.theme.inputBorder};
-  ${squircle("12px")};
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  padding: 0;
-
-  transition: border-color 0.1s;
-
-  &:hover {
-    border-color: ${(props) => props.theme.inputBorderFocused};
-  }
-`;
-
-const wrapperPadding = 10;
-const iconPadding = 14;
-
-const wrapperLike = css`
-  ${singleLine};
-  min-width: 180px;
-  min-height: 2em;
-  padding: ${wrapperPadding}px;
-`;
-
-const ValueWrapper = styled.div`
-  ${wrapperLike};
-
-  display: flex;
-  flex-flow: row;
-  align-items: center;
-`;
-
-const OptionWrapperDiv = styled.div`
-  ${wrapperLike};
-  display: flex;
-  flex-flow: row;
-  align-items: center;
-  background: ${(props) => props.theme.inputBackground};
-
-  /* selection is marked by the checkmark; backgrounds form a brightness
-     ladder so the keyboard cursor stays visible on the selected option */
-  &.focused {
-    background: ${(props) => props.theme.inputFocusedBackground};
-  }
-
-  &.selected {
-    background: ${(props) => props.theme.inputSelectedBackground};
-  }
-
-  &.focused.selected {
-    background: ${(props) => lighten(0.1, props.theme.inputSelectedBackground)};
-  }
-`;
-
-const OptionCheckmark = styled.span`
-  flex-shrink: 0;
-  width: 1.5em;
-  font-size: 80%;
-  opacity: 0;
-
-  &.selected {
-    opacity: 1;
-  }
-`;
 
 interface OptionWrapperProps extends React.HTMLAttributes<HTMLDivElement> {
   focused: boolean;
@@ -131,69 +46,8 @@ const OptionWrapper = ({
     }
   }, [focused, keyboardMoves]);
 
-  return <OptionWrapperDiv {...restProps} ref={el} />;
+  return <div {...restProps} ref={el} />;
 };
-
-export const Bar = styled.div`
-  height: auto;
-  width: 1px;
-  background: ${(props) => props.theme.inputBorderFocused};
-  align-self: stretch;
-`;
-
-export const IconWrapper = styled.div`
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  justify-content: center;
-  padding-right: ${iconPadding - wrapperPadding}px;
-  padding-left: ${iconPadding}px;
-`;
-
-const OptionsAnchorDiv = styled.div`
-  position: relative;
-`;
-
-const OptionsDiv = styled.div`
-  position: absolute;
-  top: 4px;
-  left: 0;
-  /* at least as wide as the trigger, but grow so long options aren't cut */
-  min-width: 100%;
-  width: max-content;
-  max-width: 400px;
-  padding: 4px 0;
-  ${squircle("12px")};
-
-  background: ${(props) => props.theme.inputBackground};
-  border: 1px solid ${(props) => props.theme.inputBorder};
-
-  z-index: 10;
-
-  /* keep the popup short enough that it doesn't spill past the modal and
-     make the surrounding dialog scroll; it scrolls internally instead */
-  max-height: 230px;
-  overflow-y: auto;
-`;
-
-const DummyOption = styled.div`
-  display: flex;
-  flex-flow: row;
-  align-items: center;
-  color: ${(props) => props.theme.ternaryText};
-`;
-
-const GroupHeaderDiv = styled.div`
-  /* generous top space separates the group from the row above (instead of a
-     cramped divider line); text lines up with the option icons below it */
-  padding: 14px calc(${wrapperPadding}px + 1.5em) 5px;
-  font-size: 70%;
-  font-weight: bold;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: ${(props) => props.theme.secondaryText};
-  background: ${(props) => props.theme.inputBackground};
-`;
 
 const searchClearThreshold = 2000; // 2 seconds
 const keyboardFocusTimeout = 250;
@@ -211,6 +65,8 @@ interface Props<OptionType> {
   isLoading?: boolean;
   OptionComponent?: React.ComponentType<OptionComponentProps<OptionType>>;
   className?: string;
+  /** borderless look for sitting inside a filter bar */
+  compact?: boolean;
   /** id of the element labelling this select, for screen readers */
   ariaLabelledBy?: string;
 }
@@ -254,6 +110,7 @@ const SimpleSelect = <OptionType extends BaseOptionType>({
   isLoading,
   OptionComponent = DefaultOptionComponent,
   className,
+  compact,
   ariaLabelledBy,
 }: Props<OptionType>) => {
   const [idPrefix] = useState(() => `simple-select-${++instanceSeed}`);
@@ -490,8 +347,15 @@ const SimpleSelect = <OptionType extends BaseOptionType>({
   const selectedIndex = indexOfOption(options, value);
 
   return (
-    <SimpleSelectDiv className={className}>
-      <SimpleSelectButton
+    <div
+      className={classNames(
+        styles.simpleSelect,
+        className,
+        compact && styles.compact
+      )}
+    >
+      <button
+        className={styles.button}
         type="button"
         role="combobox"
         aria-expanded={open}
@@ -505,34 +369,35 @@ const SimpleSelect = <OptionType extends BaseOptionType>({
         onKeyDown={onKeyDown}
         onBlur={closeMenu}
       >
-        <ValueWrapper>
+        <div className={classNames(shared.singleLine, styles.value)}>
           {value ? (
             <OptionComponent option={value} />
           ) : (
-            <DummyOption>Select...</DummyOption>
+            <div className={styles.placeholder}>Select...</div>
           )}
           <Filler />
           {isLoading ? (
             <>
               <Floater />
-              <FloaterSpacer />
+              <div className={styles.floaterSpacer} />
             </>
           ) : null}
-          <Bar aria-hidden="true" />
-          <IconWrapper aria-hidden="true">
+          <div className={styles.bar} aria-hidden="true" />
+          <div className={styles.iconWrapper} aria-hidden="true">
             {/* not the Icon component: its aria-label would leak the
                 icon's internal name into the combobox value */}
             <span className="icon icon-caret-down" />
-          </IconWrapper>
-        </ValueWrapper>
-      </SimpleSelectButton>
-      <OptionsAnchorDiv>
+          </div>
+        </div>
+      </button>
+      <div className={styles.optionsAnchor}>
         {open ? (
-          <OptionsDiv role="listbox" id={listboxId}>
+          <div className={styles.options} role="listbox" id={listboxId}>
             {options.map((option, i) => {
               if (option.isHeader) {
                 return (
-                  <GroupHeaderDiv
+                  <div
+                    className={styles.groupHeader}
                     key={i}
                     // keeps option ids aligned with indices for aria/type-ahead
                     id={optionId(i)}
@@ -541,7 +406,7 @@ const SimpleSelect = <OptionType extends BaseOptionType>({
                     onMouseDown={onOptionMouseDown}
                   >
                     {T(option.label)}
-                  </GroupHeaderDiv>
+                  </div>
                 );
               }
               const focused = i === focusedIndex;
@@ -552,7 +417,12 @@ const SimpleSelect = <OptionType extends BaseOptionType>({
                   id={optionId(i)}
                   role="option"
                   aria-selected={selected}
-                  className={classNames({ focused, selected })}
+                  className={classNames(
+                    shared.singleLine,
+                    styles.option,
+                    focused && styles.focused,
+                    selected && styles.selected
+                  )}
                   focused={focused}
                   keyboardMoves={keyboardMoves}
                   onMouseDown={onOptionMouseDown}
@@ -571,18 +441,21 @@ const SimpleSelect = <OptionType extends BaseOptionType>({
                     }
                   }}
                 >
-                  <OptionCheckmark
+                  <span
                     aria-hidden="true"
-                    className={classNames("icon icon-checkmark", { selected })}
+                    className={classNames(
+                      styles.checkmark,
+                      "icon icon-checkmark"
+                    )}
                   />
                   <OptionComponent option={option} />
                 </OptionWrapper>
               );
             })}
-          </OptionsDiv>
+          </div>
         ) : null}
-      </OptionsAnchorDiv>
-    </SimpleSelectDiv>
+      </div>
+    </div>
   );
 };
 
