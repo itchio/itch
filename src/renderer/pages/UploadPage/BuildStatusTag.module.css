@@ -1,0 +1,41 @@
+.tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 80%;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+
+  &.live {
+    background: rgba(80, 180, 80, 0.18);
+    color: #7fd17f;
+  }
+
+  &.processing {
+    background: rgba(80, 140, 200, 0.22);
+    color: #87b7e6;
+  }
+
+  &.pushing {
+    background: rgba(80, 140, 200, 0.22);
+    color: #87b7e6;
+  }
+
+  &.failed {
+    background: rgba(200, 80, 80, 0.2);
+    color: #e07b7b;
+  }
+
+  &.cancelled {
+    background: rgba(255, 255, 255, 0.06);
+    color: #c8b07b;
+  }
+
+  &.inactive {
+    background: rgba(255, 255, 255, 0.06);
+    color: #9aa0a6;
+  }
+}

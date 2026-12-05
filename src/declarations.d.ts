@@ -24,6 +24,11 @@ declare module "*.ttf" {
   export default content;
 }
 
+declare module "*.module.css" {
+  const classes: { readonly [name: string]: string };
+  export default classes;
+}
+
 declare module "*.css" {
   const content: string;
   export default content;

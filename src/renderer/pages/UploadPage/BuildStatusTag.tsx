@@ -1,50 +1,9 @@
+import classNames from "classnames";
 import { Build, BuildState } from "common/butlerd/messages";
 import { PushJob } from "common/types";
 import React from "react";
-import styled from "renderer/styles";
 import { T, _ } from "renderer/t";
-
-const Tag = styled.span`
-  display: inline-flex;
-  align-items: center;
-  padding: 4px 10px;
-  border-radius: 999px;
-  font-size: 80%;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  white-space: nowrap;
-
-  &.live {
-    background: rgba(80, 180, 80, 0.18);
-    color: #7fd17f;
-  }
-
-  &.processing {
-    background: rgba(80, 140, 200, 0.22);
-    color: #87b7e6;
-  }
-
-  &.pushing {
-    background: rgba(80, 140, 200, 0.22);
-    color: #87b7e6;
-  }
-
-  &.failed {
-    background: rgba(200, 80, 80, 0.2);
-    color: #e07b7b;
-  }
-
-  &.cancelled {
-    background: rgba(255, 255, 255, 0.06);
-    color: #c8b07b;
-  }
-
-  &.inactive {
-    background: rgba(255, 255, 255, 0.06);
-    color: #9aa0a6;
-  }
-`;
+import styles from "./BuildStatusTag.module.css";
 
 interface Props {
   /** The build behind the row, if any. Synthetic in-flight rows have no build. */
@@ -58,22 +17,32 @@ const BuildStatusTag = ({ build, pushJob }: Props) => {
     if (pushJob.status === "pushing") {
       const pct = Math.round((pushJob.progress ?? 0) * 100);
       return (
-        <Tag className="pushing">
+        <span className={classNames(styles.tag, styles.pushing)}>
           {T(_("upload.status.pushing"))} · {pct}%
-        </Tag>
+        </span>
       );
     }
     if (pushJob.status === "failed") {
-      return <Tag className="failed">{T(_("upload.status.failed"))}</Tag>;
+      return (
+        <span className={classNames(styles.tag, styles.failed)}>
+          {T(_("upload.status.failed"))}
+        </span>
+      );
     }
     if (pushJob.status === "cancelled") {
-      return <Tag className="cancelled">{T(_("upload.status.cancelled"))}</Tag>;
+      return (
+        <span className={classNames(styles.tag, styles.cancelled)}>
+          {T(_("upload.status.cancelled"))}
+        </span>
+      );
     }
     // status === "processing" falls through to the build-state branch
     // below if a build is attached, otherwise to the bare processing tag.
     if (!build) {
       return (
-        <Tag className="processing">{T(_("upload.status.processing"))}</Tag>
+        <span className={classNames(styles.tag, styles.processing)}>
+          {T(_("upload.status.processing"))}
+        </span>
       );
     }
   }
@@ -88,25 +57,35 @@ const BuildStatusTag = ({ build, pushJob }: Props) => {
       const isHead = build.upload != null && build.upload.buildId === build.id;
       if (!isHead) {
         return (
-          <Tag
-            className="inactive"
+          <span
+            className={classNames(styles.tag, styles.inactive)}
             data-rh={JSON.stringify(_("upload.status.inactive_hint"))}
             data-rh-at="top"
           >
             {T(_("upload.status.inactive"))}
-          </Tag>
+          </span>
         );
       }
-      return <Tag className="live">{T(_("upload.status.live"))}</Tag>;
+      return (
+        <span className={classNames(styles.tag, styles.live)}>
+          {T(_("upload.status.live"))}
+        </span>
+      );
     }
     case BuildState.Failed:
-      return <Tag className="failed">{T(_("upload.status.failed"))}</Tag>;
+      return (
+        <span className={classNames(styles.tag, styles.failed)}>
+          {T(_("upload.status.failed"))}
+        </span>
+      );
     case BuildState.Queued:
     case BuildState.Processing:
     case BuildState.Started:
     default:
       return (
-        <Tag className="processing">{T(_("upload.status.processing"))}</Tag>
+        <span className={classNames(styles.tag, styles.processing)}>
+          {T(_("upload.status.processing"))}
+        </span>
       );
   }
 };
