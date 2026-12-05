@@ -35,11 +35,6 @@ function abandonOAuthLogin() {
   codeVerifier = null;
 }
 
-/** an OAuth login was started and neither exchanged nor abandoned */
-export function isOAuthLoginPending(): boolean {
-  return oauthState !== null;
-}
-
 const OAUTH_CLIENT_ID = "85252daf268d27fbefac93e1ac462bfd";
 const OAUTH_REDIRECT_URI = "itch://oauth-callback";
 const OAUTH_SCOPE = "itch";
