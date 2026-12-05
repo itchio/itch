@@ -1,0 +1,25 @@
+.heavyInputs
+  :is(input[type="number"], input[type="text"], input[type="password"]) {
+  font-size: var(--font-size-base-text);
+  padding: 12px 10px 9px 10px;
+  margin: 8px 4px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  corner-shape: squircle;
+  border-radius: 12px;
+
+  background-color: rgba(0, 0, 0, 0.4);
+  color: var(--input-text);
+
+  text-shadow: 0 0 2px var(--input-text-shadow);
+  transition: all 0.4s;
+
+  &::-webkit-input-placeholder {
+    text-shadow: 0 0 2px transparent;
+    color: var(--input-placeholder);
+  }
+
+  &:focus {
+    outline: 0;
+    border-color: rgba(255, 255, 255, 0.4);
+  }
+}

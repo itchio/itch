@@ -147,6 +147,25 @@ export const theme = {
 
 export type Theme = typeof theme;
 
+const cssVars = (prefix: string, values: Record<string, string>) =>
+  Object.entries(values).map(
+    ([key, value]) =>
+      `--${prefix}${key.replace(
+        /[A-Z]/g,
+        (c) => `-${c.toLowerCase()}`
+      )}: ${value};`
+  );
+
+// the theme as css custom properties (--secondary-text, --font-size-small)
+// for css modules, which can't read the styled-components theme
+export const themeVars = [
+  ...cssVars("", colors),
+  ...cssVars("base-color-", baseColors),
+  ...cssVars("font-size-", fontSizes),
+  ...cssVars("border-radius-", borderRadii),
+  ...cssVars("width-", widths),
+].join("\n");
+
 declare module "styled-components" {
   export interface DefaultTheme extends Theme {}
 }
