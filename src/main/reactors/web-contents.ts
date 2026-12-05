@@ -40,6 +40,15 @@ function withWebContents<T>(
 // url again and bounce forward
 const appLoads = new WeakSet<WebContents>();
 
+function startLoad(wc: WebContents, url: string) {
+  wc.loadURL(url).catch((e) => {
+    // a load that was replaced by another one or became a download
+    if (e?.code !== "ERR_ABORTED") {
+      logger.warn(`Could not load ${url}: ${e?.message ?? e}`);
+    }
+  });
+}
+
 function loadURL(wc: WebContents, url: string): boolean {
   if (ITCH_URL_RE.test(url)) {
     return true;
@@ -50,7 +59,7 @@ function loadURL(wc: WebContents, url: string): boolean {
   // external page back when the app permitted that
   if (isItchioOrigin(url)) {
     appLoads.add(wc);
-    wc.loadURL(url);
+    startLoad(wc, url);
     return true;
   }
 
@@ -412,7 +421,7 @@ async function hookWebContents(
           store.dispatch(actions.openInExternalBrowser({ url }));
         }
       } else {
-        wc.loadURL(url);
+        startLoad(wc, url);
       }
     } else if (url.startsWith("https:") || url.startsWith("http:")) {
       // only open http/https URLs in external browser, ignore

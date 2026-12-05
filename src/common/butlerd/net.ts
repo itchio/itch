@@ -3,10 +3,12 @@ import {
   Endpoint,
   RequestCreator,
   Conversation,
+  InternalCode,
 } from "@itchio/butlerd";
 import equal from "react-fast-compare";
 import { Store, isCancelled, isAborted } from "common/types";
 import {
+  asRequestError,
   getRpcErrorData,
   isInternalError,
   getErrorStack,
@@ -82,13 +84,19 @@ export async function call<Params, Res>(
 ): Promise<Res> {
   const client = await getClient(store, logger);
   try {
-    logger.debug(`Calling ${rc({} as any)(client).method}`);
+    logger.debug(`Calling ${rc.__method}`);
     return await client.call(rc, params, setup);
   } catch (e) {
     if (isCancelled(e)) {
       // nvm
     } else if (isAborted(e)) {
       // nvm
+    } else if (
+      asRequestError(e)?.rpcError.code === InternalCode.ConversationCancelled
+    ) {
+      // our own convo.cancel() or a dropped socket, the stack is the same
+      // client code either way
+      logger.warn(`${rc.__method}: ${getErrorMessage(e)}`);
     } else {
       logger.error(`Caught butler error:`);
       if (isInternalError(e)) {
