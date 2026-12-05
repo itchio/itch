@@ -36,6 +36,18 @@ function abandonOAuthLogin() {
   codeVerifier = null;
 }
 
+function noPendingLoginError(store: Store): Error {
+  return new Error(
+    t(store.getState().i18n, [
+      "login.oauth.error.no_pending_login",
+      {
+        // a callback that launched the app can get here before locales load
+        defaultValue: "This login request has expired. Start the login again.",
+      },
+    ])
+  );
+}
+
 const OAUTH_CLIENT_ID = "85252daf268d27fbefac93e1ac462bfd";
 const OAUTH_REDIRECT_URI = "itch://oauth-callback";
 const OAUTH_SCOPE = "itch";
@@ -63,9 +75,7 @@ async function exchangeOAuthCode(store: Store, code: string): Promise<boolean> {
     logger.error("No code verifier available for OAuth exchange");
     store.dispatch(
       actions.loginFailed({
-        error: new Error(
-          t(store.getState().i18n, ["login.oauth.error.no_pending_login"])
-        ),
+        error: noPendingLoginError(store),
       })
     );
     return false;
@@ -157,9 +167,7 @@ export default function (watcher: Watcher) {
       );
       store.dispatch(
         actions.loginFailed({
-          error: new Error(
-            t(store.getState().i18n, ["login.oauth.error.no_pending_login"])
-          ),
+          error: noPendingLoginError(store),
         })
       );
       return;
