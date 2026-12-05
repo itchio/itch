@@ -4,8 +4,6 @@ import { ITCH_URL_RE, isItchioOrigin } from "common/constants/urls";
 import { transformUrl } from "renderer/util/url";
 import React, { useEffect, useRef, useState } from "react";
 import IconButton from "renderer/basics/IconButton";
-import * as styles from "renderer/styles";
-import styled, { controlHeight, css } from "renderer/styles";
 import { useAppDispatch, useAppSelector } from "renderer/hooks/redux";
 import { useTab } from "renderer/hooks/useTab";
 import { useWatcher } from "renderer/hooks/useWatcher";
@@ -19,72 +17,13 @@ import {
   dispatchOpenTabForwardHistory,
   dispatchTabGoForward,
 } from "renderer/helpers/tab-utils";
+import classNames from "classnames";
+import shared from "renderer/shared.module.css";
+import styles from "renderer/basics/NavigationBar.module.css";
 
 const HTTPS_RE = /^https:\/\//;
 const HTTP_RE = /^http:\/\//;
 const ITCH_RE = /^itch:\/\//;
-
-const NavigationBarDiv = styled.div`
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  gap: 4px;
-
-  flex-grow: 1;
-  flex-shrink: 1;
-  overflow: hidden;
-`;
-
-const addressBorderWidth = 1;
-
-const browserAddressStyle = css`
-  ${styles.singleLine};
-  height: 100%;
-  line-height: ${controlHeight - addressBorderWidth * 2}px;
-  border-radius: 2px;
-  font-size: 14px;
-  text-shadow: 0 0 1px black;
-  padding: 0;
-  padding-left: 8px;
-  padding-right: 12px;
-  width: 100%;
-  color: #fdfdfd;
-
-  border: ${addressBorderWidth}px solid transparent;
-  background: rgba(255, 255, 255, 0.1);
-  box-shadow: none;
-
-  &:focus {
-    outline: none;
-  }
-`;
-
-const AddressWrapper = styled.div`
-  height: ${controlHeight}px;
-  flex-grow: 1;
-  min-width: 0;
-`;
-
-const AddressInput = styled.input`
-  ${browserAddressStyle};
-
-  /* only rendered while editing, so the focused border is unconditional */
-  border-color: rgba(255, 255, 255, 0.4);
-  text-shadow: 0 0 1px transparent;
-  color: white;
-`;
-
-const AddressDiv = styled.div`
-  ${browserAddressStyle};
-
-  .security-theater-bit {
-    color: rgb(138, 175, 115);
-  }
-
-  .fluff-bit {
-    color: rgb(148, 184, 218);
-  }
-`;
 
 const Url = ({ url }: { url: string | undefined }) => {
   if (!url) {
@@ -94,7 +33,7 @@ const Url = ({ url }: { url: string | undefined }) => {
   if (HTTPS_RE.test(url)) {
     return (
       <span>
-        <span className="security-theater-bit">{"https://"}</span>
+        <span className={styles.securityTheaterBit}>{"https://"}</span>
         {url.replace(HTTPS_RE, "")}
       </span>
     );
@@ -103,7 +42,7 @@ const Url = ({ url }: { url: string | undefined }) => {
   if (ITCH_RE.test(url)) {
     return (
       <span>
-        <span className="fluff-bit">{"itch://"}</span>
+        <span className={styles.fluffBit}>{"itch://"}</span>
         {url.replace(ITCH_RE, "")}
       </span>
     );
@@ -197,10 +136,15 @@ const AddressBar = ({ loading }: AddressBarProps) => {
           onClick={() => dispatchTabReloaded({ tab, dispatch })}
         />
       )}
-      <AddressWrapper>
+      <div className={styles.addressWrapper}>
         {editing ? (
-          <AddressInput
-            className="browser-address"
+          <input
+            className={classNames(
+              shared.singleLine,
+              styles.address,
+              styles.addressInput,
+              "browser-address"
+            )}
             type="search"
             ref={input}
             defaultValue={url}
@@ -208,14 +152,18 @@ const AddressBar = ({ loading }: AddressBarProps) => {
             onBlur={() => input.current?.setSelectionRange(0, 0)}
           />
         ) : (
-          <AddressDiv
-            className="browser-address"
+          <div
+            className={classNames(
+              shared.singleLine,
+              styles.address,
+              "browser-address"
+            )}
             onClick={() => setEditing(true)}
           >
             <Url url={url} />
-          </AddressDiv>
+          </div>
         )}
-      </AddressWrapper>
+      </div>
     </>
   );
 };
@@ -247,7 +195,7 @@ const NavigationBar = ({ loading, showAddressBar }: Props) => {
   };
 
   return (
-    <NavigationBarDiv>
+    <div className={styles.navigationBar}>
       <IconButton
         icon="arrow-left"
         hint={_("browser.back")}
@@ -263,7 +211,7 @@ const NavigationBar = ({ loading, showAddressBar }: Props) => {
         onContextMenu={showForwardHistory}
       />
       {showAddressBar ? <AddressBar loading={loading} /> : null}
-    </NavigationBarDiv>
+    </div>
   );
 };
 

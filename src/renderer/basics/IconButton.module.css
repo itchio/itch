@@ -19,8 +19,8 @@
 
   flex-shrink: 0;
 
-  width: 30px;
-  height: 30px;
+  width: var(--control-height);
+  height: var(--control-height);
 
   &:hover:not(:disabled) {
     color: var(--secondary-text-hover);

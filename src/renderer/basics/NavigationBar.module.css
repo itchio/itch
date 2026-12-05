@@ -1,0 +1,47 @@
+.navigationBar {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 4px;
+
+  flex-grow: 1;
+  flex-shrink: 1;
+  overflow: hidden;
+}
+
+.addressWrapper {
+  height: var(--control-height);
+  flex-grow: 1;
+  min-width: 0;
+}
+
+.address {
+  height: 100%;
+  /* the wrapper's height minus the border */
+  line-height: calc(var(--control-height) - 2px);
+  border-radius: 2px;
+  font-size: 14px;
+  text-shadow: 0 0 1px black;
+  padding: 0 12px 0 8px;
+  width: 100%;
+  color: #fdfdfd;
+
+  border: 1px solid transparent;
+  background: rgba(255, 255, 255, 0.1);
+  box-shadow: none;
+}
+
+/* only rendered while editing, so the focused border is unconditional */
+.addressInput {
+  border-color: rgba(255, 255, 255, 0.4);
+  text-shadow: 0 0 1px transparent;
+  color: white;
+}
+
+.securityTheaterBit {
+  color: rgb(138, 175, 115);
+}
+
+.fluffBit {
+  color: rgb(148, 184, 218);
+}

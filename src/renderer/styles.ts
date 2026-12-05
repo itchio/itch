@@ -134,7 +134,6 @@ export const borderRadii = {
 };
 
 // shared height for the controls sitting in the filters bar, so they line up
-// with IconButton's own 30px
 export const controlHeight = 30;
 
 export const widths = {
@@ -170,6 +169,7 @@ export const themeVars = [
   ...cssVars("font-size-", fontSizes),
   ...cssVars("border-radius-", borderRadii),
   ...cssVars("width-", widths),
+  `--control-height: ${controlHeight}px;`,
 ].join("\n");
 
 declare module "styled-components" {
