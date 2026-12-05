@@ -7,6 +7,13 @@
   cursor: pointer;
 }
 
+.singleLine {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
 .heavyInput {
   font-size: var(--font-size-base-text);
   padding: 12px 10px 9px 10px;

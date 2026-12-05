@@ -1,0 +1,10 @@
+.link {
+  color: var(--secondary-text);
+  text-decoration: underline;
+  transition: color 0.4s;
+
+  &:hover {
+    cursor: pointer;
+    color: var(--secondary-text-hover);
+  }
+}

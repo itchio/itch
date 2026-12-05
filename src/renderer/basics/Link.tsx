@@ -1,5 +1,7 @@
+import classNames from "classnames";
 import React from "react";
-import styled, * as styles from "renderer/styles";
+import shared from "renderer/shared.module.css";
+import styles from "./Link.module.css";
 
 interface Props {
   id?: string;
@@ -10,22 +12,18 @@ interface Props {
   className?: string;
 }
 
-const LinkButton = styled.button`
-  ${styles.resetButton};
-
-  ${styles.secondaryLink};
-
-  transition: color 0.4s;
-`;
-
 const Link: React.FC<Props> = (props) => {
-  const { label, children, ...restProps } = props;
+  const { label, children, className, ...restProps } = props;
 
   return (
-    <LinkButton type="button" {...restProps}>
+    <button
+      type="button"
+      {...restProps}
+      className={classNames(shared.resetButton, styles.link, className)}
+    >
       {label}
       {children}
-    </LinkButton>
+    </button>
   );
 };
 

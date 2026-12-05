@@ -108,6 +108,12 @@ export const colors = {
   priceSale: "#ffd700",
 
   windowBorder: baseColors.lightMineShaft,
+
+  secondaryButtonBackground: "rgba(255, 255, 255, 0.045)",
+  secondaryButtonBorder: "rgba(255, 255, 255, 0.11)",
+  secondaryButtonText: "#e8e2df",
+  secondaryButtonHoverBackground: "rgba(255, 255, 255, 0.09)",
+  secondaryButtonHoverBorder: "rgba(255, 255, 255, 0.2)",
 };
 
 export const fontSizes = {
@@ -383,16 +389,6 @@ export const singleLine = css`
   min-width: 0;
 `;
 
-export const secondaryLink = css`
-  color: ${(props) => props.theme.secondaryText};
-  text-decoration: underline;
-
-  &:hover {
-    cursor: pointer;
-    color: ${(props) => props.theme.secondaryTextHover};
-  }
-`;
-
 export const meat = css`
   display: flex;
   flex-direction: column;
@@ -424,16 +420,16 @@ export const windowBorder = css`
   border-radius: 2px;
 `;
 
-// shared by the secondary <Button> and the quick actions in ManageCave, so
-// the two don't drift apart
+// same surface as the secondary <Button> (Button.module.css), which reads
+// these theme colors as css variables
 export const secondaryButtonSurface = css`
-  background-color: rgba(255, 255, 255, 0.045);
-  border-color: rgba(255, 255, 255, 0.11);
-  color: #e8e2df;
+  background-color: ${(props) => props.theme.secondaryButtonBackground};
+  border-color: ${(props) => props.theme.secondaryButtonBorder};
+  color: ${(props) => props.theme.secondaryButtonText};
 
   &:hover:not(:disabled) {
-    background-color: rgba(255, 255, 255, 0.09);
-    border-color: rgba(255, 255, 255, 0.2);
+    background-color: ${(props) => props.theme.secondaryButtonHoverBackground};
+    border-color: ${(props) => props.theme.secondaryButtonHoverBorder};
     color: ${(props) => props.theme.baseText};
   }
 `;
