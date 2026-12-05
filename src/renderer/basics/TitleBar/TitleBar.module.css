@@ -1,0 +1,51 @@
+/*
+ * Window controls are native (macOS traffic lights / titleBarOverlay
+ * elsewhere) and float above the page in window coordinates, so we inset
+ * with the titlebar-area env vars. The env fallbacks make both insets
+ * resolve to 0 where there's no overlay (macOS).
+ */
+.titleBar {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  background: var(--sidebar-background);
+  padding-left: 10px;
+
+  padding-right: calc(
+    100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw)
+  );
+}
+
+/* when no sidebar sits to our left, controls may also cover our left edge */
+.fullWidth {
+  padding-left: max(10px, env(titlebar-area-x, 0px));
+}
+
+.draggable {
+  -webkit-app-region: drag;
+
+  flex: 1 1;
+  display: flex;
+  align-self: stretch;
+}
+
+.draggableInner {
+  flex: 1 1;
+  display: flex;
+  align-self: center;
+  align-items: center;
+  max-width: 100%;
+}
+
+.title {
+  font-size: var(--font-size-large);
+}
+
+.filler {
+  flex: 1 1;
+}
+
+.spacer {
+  width: 8px;
+  flex-shrink: 0;
+}

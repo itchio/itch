@@ -1,70 +1,8 @@
 import classNames from "classnames";
-import { lighten } from "polished";
 import React from "react";
-import styled, * as styles from "renderer/styles";
 import Icon from "renderer/basics/Icon";
-
-const LargeIcon = styled(Icon)`
-  font-size: 20px;
-`;
-
-const Label = styled.div`
-  ${styles.singleLine};
-`;
-
-const RowButtonStyled = styled.button`
-  ${styles.resetButton};
-  text-align: left;
-
-  ${styles.singleLine};
-
-  font-size: ${(props) => props.theme.fontSizes.baseText};
-  font-weight: bold;
-  padding: 8px 16px;
-
-  margin: 8px 0;
-
-  border: 1px solid;
-  ${styles.squircle("16px")};
-  box-shadow: 0 1px 3px ${(props) => props.theme.inputBoxShadow};
-
-  color: ${(props) => props.theme.baseText};
-
-  font-size: ${(props) => props.theme.fontSizes.large};
-
-  &:hover {
-    background: ${(props) => lighten(0.12, props.theme.breadBackground)};
-    border-color: ${(props) => lighten(0.1, props.theme.inputBorder)};
-    color: ${(props) => props.theme.secondaryTextHover};
-
-    cursor: pointer;
-  }
-
-  color: ${(props) => lighten(0.1, props.theme.baseText)};
-  background: ${(props) => lighten(0.1, props.theme.breadBackground)};
-  border-color: ${(props) => props.theme.inputBorder};
-
-  &:active {
-    transform: translateY(1px);
-  }
-
-  box-shadow: none;
-
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-
-  min-width: 450px;
-`;
-
-const Spacer = styled.div`
-  min-width: 8px;
-  flex-shrink: 0;
-
-  &.large {
-    min-width: 16px;
-  }
-`;
+import shared from "renderer/shared.module.css";
+import styles from "renderer/basics/RowButton.module.css";
 
 interface Props {
   className?: string;
@@ -88,58 +26,49 @@ const RowButton = ({
   ...restProps
 }: Props) => {
   const iconComponent =
-    iconComponentProp ?? (icon ? <LargeIcon icon={icon} /> : null);
+    iconComponentProp ??
+    (icon ? <Icon icon={icon} className={styles.icon} /> : null);
 
   return (
-    <RowButtonStyled
+    <button
       type="button"
       onClick={onClick}
       data-rh={hint ? JSON.stringify(hint) : null}
       data-rh-at="top"
-      className={classNames(className)}
+      className={classNames(
+        shared.resetButton,
+        shared.singleLine,
+        styles.rowButton,
+        className
+      )}
       {...restProps}
     >
-      {iconComponent ? (
-        <>
-          {iconComponent}
-          <Spacer className="large" />
-        </>
-      ) : null}
+      {iconComponent}
       {iconComponent && label ? " " : null}
-      {label ? <Label>{label}</Label> : null}
+      {label ? <div className={shared.singleLine}>{label}</div> : null}
       {children}
-    </RowButtonStyled>
+    </button>
   );
 };
 
 export default React.memo(RowButton);
 
-const TagDiv = styled.div`
-  color: ${(props) => props.theme.secondaryText};
-  text-shadow: none;
+interface DivProps {
+  children?: React.ReactNode;
+}
 
-  font-size: 80%;
+export const BigButtonContent = ({ children }: DivProps) => (
+  <div className={styles.bigButtonContent}>{children}</div>
+);
 
-  border-radius: ${(props) => props.theme.borderRadii.explanation};
-`;
-
-export const BigButtonContent = styled.div`
-  flex: 1 1;
-  display: flex;
-  flex-direction: column;
-`;
-
-export const BigButtonRow = styled.div`
-  display: flex;
-  flex-direction: row;
-  gap: 8px;
-  margin: 0.3em 0.1em;
-`;
+export const BigButtonRow = ({ children }: DivProps) => (
+  <div className={styles.bigButtonRow}>{children}</div>
+);
 
 interface TagProps {
   children?: React.ReactNode;
 }
 
 export const Tag = React.memo(({ children }: TagProps) => {
-  return <TagDiv>{children}</TagDiv>;
+  return <div className={styles.tag}>{children}</div>;
 });

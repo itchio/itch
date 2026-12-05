@@ -1,0 +1,34 @@
+.userMenu {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+
+  padding: 8px;
+  margin-right: 8px;
+
+  transition: background 0.2s;
+  animation: enterTop 0.2s;
+
+  &:hover {
+    background: rgba(0, 0, 0, 0.2);
+  }
+
+  img {
+    height: 24px;
+    width: 24px;
+    margin-right: 8px;
+    border-radius: 2px;
+    flex-shrink: 0;
+  }
+}
+
+@keyframes enterTop {
+  0% {
+    opacity: 0;
+    transform: translateY(-25%);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0%);
+  }
+}

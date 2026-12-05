@@ -4,9 +4,9 @@ import GifMarker from "renderer/basics/Cover/GifMarker";
 import LoadingCircle from "renderer/basics/LoadingCircle";
 import { HoverProps, useHover } from "renderer/hooks/useHover";
 import { Subtract } from "common/types";
-import styled from "renderer/styles";
 import SmartImage from "renderer/basics/Cover/SmartImage";
 import { Game } from "common/butlerd/messages";
+import styles from "renderer/basics/Cover/Cover.module.css";
 
 interface Props extends HoverProps {
   showGifMarker?: boolean;
@@ -20,17 +20,6 @@ interface Props extends HoverProps {
   alt?: string;
 }
 
-const CoverDiv = styled.div`
-  position: relative;
-  padding-bottom: 79%;
-  overflow: hidden;
-  background-color: rgba(255, 255, 255, 0.05);
-
-  &.square {
-    padding-bottom: 100%;
-  }
-`;
-
 const Cover = ({
   showGifMarker = true,
   coverUrl,
@@ -39,6 +28,7 @@ const Cover = ({
   square,
   className,
   alt,
+  gameId: _gameId,
   ...restProps
 }: Props) => {
   const [loading, setLoading] = useState(false);
@@ -72,7 +62,10 @@ const Cover = ({
   }
 
   return (
-    <CoverDiv {...restProps} className={classNames(className, { square })}>
+    <div
+      {...restProps}
+      className={classNames(styles.cover, className, square && styles.square)}
+    >
       {gif && showGifMarker ? <GifMarker /> : null}
       {url ? (
         <SmartImage
@@ -89,7 +82,7 @@ const Cover = ({
       {hover && loading ? (
         <GifMarker label={<LoadingCircle progress={0.3} bare />} />
       ) : null}
-    </CoverDiv>
+    </div>
   );
 };
 

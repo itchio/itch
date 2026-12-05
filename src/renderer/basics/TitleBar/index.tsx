@@ -10,65 +10,10 @@ import NewVersionAvailable from "renderer/basics/TitleBar/NewVersionAvailable";
 import UserMenu from "renderer/basics/TitleBar/UserMenu";
 import { useAppDispatch, useAppSelector } from "renderer/hooks/redux";
 import modals from "renderer/modals";
-import styled, * as styles from "renderer/styles";
 import { T } from "renderer/t";
 import { isSecretClick } from "common/helpers/secret-click";
-
-const DraggableDiv = styled.div`
-  ${styles.singleLine};
-  -webkit-app-region: drag;
-
-  flex: 1 1;
-  display: flex;
-  align-self: stretch;
-`;
-
-const Spacer = styled.div`
-  width: 8px;
-  flex-shrink: 0;
-`;
-
-const DraggableDivInner = styled.div`
-  flex: 1 1;
-  display: flex;
-  align-self: center;
-  align-items: center;
-  max-width: 100%;
-`;
-
-const Filler = styled.div`
-  flex: 1 1;
-`;
-
-/*
- * Window controls are native (macOS traffic lights / titleBarOverlay
- * elsewhere) and float above the page in window coordinates, so we inset
- * with the titlebar-area env vars. The env fallbacks make both insets
- * resolve to 0 where there's no overlay (macOS).
- */
-const TitleBarDiv = styled.div`
-  display: flex;
-  align-items: center;
-  width: 100%;
-  background: ${(props) => props.theme.sidebarBackground};
-  padding-left: 10px;
-  height: ${titleBarHeight}px;
-
-  padding-right: calc(
-    100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw)
-  );
-
-  /* when no sidebar sits to our left, controls may also cover our left edge */
-  &.full-width {
-    padding-left: max(10px, env(titlebar-area-x, 0px));
-  }
-`;
-
-const TitleDiv = styled.div`
-  ${styles.singleLine};
-
-  font-size: ${(props) => props.theme.fontSizes.large};
-`;
+import shared from "renderer/shared.module.css";
+import styles from "renderer/basics/TitleBar/TitleBar.module.css";
 
 const emptyObj = {} as TabInstance;
 
@@ -113,26 +58,34 @@ const TitleBar = ({ tab }: Props) => {
   };
 
   return (
-    <TitleBarDiv
-      className={classNames("title-bar", {
-        "full-width": secondary || !loggedIn,
-      })}
+    <div
+      className={classNames(
+        styles.titleBar,
+        (secondary || !loggedIn) && styles.fullWidth
+      )}
+      style={{ height: titleBarHeight }}
     >
-      <DraggableDiv id="title-draggable" onClick={onClick}>
-        <DraggableDivInner>
-          {secondary ? <Filler /> : null}
-          <TitleDiv className="title-bar-text">{T(label)}</TitleDiv>
-          <Filler />
-        </DraggableDivInner>
-      </DraggableDiv>
+      <div
+        id="title-draggable"
+        className={classNames(shared.singleLine, styles.draggable)}
+        onClick={onClick}
+      >
+        <div className={styles.draggableInner}>
+          {secondary ? <div className={styles.filler} /> : null}
+          <div className={classNames(shared.singleLine, styles.title)}>
+            {T(label)}
+          </div>
+          <div className={styles.filler} />
+        </div>
+      </div>
       {secondary ? null : (
         <>
           {loggedIn ? <UserMenu /> : null}
           <NewVersionAvailable />
         </>
       )}
-      <Spacer />
-    </TitleBarDiv>
+      <div className={styles.spacer} />
+    </div>
   );
 };
 

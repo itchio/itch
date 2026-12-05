@@ -8,52 +8,9 @@ import LastPlayed from "renderer/basics/LastPlayed";
 import PlatformIcons from "renderer/basics/PlatformIcons";
 import TimeAgo from "renderer/basics/TimeAgo";
 import TotalPlaytime from "renderer/basics/TotalPlaytime";
-import styled from "renderer/styles";
 import { T } from "renderer/t";
-
-const GameStatsDiv = styled.div.withConfig({
-  displayName: "GameStatsDiv",
-})`
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  font-size: ${(props) => props.theme.fontSizes.baseText};
-  color: ${(props) => props.theme.secondaryText};
-  justify-content: flex-end;
-
-  label {
-    color: #fff;
-
-    .nice-ago {
-      color: ${(props) => props.theme.secondaryText}; // sigh
-    }
-
-    &.original-price {
-      text-decoration: line-through;
-      color: inherit;
-    }
-  }
-
-  .total-playtime--line {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-`;
-
-const GameTitle = styled.div`
-  font-weight: 700;
-  line-height: 120%;
-  overflow: hidden;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  white-space: normal;
-`;
-
-const SpacedPlatformIcons = styled(PlatformIcons)`
-  margin-left: 4px;
-`;
+import shared from "renderer/shared.module.css";
+import styles from "renderer/basics/GameStats.module.css";
 
 interface Props {
   game: Game;
@@ -68,11 +25,11 @@ const GameStats = ({ game, status }: Props) => {
 
   if (cave) {
     return (
-      <GameStatsDiv>
-        <GameTitle>{game.title}</GameTitle>
+      <div className={styles.gameStats}>
+        <div className={styles.title}>{game.title}</div>
         <TotalPlaytime game={game} cave={cave} />
         <LastPlayed game={game} cave={cave} />
-      </GameStatsDiv>
+      </div>
     );
   } else {
     // minPrice is omitted by butlerd when it's 0; missing means free
@@ -83,9 +40,9 @@ const GameStats = ({ game, status }: Props) => {
 
     // TODO: break down into components, or functions at the very least
     return (
-      <GameStatsDiv>
-        <GameTitle>{game.title}</GameTitle>
-        <div className="total-playtime--line game-summary">
+      <div className={styles.gameStats}>
+        <div className={styles.title}>{game.title}</div>
+        <div className={shared.singleLine}>
           {T([`usage_stats.description.${classification}`])}
           {showPlatforms ? (
             <span>
@@ -94,8 +51,8 @@ const GameStats = ({ game, status }: Props) => {
                 "usage_stats.description.platforms",
                 {
                   platforms: (
-                    <SpacedPlatformIcons
-                      className="total-playtime--platforms"
+                    <PlatformIcons
+                      className={styles.platformIcons}
                       target={game}
                     />
                   ),
@@ -104,7 +61,7 @@ const GameStats = ({ game, status }: Props) => {
             </span>
           ) : null}
         </div>
-        <div className="total-playtime--line">
+        <div className={shared.singleLine}>
           {downloadKey
             ? T([
                 "usage_stats.description.bought_time_ago",
@@ -118,7 +75,10 @@ const GameStats = ({ game, status }: Props) => {
                 {
                   price: sale ? (
                     <span>
-                      <label key="original-price" className="original-price">
+                      <label
+                        key="original-price"
+                        className={styles.originalPrice}
+                      >
                         {formatPrice(currency, minPrice)}
                       </label>
                       <label key="discounted-price">
@@ -136,7 +96,7 @@ const GameStats = ({ game, status }: Props) => {
               ])
             : T(["usage_stats.description.free_download"])}
         </div>
-      </GameStatsDiv>
+      </div>
     );
   }
 };

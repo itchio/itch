@@ -1,0 +1,54 @@
+.rowButton {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 16px;
+  min-width: 450px;
+
+  text-align: left;
+  font-size: var(--font-size-large);
+  font-weight: bold;
+  padding: 8px 16px;
+  margin: 8px 0;
+
+  color: #fff;
+  background: hsl(from var(--bread-background) h s calc(l + 10));
+  border: 1px solid var(--input-border);
+  /* squircle corners read as square unless the radius is generous */
+  corner-shape: squircle;
+  border-radius: 16px;
+
+  &:hover {
+    background: hsl(from var(--bread-background) h s calc(l + 12));
+    border-color: hsl(from var(--input-border) h s calc(l + 10));
+    color: var(--secondary-text-hover);
+  }
+
+  &:active {
+    transform: translateY(1px);
+  }
+}
+
+.icon {
+  font-size: 20px;
+}
+
+.tag {
+  color: var(--secondary-text);
+  text-shadow: none;
+  font-size: 80%;
+  border-radius: var(--border-radius-explanation);
+}
+
+.bigButtonContent {
+  flex: 1 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.bigButtonRow {
+  display: flex;
+  flex-direction: row;
+  gap: 8px;
+  margin: 0.3em 0.1em;
+}
