@@ -141,6 +141,7 @@
   "login.oauth.browser_not_opened": "Browser didn't open?",
   "login.oauth.copy_url": "Copy URL",
   "login.oauth.paste_code": "If the link didn't work, paste the authorization code below:",
+  "login.oauth.error.no_pending_login": "This login request has expired. Start the login again.",
   "login.field.password": "Password",
   "login.field.username": "Username or e-mail",
   "login.remembered_session.last_connected": "Last connected",

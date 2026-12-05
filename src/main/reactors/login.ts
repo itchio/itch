@@ -15,6 +15,7 @@ import { restoreTabs, saveTabs } from "main/reactors/tab-save";
 import { registerItchProtocol } from "main/net/register-itch-protocol";
 import { session } from "electron";
 import { elapsed } from "common/format/datetime";
+import { t } from "common/format/t";
 import { withTimeout } from "common/helpers/with-timeout";
 import uuidv4 from "common/util/uuid";
 import crypto from "crypto";
@@ -63,7 +64,7 @@ async function exchangeOAuthCode(store: Store, code: string): Promise<boolean> {
     store.dispatch(
       actions.loginFailed({
         error: new Error(
-          "OAuth flow error (missing verifier). Please restart the login process."
+          t(store.getState().i18n, ["login.oauth.error.no_pending_login"])
         ),
       })
     );
@@ -157,7 +158,7 @@ export default function (watcher: Watcher) {
       store.dispatch(
         actions.loginFailed({
           error: new Error(
-            "Security check failed (state mismatch). Please try again."
+            t(store.getState().i18n, ["login.oauth.error.no_pending_login"])
           ),
         })
       );
