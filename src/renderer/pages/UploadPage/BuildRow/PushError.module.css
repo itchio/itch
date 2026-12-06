@@ -1,0 +1,35 @@
+.message {
+  margin: 0;
+  padding: 8px 10px;
+  max-height: 240px;
+  overflow: auto;
+  background: rgba(0, 0, 0, 0.3);
+  border-radius: 3px;
+  font-family: monospace;
+  font-size: 90%;
+  white-space: pre-wrap;
+  word-break: break-word;
+  color: var(--base-text);
+}
+
+.actions {
+  display: flex;
+  flex-direction: row;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.dismiss {
+  background: transparent;
+  border: 1px solid var(--input-border);
+  border-radius: 3px;
+  color: var(--base-text);
+  padding: 6px 12px;
+  cursor: pointer;
+  font: inherit;
+
+  &:hover {
+    background: rgba(255, 255, 255, 0.04);
+  }
+}

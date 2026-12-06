@@ -12,179 +12,10 @@ import { useAppDispatch } from "renderer/hooks/redux";
 import ExpandedDetails from "renderer/pages/UploadPage/BuildRow/ExpandedDetails";
 import { deriveRowData } from "renderer/pages/UploadPage/BuildRow/row-data";
 import BuildStatusTag from "renderer/pages/UploadPage/BuildStatusTag";
-import styled from "renderer/styles";
 import { T, _ } from "renderer/t";
-
-const Row = styled.div`
-  display: flex;
-  flex-direction: column;
-  background: ${(props) => props.theme.itemBackground};
-  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
-`;
-
-const Header = styled.div`
-  display: grid;
-  grid-template-columns: 24px 2fr 1.4fr 1fr 1fr 0.8fr 0.8fr 32px;
-  gap: 12px;
-  align-items: center;
-  padding: 14px 16px;
-  cursor: pointer;
-
-  &:hover {
-    background: rgba(255, 255, 255, 0.03);
-  }
-`;
-
-const Caret = styled.button`
-  width: 24px;
-  height: 24px;
-  padding: 0;
-  background: transparent;
-  border: 0;
-  border-radius: 2px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  color: ${(props) => props.theme.secondaryText};
-  cursor: pointer;
-  transform: rotate(-90deg);
-  transition: transform 0.15s ease;
-
-  &.open {
-    transform: rotate(0deg);
-  }
-`;
-
-const Project = styled.div`
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
-`;
-
-const ProjectThumb = styled.div`
-  width: 40px;
-  height: 40px;
-  border-radius: 4px;
-  background: ${(props) => props.theme.sidebarBackground};
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 80%;
-  font-weight: 600;
-  color: ${(props) => props.theme.baseText};
-  flex-shrink: 0;
-  overflow: hidden;
-`;
-
-const ProjectCoverImg = styled.img`
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-`;
-
-const ProjectText = styled.div`
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  gap: 4px;
-`;
-
-const ProjectTitle = styled.div`
-  font-weight: 600;
-  color: ${(props) => props.theme.baseText};
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  line-height: 1.2;
-`;
-
-const ProjectSlug = styled.div`
-  color: ${(props) => props.theme.secondaryText};
-  font-size: 85%;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  line-height: 1.2;
-`;
-
-const Channel = styled.button`
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 4px 10px;
-  background: ${(props) => props.theme.inputBackground};
-  border: 1px solid ${(props) => props.theme.inputBorder};
-  border-radius: 3px;
-  font-family: monospace;
-  font-size: 90%;
-  color: ${(props) => props.theme.baseText};
-  width: max-content;
-  max-width: 100%;
-  cursor: pointer;
-`;
-
-const Version = styled.div`
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-`;
-
-const VersionLine = styled.div`
-  font-weight: 600;
-  color: ${(props) => props.theme.baseText};
-  line-height: 1.2;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-`;
-
-const Cell = styled.div`
-  color: ${(props) => props.theme.secondaryText};
-`;
-
-const SizeCell = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  color: ${(props) => props.theme.secondaryText};
-`;
-
-const SizePrimary = styled.div`
-  line-height: 1.2;
-`;
-
-const SizeSecondary = styled.div`
-  font-size: 85%;
-  color: ${(props) => props.theme.secondaryText};
-  opacity: 0.75;
-  line-height: 1.2;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-`;
-
-const BoltIcon = styled.svg`
-  width: 0.9em;
-  height: 0.9em;
-  flex-shrink: 0;
-`;
-
-const Kebab = styled.button`
-  background: transparent;
-  border: 0;
-  color: ${(props) => props.theme.secondaryText};
-  cursor: pointer;
-  padding: 4px;
-  border-radius: 2px;
-
-  &:hover {
-    color: ${(props) => props.theme.baseText};
-    background: rgba(255, 255, 255, 0.05);
-  }
-`;
+import classNames from "classnames";
+import shared from "renderer/shared.module.css";
+import styles from "renderer/pages/UploadPage/BuildRow/BuildRow.module.css";
 
 function projectInitials(title: string | undefined): string {
   if (!title) return "?";
@@ -315,11 +146,15 @@ const BuildRow = (props: Props) => {
   };
 
   return (
-    <Row className={expanded ? "expanded" : ""}>
-      <Header onClick={toggle} onContextMenu={handleKebab}>
-        <Caret
+    <div className={styles.row}>
+      <div
+        className={styles.header}
+        onClick={toggle}
+        onContextMenu={handleKebab}
+      >
+        <button
           type="button"
-          className={expanded ? "open" : ""}
+          className={classNames(styles.caret, expanded && styles.open)}
           onClick={handleCaretClick}
           aria-expanded={expanded}
           aria-label={
@@ -327,55 +162,57 @@ const BuildRow = (props: Props) => {
           }
         >
           <Icon icon="caret-down" />
-        </Caret>
-        <Project>
-          <ProjectThumb>
+        </button>
+        <div className={styles.project}>
+          <div className={styles.thumb}>
             {data.projectCoverUrl ? (
-              <ProjectCoverImg
-                src={data.projectCoverUrl}
-                alt={data.projectTitle}
-              />
+              <img src={data.projectCoverUrl} alt={data.projectTitle} />
             ) : (
               projectInitials(data.projectTitle)
             )}
-          </ProjectThumb>
-          <ProjectText>
-            <ProjectTitle>{data.projectTitle || "—"}</ProjectTitle>
-            <ProjectSlug>{data.projectSlug}</ProjectSlug>
-          </ProjectText>
-        </Project>
-        <Channel onClick={handleChannelClick} disabled={!data.channelName}>
+          </div>
+          <div className={styles.projectText}>
+            <div className={classNames(shared.singleLine, styles.projectTitle)}>
+              {data.projectTitle || "—"}
+            </div>
+            <div className={classNames(shared.singleLine, styles.projectSlug)}>
+              {data.projectSlug}
+            </div>
+          </div>
+        </div>
+        <button
+          className={styles.channel}
+          onClick={handleChannelClick}
+          disabled={!data.channelName}
+        >
           {data.platforms ? <Icon icon={platformIcon(data.platforms)} /> : null}
           <span>{data.channelName}</span>
-        </Channel>
-        <Version>
-          <VersionLine
-            title={
-              data.userVersion ??
-              (build?.version ? `v${build.version}` : undefined)
-            }
-          >
-            {data.userVersion ?? (build?.version ? `v${build.version}` : "—")}
-          </VersionLine>
-        </Version>
-        <Cell>
+        </button>
+        <div
+          className={classNames(shared.singleLine, styles.version)}
+          title={
+            data.userVersion ??
+            (build?.version ? `v${build.version}` : undefined)
+          }
+        >
+          {data.userVersion ?? (build?.version ? `v${build.version}` : "—")}
+        </div>
+        <div className={styles.cell}>
           <BuildStatusTag
             build={build ?? undefined}
             pushJob={pushJob ?? null}
           />
-        </Cell>
-        <SizeCell>
-          <SizePrimary>
-            {data.archiveSize > 0 ? fileSize(data.archiveSize) : "—"}
-          </SizePrimary>
+        </div>
+        <div className={styles.size}>
+          <div>{data.archiveSize > 0 ? fileSize(data.archiveSize) : "—"}</div>
           {data.patchSize > 0 ? (
-            <SizeSecondary>
+            <div className={styles.patchSize}>
               {T([
                 "upload.size.patch_subtext",
                 { size: fileSize(data.patchSize) },
               ])}
               {data.patchIsOptimized ? (
-                <BoltIcon
+                <svg
                   viewBox="0 0 24 24"
                   fill="currentColor"
                   role="img"
@@ -386,12 +223,12 @@ const BuildRow = (props: Props) => {
                   data-rh-at="top"
                 >
                   <path d="M13 2 L4 14 L11 14 L10 22 L20 10 L13 10 Z" />
-                </BoltIcon>
+                </svg>
               ) : null}
-            </SizeSecondary>
+            </div>
           ) : null}
-        </SizeCell>
-        <Cell>
+        </div>
+        <div className={styles.cell}>
           {build?.createdAt ? (
             <TimeAgo date={build.createdAt} />
           ) : pushJob ? (
@@ -399,15 +236,15 @@ const BuildRow = (props: Props) => {
           ) : (
             "—"
           )}
-        </Cell>
-        <Kebab onClick={handleKebab}>
+        </div>
+        <button className={styles.kebab} onClick={handleKebab}>
           <Icon icon="more_vert" />
-        </Kebab>
-      </Header>
+        </button>
+      </div>
       {expanded ? (
         <ExpandedDetails build={build} pushJob={pushJob} data={data} />
       ) : null}
-    </Row>
+    </div>
   );
 };
 

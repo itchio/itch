@@ -1,0 +1,28 @@
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  background: var(--input-background);
+  border: 1px solid var(--input-border);
+  border-radius: 3px;
+  font-size: 90%;
+  color: var(--base-text);
+
+  &.pending {
+    opacity: 0.5;
+  }
+
+  &.failed {
+    border-color: rgba(200, 80, 80, 0.4);
+    color: #e07b7b;
+  }
+}
+
+.type {
+  font-weight: 600;
+}
+
+.meta {
+  color: var(--secondary-text);
+}

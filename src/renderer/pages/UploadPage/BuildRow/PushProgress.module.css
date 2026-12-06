@@ -1,0 +1,44 @@
+.bar {
+  height: 4px;
+  background: rgba(255, 255, 255, 0.06);
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.fill {
+  height: 100%;
+  background: var(--accent);
+  transition: width 0.2s ease;
+}
+
+.header {
+  display: flex;
+  flex-direction: row;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.phase {
+  font-weight: 600;
+  color: var(--base-text);
+}
+
+.meta {
+  color: var(--secondary-text);
+  font-size: 90%;
+}
+
+.breakdown {
+  display: flex;
+  flex-direction: row;
+  gap: 16px;
+  flex-wrap: wrap;
+  color: var(--secondary-text);
+  font-size: 90%;
+
+  strong {
+    color: var(--base-text);
+    font-weight: 600;
+  }
+}

@@ -8,25 +8,8 @@ import {
   FilterOptionButton,
   FilterOptionIcon,
 } from "renderer/pages/common/SortsAndFilters";
-import styled from "renderer/styles";
 import { T, _ } from "renderer/t";
-
-// match the height of the push new build button next to it
-const ToolbarFilterGroup = styled(FilterGroup)`
-  margin: 0;
-
-  > * {
-    min-height: 38px;
-    box-sizing: border-box;
-  }
-`;
-
-// goes inside the label span so it sits on the same baseline as the text
-const Count = styled.span`
-  margin-left: 0.5em;
-  font-size: 85%;
-  opacity: 0.6;
-`;
+import styles from "renderer/pages/UploadPage/Filters.module.css";
 
 export type StatusFilter = "" | "live" | "processing" | "failed";
 
@@ -78,7 +61,7 @@ const Filters = ({ totals }: Props) => {
   };
 
   return (
-    <ToolbarFilterGroup>
+    <FilterGroup className={styles.group}>
       {FILTERS.map((f) => {
         const active = status === f.value;
         return (
@@ -93,12 +76,14 @@ const Filters = ({ totals }: Props) => {
             />
             <span>
               {T(_(f.labelKey))}
-              {totals ? <Count>{totals[f.totalKey]}</Count> : null}
+              {totals ? (
+                <span className={styles.count}>{totals[f.totalKey]}</span>
+              ) : null}
             </span>
           </FilterOptionButton>
         );
       })}
-    </ToolbarFilterGroup>
+    </FilterGroup>
   );
 };
 

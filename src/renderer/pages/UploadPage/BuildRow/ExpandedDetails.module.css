@@ -1,0 +1,92 @@
+.expanded {
+  padding: 16px 24px 20px 52px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  font-size: 90%;
+  background: rgba(0, 0, 0, 0.2);
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+/* section and label are also used by PushProgress and PushError */
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.label {
+  color: var(--secondary-text);
+  text-transform: uppercase;
+  font-size: 75%;
+  letter-spacing: 0.05em;
+}
+
+.topRow {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  gap: 24px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.value {
+  color: var(--base-text);
+  word-break: break-word;
+}
+
+.buildId {
+  text-align: left;
+}
+
+.command {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  background: var(--input-background);
+  border: 1px solid var(--input-border);
+  border-radius: 3px;
+  font-family: monospace;
+  font-size: 90%;
+  color: var(--base-text);
+  margin-top: 4px;
+
+  input {
+    flex: 1;
+    min-width: 0;
+    background: transparent;
+    border: 0;
+    padding: 0;
+    font-family: inherit;
+    font-size: inherit;
+    color: inherit;
+    user-select: text;
+    cursor: text;
+  }
+}
+
+.copy {
+  background: transparent;
+  border: 0;
+  color: var(--secondary-text);
+  cursor: pointer;
+  padding: 4px;
+
+  &:hover {
+    color: var(--base-text);
+  }
+}
+
+.files {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 8px;
+}

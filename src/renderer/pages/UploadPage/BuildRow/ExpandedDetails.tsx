@@ -8,97 +8,10 @@ import BuildFileTag from "renderer/pages/UploadPage/BuildRow/BuildFileTag";
 import PushError from "renderer/pages/UploadPage/BuildRow/PushError";
 import PushProgress from "renderer/pages/UploadPage/BuildRow/PushProgress";
 import { RowData } from "renderer/pages/UploadPage/BuildRow/row-data";
-import {
-  ExpandedLabel,
-  ExpandedSection,
-} from "renderer/pages/UploadPage/BuildRow/styles";
-import styled from "renderer/styles";
 import { T, _ } from "renderer/t";
-
-const Expanded = styled.div`
-  padding: 16px 24px 20px 52px;
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-  font-size: 90%;
-  background: rgba(0, 0, 0, 0.2);
-  border-top: 1px solid rgba(255, 255, 255, 0.06);
-`;
-
-const ExpandedTopRow = styled.div`
-  display: grid;
-  grid-template-columns: 1fr 1fr auto;
-  gap: 24px;
-`;
-
-const ExpandedField = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 0;
-`;
-
-const ExpandedValue = styled.div`
-  color: ${(props) => props.theme.baseText};
-  word-break: break-word;
-`;
-
-const BuildIdValue = styled.button`
-  background: transparent;
-  border: 0;
-  padding: 0;
-  font: inherit;
-  color: inherit;
-  cursor: pointer;
-  text-align: left;
-`;
-
-const ButlerCommand = styled.div`
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 12px;
-  background: ${(props) => props.theme.inputBackground};
-  border: 1px solid ${(props) => props.theme.inputBorder};
-  border-radius: 3px;
-  font-family: monospace;
-  font-size: 90%;
-  color: ${(props) => props.theme.baseText};
-  margin-top: 4px;
-`;
-
-const CommandText = styled.input`
-  flex: 1;
-  min-width: 0;
-  background: transparent;
-  border: 0;
-  padding: 0;
-  font-family: inherit;
-  font-size: inherit;
-  color: inherit;
-  user-select: text;
-  cursor: text;
-`;
-
-const CopyButton = styled.button`
-  background: transparent;
-  border: 0;
-  color: ${(props) => props.theme.secondaryText};
-  cursor: pointer;
-  padding: 4px;
-
-  &:hover {
-    color: ${(props) => props.theme.baseText};
-  }
-`;
-
-const FilesRow = styled.div`
-  display: flex;
-  flex-direction: row;
-  flex-wrap: wrap;
-  gap: 8px;
-`;
+import classNames from "classnames";
+import shared from "renderer/shared.module.css";
+import styles from "renderer/pages/UploadPage/BuildRow/ExpandedDetails.module.css";
 
 function formatPushedAt(date: Date | string | undefined): string {
   if (!date) return "";
@@ -137,17 +50,19 @@ const ExpandedDetails = ({ build, pushJob, data }: Props) => {
   const showProgressBar = pushJob?.status === "pushing";
 
   return (
-    <Expanded>
-      <ExpandedTopRow>
-        <ExpandedField>
-          <ExpandedLabel>{T(_("upload.expanded.filename"))}</ExpandedLabel>
-          <ExpandedValue>
+    <div className={styles.expanded}>
+      <div className={styles.topRow}>
+        <div className={styles.field}>
+          <div className={styles.label}>{T(_("upload.expanded.filename"))}</div>
+          <div className={styles.value}>
             {build?.upload?.filename ?? pushJob?.src ?? "—"}
-          </ExpandedValue>
-        </ExpandedField>
-        <ExpandedField>
-          <ExpandedLabel>{T(_("upload.expanded.pushed_by"))}</ExpandedLabel>
-          <ExpandedValue>
+          </div>
+        </div>
+        <div className={styles.field}>
+          <div className={styles.label}>
+            {T(_("upload.expanded.pushed_by"))}
+          </div>
+          <div className={styles.value}>
             {build?.createdAt ? formatPushedAt(build.createdAt) : "—"}
             {build?.user?.username ? (
               <>
@@ -156,28 +71,29 @@ const ExpandedDetails = ({ build, pushJob, data }: Props) => {
                 <strong>{build.user.username}</strong>
               </>
             ) : null}
-          </ExpandedValue>
-        </ExpandedField>
-        <ExpandedField>
-          <ExpandedLabel>{T(_("upload.expanded.build_id"))}</ExpandedLabel>
+          </div>
+        </div>
+        <div className={styles.field}>
+          <div className={styles.label}>{T(_("upload.expanded.build_id"))}</div>
           {build ? (
-            <BuildIdValue
+            <button
+              className={classNames(shared.resetButton, styles.buildId)}
               onClick={(ev) => {
                 ev.stopPropagation();
                 copy(String(build.id));
               }}
             >
               {data.buildIdLabel}
-            </BuildIdValue>
+            </button>
           ) : (
-            <ExpandedValue>—</ExpandedValue>
+            <div className={styles.value}>—</div>
           )}
-        </ExpandedField>
-      </ExpandedTopRow>
+        </div>
+      </div>
       {data.orderedFiles.length > 0 ? (
-        <ExpandedSection>
-          <ExpandedLabel>{T(_("upload.expanded.files"))}</ExpandedLabel>
-          <FilesRow>
+        <div className={styles.section}>
+          <div className={styles.label}>{T(_("upload.expanded.files"))}</div>
+          <div className={styles.files}>
             {data.orderedFiles.map((file) => (
               <BuildFileTag
                 key={`${file.type}-${file.subType}`}
@@ -185,19 +101,22 @@ const ExpandedDetails = ({ build, pushJob, data }: Props) => {
                 parentBuildId={build?.parentBuildId}
               />
             ))}
-          </FilesRow>
-        </ExpandedSection>
+          </div>
+        </div>
       ) : null}
-      <ExpandedSection>
-        <ExpandedLabel>{T(_("upload.expanded.butler_command"))}</ExpandedLabel>
-        <ButlerCommand>
-          <CommandText
+      <div className={styles.section}>
+        <div className={styles.label}>
+          {T(_("upload.expanded.butler_command"))}
+        </div>
+        <div className={styles.command}>
+          <input
             readOnly
             value={data.butlerCmd}
             onClick={(ev) => ev.stopPropagation()}
             spellCheck={false}
           />
-          <CopyButton
+          <button
+            className={styles.copy}
             onClick={(ev) => {
               ev.stopPropagation();
               copy(data.butlerCmd);
@@ -205,12 +124,12 @@ const ExpandedDetails = ({ build, pushJob, data }: Props) => {
             title="Copy"
           >
             <Icon icon="copy" />
-          </CopyButton>
-        </ButlerCommand>
-      </ExpandedSection>
+          </button>
+        </div>
+      </div>
       {showProgressBar && pushJob ? <PushProgress job={pushJob} /> : null}
       {isTerminal && pushJob ? <PushError job={pushJob} /> : null}
-    </Expanded>
+    </div>
   );
 };
 

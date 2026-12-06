@@ -6,37 +6,9 @@ import {
 } from "common/butlerd/messages";
 import { fileSize } from "common/format/filesize";
 import React from "react";
-import styled from "renderer/styles";
 import { T, _ } from "renderer/t";
-
-const Wrapper = styled.div`
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 10px;
-  background: ${(props) => props.theme.inputBackground};
-  border: 1px solid ${(props) => props.theme.inputBorder};
-  border-radius: 3px;
-  font-size: 90%;
-  color: ${(props) => props.theme.baseText};
-
-  &.muted {
-    opacity: 0.5;
-  }
-
-  &.failed {
-    border-color: rgba(200, 80, 80, 0.4);
-    color: #e07b7b;
-  }
-`;
-
-const TypeLabel = styled.span`
-  font-weight: 600;
-`;
-
-const Meta = styled.span`
-  color: ${(props) => props.theme.secondaryText};
-`;
+import classNames from "classnames";
+import styles from "renderer/pages/UploadPage/BuildRow/BuildFileTag.module.css";
 
 interface Props {
   file: BuildFile;
@@ -49,7 +21,6 @@ const BuildFileTag = ({ file, parentBuildId }: Props) => {
   const pending =
     file.state === BuildFileState.Created ||
     file.state === BuildFileState.Uploading;
-  const className = failed ? "failed" : pending ? "muted" : "";
   const isOptimizedPatch =
     file.type === BuildFileType.Patch &&
     file.subType === BuildFileSubType.Optimized;
@@ -68,14 +39,19 @@ const BuildFileTag = ({ file, parentBuildId }: Props) => {
   const typeKey = `upload.file_type.${typeSuffix}`;
   const hintKey = `upload.file_type.${typeSuffix}_hint`;
   return (
-    <Wrapper
-      className={className}
+    <div
+      className={classNames(
+        styles.tag,
+        failed ? styles.failed : pending && styles.pending
+      )}
       data-rh={JSON.stringify(_(hintKey))}
       data-rh-at="top"
     >
-      <TypeLabel>{T(_(typeKey))}</TypeLabel>
-      {meta.length > 0 ? <Meta>· {meta.join(" · ")}</Meta> : null}
-    </Wrapper>
+      <span className={styles.type}>{T(_(typeKey))}</span>
+      {meta.length > 0 ? (
+        <span className={styles.meta}>· {meta.join(" · ")}</span>
+      ) : null}
+    </div>
   );
 };
 

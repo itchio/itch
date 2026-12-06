@@ -1,0 +1,56 @@
+.container {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0 12px;
+}
+
+.title {
+  color: var(--base-text);
+}
+
+.subtitle {
+  color: var(--secondary-text);
+  margin-top: 4px;
+}
+
+.toolbar {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.pushButton {
+  margin-left: auto;
+}
+
+.empty {
+  padding: 60px 20px;
+  text-align: center;
+  color: var(--secondary-text);
+}
+
+.list {
+  /* shared by the column headings and every BuildRow so they line up */
+  --build-columns: 24px 2fr 1.4fr 1fr 1fr 0.8fr 0.8fr 32px;
+
+  border: 1px solid var(--input-border);
+  border-radius: 4px;
+  overflow: hidden;
+  background: var(--item-background);
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: var(--build-columns);
+  gap: 12px;
+  padding: 8px 16px;
+  color: var(--secondary-text);
+  text-transform: uppercase;
+  font-size: 75%;
+  letter-spacing: 0.05em;
+  border-bottom: 1px solid var(--input-border);
+}

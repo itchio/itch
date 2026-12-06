@@ -27,64 +27,11 @@ import BuildRow from "renderer/pages/UploadPage/BuildRow";
 import Filters, { StatusFilter } from "renderer/pages/UploadPage/Filters";
 import Page from "renderer/pages/common/Page";
 import SearchControl from "renderer/pages/common/SearchControl";
-import { Title as BaseTitle, TitleBox } from "renderer/pages/PageStyles/games";
+import { Title, TitleBox } from "renderer/pages/PageStyles/games";
 import { MeatProps } from "renderer/scenes/HubScene/Meats/types";
-import styled from "renderer/styles";
 import { T, _ } from "renderer/t";
-
-const Container = styled.div`
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  padding: 0 12px;
-`;
-
-const Title = styled(BaseTitle)`
-  color: ${(props) => props.theme.baseText};
-`;
-
-const Subtitle = styled.div`
-  color: ${(props) => props.theme.secondaryText};
-  margin-top: 4px;
-`;
-
-const Toolbar = styled.div`
-  display: flex;
-  flex-direction: row;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 14px;
-`;
-
-const Spacer = styled.div`
-  flex: 1;
-`;
-
-const Columns = styled.div`
-  display: grid;
-  grid-template-columns: 24px 2fr 1.4fr 1fr 1fr 0.8fr 0.8fr 32px;
-  gap: 12px;
-  padding: 8px 16px;
-  color: ${(props) => props.theme.secondaryText};
-  text-transform: uppercase;
-  font-size: 75%;
-  letter-spacing: 0.05em;
-  border-bottom: 1px solid ${(props) => props.theme.inputBorder};
-`;
-
-const Empty = styled.div`
-  padding: 60px 20px;
-  text-align: center;
-  color: ${(props) => props.theme.secondaryText};
-`;
-
-const List = styled.div`
-  border: 1px solid ${(props) => props.theme.inputBorder};
-  border-radius: 4px;
-  overflow: hidden;
-  background: ${(props) => props.theme.itemBackground};
-`;
+import classNames from "classnames";
+import styles from "renderer/pages/UploadPage/UploadPage.module.css";
 
 const POLL_INTERVAL_MS = 10_000;
 const logger = rendererLogger.child("UploadPage");
@@ -327,10 +274,12 @@ const UploadPage = ({ sequence }: MeatProps) => {
       <FiltersContainer loading={loading}>
         <SearchControl placeholder={_("upload.search_placeholder")} />
       </FiltersContainer>
-      <Container>
+      <div className={styles.container}>
         <TitleBox>
-          <Title className="upload-title">{T(_("upload.title"))}</Title>
-          <Subtitle className="upload-subtitle">
+          <Title className={classNames("upload-title", styles.title)}>
+            {T(_("upload.title"))}
+          </Title>
+          <div className={classNames("upload-subtitle", styles.subtitle)}>
             {totals
               ? T([
                   "upload.subtitle",
@@ -340,9 +289,9 @@ const UploadPage = ({ sequence }: MeatProps) => {
                   },
                 ])
               : T(_("upload.subtitle_loading"))}
-          </Subtitle>
+          </div>
         </TitleBox>
-        <Toolbar>
+        <div className={styles.toolbar}>
           <Filters
             totals={
               totals
@@ -355,25 +304,29 @@ const UploadPage = ({ sequence }: MeatProps) => {
                 : undefined
             }
           />
-          <Spacer />
-          <Button primary icon="upload" onClick={handlePushNewBuild}>
+          <Button
+            className={styles.pushButton}
+            primary
+            icon="upload"
+            onClick={handlePushNewBuild}
+          >
             {T(_("upload.push_new_build"))}
           </Button>
-        </Toolbar>
+        </div>
 
-        {error ? <Empty>{error.message}</Empty> : null}
+        {error ? <div className={styles.empty}>{error.message}</div> : null}
 
         {!error && filtered.length === 0 && syntheticToShow.length === 0 ? (
-          <Empty>
+          <div className={styles.empty}>
             {loading
               ? T(_("upload.loading"))
               : status || q
               ? T(_("upload.empty_filtered"))
               : T(_("upload.empty"))}
-          </Empty>
+          </div>
         ) : (
-          <List>
-            <Columns>
+          <div className={styles.list}>
+            <div className={styles.columns}>
               <span />
               <span>{T(_("upload.col.project"))}</span>
               <span>{T(_("upload.col.channel"))}</span>
@@ -382,7 +335,7 @@ const UploadPage = ({ sequence }: MeatProps) => {
               <span>{T(_("upload.col.size"))}</span>
               <span>{T(_("upload.col.pushed"))}</span>
               <span />
-            </Columns>
+            </div>
             {syntheticToShow.map((job) => (
               <BuildRow
                 key={`syn-${job.id}`}
@@ -399,9 +352,9 @@ const UploadPage = ({ sequence }: MeatProps) => {
                 onSetSearch={setSearch}
               />
             ))}
-          </List>
+          </div>
         )}
-      </Container>
+      </div>
     </Page>
   );
 };

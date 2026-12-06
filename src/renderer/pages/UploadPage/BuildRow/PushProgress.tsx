@@ -1,56 +1,9 @@
 import { fileSize } from "common/format/filesize";
 import { PushJob } from "common/types";
 import React from "react";
-import { ExpandedSection } from "renderer/pages/UploadPage/BuildRow/styles";
-import styled from "renderer/styles";
 import { T, _ } from "renderer/t";
-
-const ProgressBarWrap = styled.div`
-  height: 4px;
-  background: rgba(255, 255, 255, 0.06);
-  border-radius: 2px;
-  overflow: hidden;
-`;
-
-const ProgressBarFill = styled.div`
-  height: 100%;
-  background: ${(props) => props.theme.accent};
-  transition: width 0.2s ease;
-`;
-
-const ProgressHeader = styled.div`
-  display: flex;
-  flex-direction: row;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
-`;
-
-const ProgressPhase = styled.div`
-  font-weight: 600;
-  color: ${(props) => props.theme.baseText};
-`;
-
-const ProgressMeta = styled.div`
-  color: ${(props) => props.theme.secondaryText};
-  font-size: 90%;
-`;
-
-const ProgressBreakdown = styled.div`
-  display: flex;
-  flex-direction: row;
-  gap: 16px;
-  flex-wrap: wrap;
-  color: ${(props) => props.theme.secondaryText};
-  font-size: 90%;
-`;
-
-const ProgressStat = styled.span`
-  & > strong {
-    color: ${(props) => props.theme.baseText};
-    font-weight: 600;
-  }
-`;
+import expanded from "renderer/pages/UploadPage/BuildRow/ExpandedDetails.module.css";
+import styles from "renderer/pages/UploadPage/BuildRow/PushProgress.module.css";
 
 function pushPhaseKey(job: PushJob): string {
   const {
@@ -100,37 +53,37 @@ const PushProgress = ({ job }: { job: PushJob }) => {
     (job.uploadedBytes ?? 0) > 0 || (job.patchBytes ?? 0) > 0;
 
   return (
-    <ExpandedSection>
-      <ProgressHeader>
-        <ProgressPhase>
+    <div className={expanded.section}>
+      <div className={styles.header}>
+        <div className={styles.phase}>
           {T(_(phaseKey))} · {pct}%
-        </ProgressPhase>
+        </div>
         {metaParts.length > 0 ? (
-          <ProgressMeta>
+          <div className={styles.meta}>
             {metaParts.map((part, i) => (
               <React.Fragment key={i}>
                 {i > 0 ? " · " : null}
                 {part}
               </React.Fragment>
             ))}
-          </ProgressMeta>
+          </div>
         ) : null}
-      </ProgressHeader>
-      <ProgressBarWrap>
-        <ProgressBarFill style={{ width: `${pct}%` }} />
-      </ProgressBarWrap>
+      </div>
+      <div className={styles.bar}>
+        <div className={styles.fill} style={{ width: `${pct}%` }} />
+      </div>
       {hasReadStats || hasUploadStats ? (
-        <ProgressBreakdown>
+        <div className={styles.breakdown}>
           {hasReadStats ? (
-            <ProgressStat>
+            <span>
               {T(_("upload.progress.read"))}{" "}
               <strong>
                 {fileSize(job.readBytes ?? 0)} / {fileSize(job.totalBytes!)}
               </strong>
-            </ProgressStat>
+            </span>
           ) : null}
           {hasUploadStats ? (
-            <ProgressStat>
+            <span>
               {T(_("upload.progress.uploaded"))}{" "}
               <strong>{fileSize(job.uploadedBytes ?? 0)}</strong>
               {(job.patchBytes ?? 0) > 0 ? (
@@ -142,11 +95,11 @@ const PushProgress = ({ job }: { job: PushJob }) => {
                   ])}
                 </>
               ) : null}
-            </ProgressStat>
+            </span>
           ) : null}
-        </ProgressBreakdown>
+        </div>
       ) : null}
-    </ExpandedSection>
+    </div>
   );
 };
 

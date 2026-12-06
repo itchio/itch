@@ -1,0 +1,152 @@
+.row {
+  display: flex;
+  flex-direction: column;
+  background: var(--item-background);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.header {
+  display: grid;
+  /* set on the list in UploadPage.module.css */
+  grid-template-columns: var(--build-columns);
+  gap: 12px;
+  align-items: center;
+  padding: 14px 16px;
+  cursor: pointer;
+
+  &:hover {
+    background: rgba(255, 255, 255, 0.03);
+  }
+}
+
+.caret {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-radius: 2px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--secondary-text);
+  cursor: pointer;
+  transform: rotate(-90deg);
+  transition: transform 0.15s ease;
+
+  &.open {
+    transform: rotate(0deg);
+  }
+}
+
+.project {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.thumb {
+  width: 40px;
+  height: 40px;
+  border-radius: 4px;
+  background: var(--sidebar-background);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 80%;
+  font-weight: 600;
+  color: var(--base-text);
+  flex-shrink: 0;
+  overflow: hidden;
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+}
+
+.projectText {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 4px;
+}
+
+.projectTitle {
+  font-weight: 600;
+  color: var(--base-text);
+  line-height: 1.2;
+}
+
+.projectSlug {
+  color: var(--secondary-text);
+  font-size: 85%;
+  line-height: 1.2;
+}
+
+.channel {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 10px;
+  background: var(--input-background);
+  border: 1px solid var(--input-border);
+  border-radius: 3px;
+  font-family: monospace;
+  font-size: 90%;
+  color: var(--base-text);
+  width: max-content;
+  max-width: 100%;
+  cursor: pointer;
+}
+
+.version {
+  min-width: 0;
+  font-weight: 600;
+  color: var(--base-text);
+  line-height: 1.2;
+}
+
+.cell {
+  color: var(--secondary-text);
+}
+
+.size {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  color: var(--secondary-text);
+  line-height: 1.2;
+}
+
+.patchSize {
+  font-size: 85%;
+  opacity: 0.75;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+
+  svg {
+    width: 0.9em;
+    height: 0.9em;
+    flex-shrink: 0;
+  }
+}
+
+.kebab {
+  background: transparent;
+  border: 0;
+  color: var(--secondary-text);
+  cursor: pointer;
+  padding: 4px;
+  border-radius: 2px;
+
+  &:hover {
+    color: var(--base-text);
+    background: rgba(255, 255, 255, 0.05);
+  }
+}
