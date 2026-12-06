@@ -1,0 +1,24 @@
+.ribbon {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  background-color: var(--sale);
+  padding: 0.5em 1em;
+  font-size: var(--font-size-large);
+  font-weight: 700;
+  border: 3px solid var(--bread-background);
+  border-right: none;
+  border-bottom: none;
+}
+
+.rate {
+  opacity: 0.9;
+  font-weight: 900;
+}
+
+.label {
+  text-transform: uppercase;
+  line-height: 1.1;
+  opacity: 0.5;
+  font-weight: bold;
+}

@@ -1,7 +1,6 @@
 import React from "react";
 import classNames from "classnames";
 import { Game } from "common/butlerd/messages";
-import styled, * as styles from "renderer/styles";
 import { GameCover } from "renderer/basics/Cover";
 import StandardSaleRibbon from "renderer/pages/common/StandardSaleRibbon";
 import { truncate } from "common/format/truncate";
@@ -11,6 +10,8 @@ import PlatformIcons from "renderer/basics/PlatformIcons";
 import { urlForGame, ambientWind } from "common/util/navigation";
 import { useAppDispatch } from "renderer/hooks/redux";
 import { actions } from "common/actions";
+import shared from "renderer/shared.module.css";
+import styles from "renderer/pages/common/StandardGameCover.module.css";
 
 //-----------------------------------
 // Cover
@@ -20,73 +21,9 @@ const baseWidth = 215;
 const baseHeight = 170;
 
 const coverFactor = 0.9;
+// also written out in StandardGameCover.module.css
 export const standardCoverWidth = baseWidth * coverFactor;
 export const standardCoverHeight = baseHeight * coverFactor;
-
-const CoverBox = styled.div`
-  flex-shrink: 0;
-  width: ${standardCoverWidth}px;
-  height: ${standardCoverHeight}px;
-  box-shadow: 0 0 20px rgba(0, 0, 0, 0.4);
-  position: relative;
-
-  &.showInfo {
-    .cover-hover {
-      opacity: 0;
-      transition: opacity 0.4s;
-    }
-
-    img {
-      transition: filter 0.4s;
-    }
-
-    &:hover {
-      img {
-        filter: brightness(42%) saturate(42%);
-      }
-
-      .cover-hover {
-        opacity: 1;
-      }
-    }
-  }
-`;
-
-const CoverInfo = styled.div`
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 0;
-  right: 0;
-
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-
-  pointer-events: none;
-
-  line-height: 1.4;
-`;
-
-const DarkBox = styled.div`
-  margin: 0;
-  padding: 0;
-  align-self: flex-start;
-  display: flex;
-  flex-direction: column;
-  align-self: stretch;
-  width: 100%;
-  padding: 0.3em 0.7em;
-  background: rgba(0, 0, 0, 0.5);
-`;
-
-const DarkTitle = styled.div`
-  ${styles.singleLine};
-  flex-shrink: 0;
-  font-size: ${(props) => props.theme.fontSizes.huge};
-  font-weight: bold;
-  padding: 0.3em 0;
-`;
 
 interface Props {
   game: Game | undefined;
@@ -149,14 +86,16 @@ const StandardGameCover = ({
         <GameCover game={game} showGifMarker={!showInfo && showGifMarker} />
         <StandardSaleRibbon game={game} />
         {showInfo ? (
-          <CoverInfo className="cover-hover">
-            <DarkBox>
-              <DarkTitle>{game.title}</DarkTitle>
+          <div className={styles.info}>
+            <div className={styles.darkBox}>
+              <div className={classNames(shared.singleLine, styles.title)}>
+                {game.title}
+              </div>
               <Desc>{truncate(game.shortText ?? "", { length: 70 })}</Desc>
               <Filler />
               <PlatformIcons target={game} />
-            </DarkBox>
-          </CoverInfo>
+            </div>
+          </div>
         ) : null}
       </>
     );
@@ -167,14 +106,18 @@ const StandardGameCover = ({
   }
 
   return (
-    <CoverBox
+    <div
       {...restProps}
-      className={classNames(className, { showInfo })}
+      className={classNames(
+        styles.coverBox,
+        className,
+        showInfo && styles.showInfo
+      )}
       onContextMenu={onContextMenu}
     >
       {coverContent}
       {children}
-    </CoverBox>
+    </div>
   );
 };
 

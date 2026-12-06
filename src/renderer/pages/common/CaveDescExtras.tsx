@@ -1,6 +1,5 @@
 import React from "react";
 import { Cave } from "common/butlerd/messages";
-import styled from "renderer/styles";
 import TotalPlaytime from "renderer/basics/TotalPlaytime";
 import LastPlayed from "renderer/basics/LastPlayed";
 import GameStatusGetter from "renderer/basics/GameStatusGetter";
@@ -9,29 +8,15 @@ import { FilterSpacer } from "renderer/pages/common/SortsAndFilters";
 import { fileSize } from "common/format/filesize";
 import { T } from "renderer/t";
 import { GameStatus } from "common/helpers/get-game-status";
-
-const CaveInfoRow = styled.div`
-  display: flex;
-  flex-direction: row;
-  flex-wrap: wrap;
-  align-items: center;
-
-  margin-top: 0.4em;
-  font-size: 90%;
-  color: ${(props) => props.theme.secondaryText};
-`;
-
-const UploadTitleDiv = styled.div`
-  font-weight: bold;
-`;
+import styles from "renderer/pages/common/CaveDescExtras.module.css";
 
 interface Props {
   cave: Cave;
 }
 
 const CaveDescExtras = ({ cave }: Props) => (
-  <CaveInfoRow>
-    <UploadTitleDiv>{formatUploadTitle(cave.upload)}</UploadTitleDiv>
+  <div className={styles.caveDescExtras}>
+    <div className={styles.uploadTitle}>{formatUploadTitle(cave.upload)}</div>
     <FilterSpacer />
     {T([
       "install_location.property.size_on_disk",
@@ -49,7 +34,7 @@ const CaveDescExtras = ({ cave }: Props) => (
         </>
       )}
     />
-  </CaveInfoRow>
+  </div>
 );
 
 export default CaveDescExtras;

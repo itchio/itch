@@ -1,12 +1,12 @@
-import styled from "renderer/styles";
+import classNames from "classnames";
+import React from "react";
+import styles from "renderer/pages/common/ItemList.module.css";
 
-export default styled.div`
-  flex-grow: 1;
-  overflow-y: auto;
-  padding: 0 12px;
+const ItemList = React.forwardRef<
+  HTMLDivElement,
+  React.HTMLAttributes<HTMLDivElement>
+>(({ className, ...rest }, ref) => (
+  <div {...rest} ref={ref} className={classNames(styles.itemList, className)} />
+));
 
-  user-select: none;
-
-  /* this scrolls, so we want it to have its own layer */
-  will-change: transform;
-`;
+export default ItemList;

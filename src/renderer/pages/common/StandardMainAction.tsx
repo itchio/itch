@@ -2,11 +2,7 @@ import GameStatusGetter from "renderer/basics/GameStatusGetter";
 import { Game } from "common/butlerd/messages";
 import { withOwnedAccess } from "common/helpers/get-game-status";
 import MainAction from "renderer/basics/MainAction";
-import styled from "renderer/styles";
-
-const UncollapsibleMainAction = styled(MainAction)`
-  flex-shrink: 0;
-`;
+import styles from "renderer/pages/common/StandardMainAction.module.css";
 
 // `forceOwned` treats the game as owned even when commons has no download
 // key for it — used in owned-bundle contexts, where the key is only
@@ -26,7 +22,8 @@ export default ({
     game={game}
     caveId={caveId}
     render={(status) => (
-      <UncollapsibleMainAction
+      <MainAction
+        className={styles.mainAction}
         game={game}
         caveId={caveId}
         status={forceOwned ? withOwnedAccess(status) : status}

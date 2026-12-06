@@ -1,0 +1,58 @@
+.coverBox {
+  flex-shrink: 0;
+  /* standardCoverWidth and standardCoverHeight in StandardGameCover.tsx */
+  width: 193.5px;
+  height: 153px;
+  box-shadow: 0 0 20px rgba(0, 0, 0, 0.4);
+  position: relative;
+}
+
+.showInfo {
+  img {
+    transition: filter 0.4s;
+  }
+
+  &:hover img {
+    filter: brightness(42%) saturate(42%);
+  }
+
+  &:hover .info {
+    opacity: 1;
+  }
+}
+
+.info {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  right: 0;
+
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+
+  pointer-events: none;
+
+  line-height: 1.4;
+
+  opacity: 0;
+  transition: opacity 0.4s;
+}
+
+.darkBox {
+  display: flex;
+  flex-direction: column;
+  align-self: stretch;
+  width: 100%;
+  margin: 0;
+  padding: 0.3em 0.7em;
+  background: rgba(0, 0, 0, 0.5);
+}
+
+.title {
+  flex-shrink: 0;
+  font-size: var(--font-size-huge);
+  font-weight: bold;
+  padding: 0.3em 0;
+}

@@ -1,0 +1,14 @@
+.caveDescExtras {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+
+  margin-top: 0.4em;
+  font-size: 90%;
+  color: var(--secondary-text);
+}
+
+.uploadTitle {
+  font-weight: bold;
+}

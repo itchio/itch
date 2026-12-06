@@ -1,0 +1,16 @@
+.scanningIndicator {
+  font-size: var(--font-size-smaller);
+  height: 15px;
+  opacity: 0;
+  transition: all 0.4s;
+
+  display: flex;
+  flex-flow: row;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+}
+
+.active {
+  opacity: 1;
+}

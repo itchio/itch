@@ -4,13 +4,9 @@ import { actions } from "common/actions";
 import IconButton from "renderer/basics/IconButton";
 import { useAppDispatch } from "renderer/hooks/redux";
 import StandardMainAction from "renderer/pages/common/StandardMainAction";
-import styled from "renderer/styles";
 import { _ } from "renderer/t";
-
-const Spacer = styled.div`
-  width: 12px;
-  flex-shrink: 0;
-`;
+import classNames from "classnames";
+import styles from "renderer/pages/common/CaveItemActions.module.css";
 
 interface Props {
   cave: Cave;
@@ -22,14 +18,13 @@ const CaveItemActions = ({ cave }: Props) => {
   return (
     <>
       <IconButton
-        className="manage-cave"
+        className={classNames(styles.manageButton, "manage-cave")}
         big
         emphasized
         icon="cog"
         hint={_("grid.item.manage")}
         onClick={() => dispatch(actions.manageCave({ caveId: cave.id }))}
       />
-      <Spacer />
       <StandardMainAction game={cave.game} caveId={cave.id} />
     </>
   );
