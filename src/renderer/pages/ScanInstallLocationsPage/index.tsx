@@ -19,113 +19,20 @@ import { rendererLogger } from "renderer/logger";
 import Log from "renderer/pages/AppLogPage/Log";
 import Page from "renderer/pages/common/Page";
 import { FilterSpacer } from "renderer/pages/common/SortsAndFilters";
-import StandardGameCover, {
-  standardCoverHeight,
-  standardCoverWidth,
-} from "renderer/pages/common/StandardGameCover";
+import StandardGameCover from "renderer/pages/common/StandardGameCover";
 import StandardGameDesc from "renderer/pages/common/StandardGameDesc";
 import { Box, BoxInner } from "renderer/pages/PageStyles/boxes";
 import { MeatProps } from "renderer/scenes/HubScene/Meats/types";
-import styled from "renderer/styles";
 import { T, _ } from "renderer/t";
 import { recordingLogger } from "common/logger";
 import { hookLogging, onNotification, onRequest } from "common/helpers/bridge";
+import styles from "renderer/pages/ScanInstallLocationsPage/ScanInstallLocationsPage.module.css";
 
 enum Stage {
   Scanning,
   NeedConfirm,
   Done,
 }
-
-const coverHeight = 20;
-const coverWidth = (coverHeight / standardCoverHeight) * standardCoverWidth;
-
-/*
- * Log sizes itself with a height: 100% chain, which only works under an
- * ancestor with a definite height; here it must instead fill whatever
- * space is left above the button row, so the container, the table and
- * the scrolling tbody are all turned into min-height: 0 flex items.
- */
-const StyledLog = styled(Log)`
-  flex-grow: 1;
-  min-height: 0;
-  height: auto;
-  display: flex;
-  flex-direction: column;
-  padding-bottom: 1em;
-
-  table {
-    flex-grow: 1;
-    min-height: 0;
-    height: auto;
-    display: flex;
-    flex-direction: column;
-  }
-
-  tbody {
-    flex-grow: 1;
-    min-height: 0;
-    height: auto;
-  }
-`;
-
-const TinyCover = styled(StandardGameCover)`
-  width: ${coverWidth}px;
-  height: ${coverHeight}px;
-  overflow: hidden;
-
-  margin-right: 8px;
-`;
-
-const PageScan = styled(Page)`
-  user-select: none;
-  height: 100%;
-  padding: 20px;
-`;
-
-const WideBox = styled(Box)`
-  width: 100%;
-`;
-
-const ListDiv = styled.div`
-  flex-grow: 1000; /* Filler is 100 */
-  flex-shrink: 0;
-`;
-
-const DoneDiv = styled.div`
-  flex-grow: 1000; /* Filler is 100 */
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-`;
-
-const ListDivSpacer = styled.div`
-  flex-shrink: 0;
-  height: 24px;
-`;
-
-const List = styled.ul`
-  overflow-y: auto;
-  max-height: 300px;
-  min-width: 120px;
-  margin-top: 1em;
-  flex-grow: 1;
-
-  li {
-    display: flex;
-    flex-direction: row;
-    align-items: center;
-    margin: 6px 0;
-  }
-`;
-
-const SectionDiv = styled.div`
-  padding: 8px;
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  justify-content: center;
-`;
 
 const Scanning = ({
   game,
@@ -136,38 +43,42 @@ const Scanning = ({
   progress: number;
 }) => (
   <>
-    <SectionDiv>
-      <WideBox>
+    <div className={styles.section}>
+      <Box className={styles.wideBox}>
         <BoxInner>
           <StandardGameCover game={game} />
           <FilterSpacer />
           <StandardGameDesc game={game} />
           <FilterSpacer />
         </BoxInner>
-      </WideBox>
-    </SectionDiv>
+      </Box>
+    </div>
     <Filler />
-    <SectionDiv>
+    <div className={styles.section}>
       <LoadingCircle wide progress={progress} />
       <FilterSpacer />
       {T(_("preferences.scan_install_locations.looking_for_games"))}
-    </SectionDiv>
+    </div>
   </>
 );
 
 const NeedConfirm = ({ games }: { games: Game[] }) => (
-  <ListDiv>
+  <div className={styles.confirm}>
     <p>{T(_("preferences.scan_install_locations.message"))}</p>
-    <List>
+    <ul className={styles.games}>
       {games.map((g) => (
         <li key={g.id}>
-          <TinyCover game={g} showGifMarker={false} />
+          <StandardGameCover
+            className={styles.tinyCover}
+            game={g}
+            showGifMarker={false}
+          />
           <span>{g.title}</span>
         </li>
       ))}
-    </List>
+    </ul>
     <Filler />
-  </ListDiv>
+  </div>
 );
 
 const Done = ({
@@ -182,7 +93,7 @@ const Done = ({
   const [showLog, setShowLog] = useState(false);
 
   return (
-    <DoneDiv>
+    <div className={styles.done}>
       {didImport ? (
         <p>
           {T(
@@ -194,16 +105,15 @@ const Done = ({
       ) : (
         <p>{T(_("preferences.scan_install_locations.no_items_found"))}</p>
       )}
-      <ListDivSpacer />
       {showLog ? (
-        <StyledLog log={log} />
+        <Log fill log={log} />
       ) : (
         <Link
           label={T(_("grid.item.view_details"))}
           onClick={() => setShowLog(true)}
         />
       )}
-    </DoneDiv>
+    </div>
   );
 };
 
@@ -297,7 +207,7 @@ const ScanInstallLocations = (_props: MeatProps) => {
   }, []);
 
   return (
-    <PageScan>
+    <Page className={styles.page}>
       <Filler />
       {stage === Stage.Scanning ? (
         <Scanning game={games[games.length - 1]} progress={progress} />
@@ -324,7 +234,7 @@ const ScanInstallLocations = (_props: MeatProps) => {
           <Button label={T(_("prompt.action.close"))} onClick={onClose} />
         )}
       </ModalButtons>
-    </PageScan>
+    </Page>
   );
 };
 

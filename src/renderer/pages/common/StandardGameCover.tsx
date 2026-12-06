@@ -17,14 +17,6 @@ import styles from "renderer/pages/common/StandardGameCover.module.css";
 // Cover
 //-----------------------------------
 
-const baseWidth = 215;
-const baseHeight = 170;
-
-const coverFactor = 0.9;
-// also written out in StandardGameCover.module.css
-export const standardCoverWidth = baseWidth * coverFactor;
-export const standardCoverHeight = baseHeight * coverFactor;
-
 interface Props {
   game: Game | undefined;
   showInfo?: boolean;

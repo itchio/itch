@@ -168,6 +168,10 @@ export const themeVars = [
   ...cssVars("width-", widths),
   // shared by the controls sitting in the filters bar, so they line up
   "--control-height: 30px;",
+  // StandardGameCover, and what is sized or scaled to match it
+  "--standard-cover-width: 193.5px;",
+  "--standard-cover-height: 153px;",
+  "--standard-cover-ratio: calc(193.5 / 153);",
 ].join("\n");
 
 declare module "styled-components" {

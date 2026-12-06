@@ -68,3 +68,28 @@ td.time {
     color: #357ac6;
   }
 }
+
+/* the container, the table and the scrolling tbody all become min-height: 0
+   flex items */
+.fill {
+  flex-grow: 1;
+  min-height: 0;
+  height: auto;
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 1em;
+
+  .table {
+    flex-grow: 1;
+    min-height: 0;
+    height: auto;
+    display: flex;
+    flex-direction: column;
+  }
+
+  tbody {
+    flex-grow: 1;
+    min-height: 0;
+    height: auto;
+  }
+}

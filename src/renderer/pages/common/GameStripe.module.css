@@ -6,8 +6,8 @@
   overflow: hidden;
   position: relative;
 
-  /* the cover height (StandardGameCover) plus the item's border */
-  height: 155px;
+  /* the cover plus the item's border */
+  height: calc(var(--standard-cover-height) + 2px);
 
   padding: 1.2em 0;
   margin-bottom: 32px;

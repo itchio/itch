@@ -1,8 +1,7 @@
 .coverBox {
   flex-shrink: 0;
-  /* standardCoverWidth and standardCoverHeight in StandardGameCover.tsx */
-  width: 193.5px;
-  height: 153px;
+  width: var(--standard-cover-width);
+  height: var(--standard-cover-height);
   box-shadow: 0 0 20px rgba(0, 0, 0, 0.4);
   position: relative;
 }

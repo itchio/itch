@@ -64,9 +64,15 @@ interface Props {
   log: string;
   className?: string;
   extraControls?: JSX.Element;
+  /**
+   * Log normally sizes itself with a height: 100% chain, which needs an
+   * ancestor with a definite height. Set this when it should instead take
+   * the space left over in a flex column.
+   */
+  fill?: boolean;
 }
 
-const Log = ({ log, className, extraControls }: Props) => {
+const Log = ({ log, className, extraControls, fill }: Props) => {
   const [level, setLevel] = useState(reverseLevels["info"]);
   const [maxLines, setMaxLines] = useState(linesPerPage);
   const tbody = useRef<HTMLTableSectionElement>(null);
@@ -91,7 +97,7 @@ const Log = ({ log, className, extraControls }: Props) => {
   const entries = matching.slice(-maxLines);
 
   return (
-    <div className={classNames(styles.log, className)}>
+    <div className={classNames(styles.log, fill && styles.fill, className)}>
       <div className={styles.controls}>
         <label>
           {T(["log.level"])}

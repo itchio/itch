@@ -1,0 +1,55 @@
+.page {
+  user-select: none;
+  height: 100%;
+  padding: 20px;
+}
+
+.section {
+  padding: 8px;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+}
+
+.wideBox {
+  width: 100%;
+}
+
+.confirm {
+  flex-grow: 1000; /* Filler is 100 */
+  flex-shrink: 0;
+}
+
+.games {
+  overflow-y: auto;
+  max-height: 300px;
+  min-width: 120px;
+  margin-top: 1em;
+  flex-grow: 1;
+
+  li {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    margin: 6px 0;
+  }
+}
+
+/* the standard cover, scaled down */
+.tinyCover {
+  --height: 20px;
+  width: calc(var(--height) * var(--standard-cover-ratio));
+  height: var(--height);
+  overflow: hidden;
+
+  margin-right: 8px;
+}
+
+.done {
+  flex-grow: 1000; /* Filler is 100 */
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}

@@ -20,12 +20,12 @@
   z-index: 50;
 }
 
-/* the standard cover (StandardGameCover), scaled down to the bar's height */
+/* the standard cover, scaled down to the bar's height */
 .cover {
   flex-shrink: 0;
   margin-right: 16px;
 
-  width: calc(var(--height) * 193.5 / 153);
+  width: calc(var(--height) * var(--standard-cover-ratio));
   height: var(--height);
 }
 
