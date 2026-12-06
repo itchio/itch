@@ -1,0 +1,10 @@
+.proxySettings {
+  display: flex;
+  align-items: center;
+}
+
+.value {
+  margin: 0 10px;
+  color: var(--base-color-ivory);
+  user-select: initial;
+}

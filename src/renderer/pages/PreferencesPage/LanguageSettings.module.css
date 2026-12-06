@@ -1,0 +1,5 @@
+.select {
+  flex-grow: 0;
+  flex-basis: 300px;
+  margin-left: 16px;
+}

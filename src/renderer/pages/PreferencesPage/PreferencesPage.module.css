@@ -1,0 +1,40 @@
+.content {
+  overflow-y: auto;
+  padding: 0px 20px 30px 20px;
+  font-size: 20px;
+
+  color: var(--base-text);
+
+  h2 {
+    font-size: 18px;
+    padding: 10px 15px;
+    margin-top: 20px;
+    margin-bottom: 5px;
+    flex-shrink: 0;
+  }
+}
+
+.explanation {
+  padding: 0 15px;
+  margin: 15px 0 0 0;
+
+  color: #b9b9b9;
+  font-size: 14px;
+  line-height: 1.6;
+
+  a {
+    text-decoration: underline;
+    color: #ececec;
+    cursor: pointer;
+  }
+
+  &.flex {
+    display: flex;
+    flex-shrink: 0;
+
+    a {
+      margin-left: 8px;
+      display: flex;
+    }
+  }
+}

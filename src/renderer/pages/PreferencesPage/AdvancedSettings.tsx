@@ -1,6 +1,7 @@
 import { actions } from "common/actions";
 import { formatArch, formatPlatform } from "common/format/platform";
 import { ambientWind } from "common/util/navigation";
+import classNames from "classnames";
 import React from "react";
 import Icon from "renderer/basics/Icon";
 import { useAppDispatch, useAppSelector } from "renderer/hooks/redux";
@@ -8,15 +9,12 @@ import BrothComponents from "renderer/pages/PreferencesPage/BrothComponents";
 import Checkbox from "renderer/pages/PreferencesPage/Checkbox";
 import ProxySettings from "renderer/pages/PreferencesPage/ProxySettings";
 import { SettingsGroup } from "renderer/pages/PreferencesPage/SettingsGroup";
-import styled, * as styles from "renderer/styles";
+import styles from "renderer/pages/PreferencesPage/AdvancedSettings.module.css";
+import page from "renderer/pages/PreferencesPage/PreferencesPage.module.css";
+import shared from "renderer/shared.module.css";
 import { T } from "renderer/t";
 
-const LinkButton = styled.button`
-  ${styles.resetButton};
-  text-decoration: underline;
-  color: #ececec;
-  cursor: pointer;
-`;
+const linkButton = classNames(shared.resetButton, styles.linkButton);
 
 const AdvancedSettings = () => {
   const dispatch = useAppDispatch();
@@ -43,37 +41,46 @@ const AdvancedSettings = () => {
   return (
     <>
       <h2 id="preferences-advanced-section">{T(["preferences.advanced"])}</h2>
-      <div className="explanation advanced-form">
+      <div className={classNames(page.explanation, styles.form)}>
         <BrothComponents />
-        <div className="section">
+        <div>
           <Icon icon="security" /> {formatPlatform(platform)} {formatArch(arch)}
         </div>
-        <div className="section">
+        <div>
           <ProxySettings />
         </div>
-        <div className="section">
-          <LinkButton type="button" onClick={openAppLog}>
+        <div>
+          <button className={linkButton} type="button" onClick={openAppLog}>
             {T(["preferences.advanced.open_app_log"])}
-          </LinkButton>
+          </button>
         </div>
-        <div className="section">
-          <LinkButton type="button" onClick={checkForGameUpdates}>
+        <div>
+          <button
+            className={linkButton}
+            type="button"
+            onClick={checkForGameUpdates}
+          >
             {T(["preferences.advanced.check_game_updates"])}
-          </LinkButton>
+          </button>
         </div>
-        <div className="section">
-          <LinkButton
+        <div>
+          <button
+            className={linkButton}
             type="button"
             id="clear-browsing-data-link"
             onClick={clearBrowsingData}
           >
             {T(["preferences.advanced.clear_browsing_data"])}
-          </LinkButton>
+          </button>
         </div>
-        <div className="section">
-          <LinkButton type="button" onClick={openSteamShortcuts}>
+        <div>
+          <button
+            className={linkButton}
+            type="button"
+            onClick={openSteamShortcuts}
+          >
             {T(["preferences.advanced.steam_shortcuts"])}
-          </LinkButton>
+          </button>
         </div>
         <SettingsGroup>
           <Checkbox

@@ -1,0 +1,22 @@
+.sandboxRow {
+  gap: 12px;
+}
+
+.sandboxTypeSelect {
+  flex-grow: 0;
+  flex-basis: 220px;
+}
+
+.allowEnvInput {
+  flex-grow: 1;
+  min-width: 240px;
+  background: var(--input-background);
+  border: 1px solid var(--input-border);
+  border-radius: 2px;
+  color: var(--base-text);
+  padding: 6px 8px;
+
+  &:hover {
+    border-color: var(--input-border-focused);
+  }
+}

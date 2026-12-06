@@ -1,71 +1,14 @@
 import { actions } from "common/actions";
 import { PackageState } from "common/types";
 import urls from "common/constants/urls";
+import classNames from "classnames";
 import React, { useState } from "react";
 import DownloadProgressSpan from "renderer/basics/DownloadProgressSpan";
 import Icon from "renderer/basics/Icon";
 import LoadingCircle from "renderer/basics/LoadingCircle";
 import { useAppDispatch, useAppSelector } from "renderer/hooks/redux";
-import styled, * as styles from "renderer/styles";
-
-const BrothComponentButton = styled.button`
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  justify-content: start;
-  cursor: pointer;
-  background: none;
-  border: none;
-  padding: 0;
-  margin: 0;
-  font: inherit;
-  color: inherit;
-  text-align: left;
-  width: 100%;
-
-  &:hover {
-    opacity: 0.9;
-  }
-`;
-
-const Spacer = styled.div`
-  width: 8px;
-`;
-
-const ComponentDetails = styled.div`
-  margin-left: 32px;
-  margin-top: 8px;
-  margin-bottom: 8px;
-  font-size: 14px;
-  color: #b9b9b9;
-
-  .detail-row {
-    display: flex;
-    margin: 4px 0;
-  }
-
-  .detail-label {
-    width: 100px;
-    flex-shrink: 0;
-    color: #888;
-  }
-
-  .detail-value {
-    font-family: monospace;
-    user-select: text;
-    word-break: break-all;
-  }
-
-  .detail-link {
-    ${styles.resetButton};
-    font: inherit;
-    color: inherit;
-    cursor: pointer;
-    border-bottom: 1px solid;
-    user-select: text;
-    word-break: break-all;
-  }
-`;
+import styles from "renderer/pages/PreferencesPage/BrothComponent.module.css";
+import shared from "renderer/shared.module.css";
 
 const releasesPages: Record<string, string> = {
   itch: urls.releasesPage,
@@ -104,9 +47,7 @@ const Progress = ({ pkg }: { pkg: PackageState }) => {
     const { eta = 0, bps = 0 } = progressInfo;
     return (
       <>
-        <Spacer />
         <LoadingCircle progress={progressInfo.progress} />
-        <Spacer />
         <DownloadProgressSpan eta={eta} bps={bps} downloadsPaused={false} />
       </>
     );
@@ -115,7 +56,6 @@ const Progress = ({ pkg }: { pkg: PackageState }) => {
   if (pkg.stage === "assess" || pkg.stage === "install") {
     return (
       <>
-        <Spacer />
         <LoadingCircle progress={-1} />
       </>
     );
@@ -143,41 +83,41 @@ const Details = ({ name, pkg }: DetailsProps) => {
   const releasesUrl: string | undefined = releasesPages[name];
 
   return (
-    <ComponentDetails>
-      <div className="detail-row">
-        <span className="detail-label">Executable:</span>
-        <span className="detail-value">{executablePath}</span>
+    <div className={styles.details}>
+      <div className={styles.row}>
+        <span className={styles.label}>Executable:</span>
+        <span className={styles.value}>{executablePath}</span>
       </div>
-      <div className="detail-row">
-        <span className="detail-label">Version:</span>
-        <span className="detail-value">{fullVersion}</span>
+      <div className={styles.row}>
+        <span className={styles.label}>Version:</span>
+        <span className={styles.value}>{fullVersion}</span>
       </div>
-      <div className="detail-row">
-        <span className="detail-label">Directory:</span>
-        <span className="detail-value">{installDir}</span>
+      <div className={styles.row}>
+        <span className={styles.label}>Directory:</span>
+        <span className={styles.value}>{installDir}</span>
       </div>
-      <div className="detail-row">
-        <span className="detail-label">Stage:</span>
-        <span className="detail-value">{pkg.stage}</span>
+      <div className={styles.row}>
+        <span className={styles.label}>Stage:</span>
+        <span className={styles.value}>{pkg.stage}</span>
       </div>
       {pkg.stage === "need-restart" && pkg.availableVersion && (
-        <div className="detail-row">
-          <span className="detail-label">Pending:</span>
-          <span className="detail-value">{pkg.availableVersion}</span>
+        <div className={styles.row}>
+          <span className={styles.label}>Pending:</span>
+          <span className={styles.value}>{pkg.availableVersion}</span>
         </div>
       )}
       {sourceUrl && (
-        <div className="detail-row">
-          <span className="detail-label">Source:</span>
-          <span className="detail-value">{sourceUrl}</span>
+        <div className={styles.row}>
+          <span className={styles.label}>Source:</span>
+          <span className={styles.value}>{sourceUrl}</span>
         </div>
       )}
       {releasesUrl && (
-        <div className="detail-row">
-          <span className="detail-label">Release Notes:</span>
+        <div className={styles.row}>
+          <span className={styles.label}>Release Notes:</span>
           <button
             type="button"
-            className="detail-link"
+            className={classNames(shared.resetButton, styles.link)}
             onClick={() =>
               dispatch(actions.openInExternalBrowser({ url: releasesUrl }))
             }
@@ -186,7 +126,7 @@ const Details = ({ name, pkg }: DetailsProps) => {
           </button>
         </div>
       )}
-    </ComponentDetails>
+    </div>
   );
 };
 
@@ -196,21 +136,19 @@ const BrothComponent = ({ name }: { name: string }) => {
 
   return (
     <div>
-      <BrothComponentButton
-        className="section component"
+      <button
+        type="button"
+        className={classNames(shared.resetButton, styles.component)}
         onClick={() => setExpanded((expanded) => !expanded)}
       >
         <Icon
           icon="triangle-right"
-          className={`turner ${expanded ? "turned" : ""}`}
+          className={classNames(styles.turner, expanded && styles.turned)}
         />
-        <Spacer />
         <Icon icon={stageIcons[pkg.stage]} />
-        <Spacer />
         {name} @ {formatPackageVersion(pkg.version)}
-        <Spacer />
         <Progress pkg={pkg} />
-      </BrothComponentButton>
+      </button>
       {expanded && <Details name={name} pkg={pkg} />}
     </div>
   );

@@ -11,33 +11,11 @@ import {
 import SimpleSelect, { BaseOptionType } from "renderer/basics/SimpleSelect";
 import { useAppDispatch, useAppSelector } from "renderer/hooks/redux";
 import Icon from "renderer/basics/Icon";
-import styled from "renderer/styles";
+import styles from "renderer/pages/PreferencesPage/BehaviorSettings.module.css";
+import page from "renderer/pages/PreferencesPage/PreferencesPage.module.css";
 
 import { T } from "renderer/t";
 import urls from "common/constants/urls";
-
-const SandboxTypeRow = styled(SettingsGroupRow)`
-  gap: 12px;
-`;
-
-const SandboxTypeSelect = styled(SimpleSelect)`
-  flex-grow: 0;
-  flex-basis: 220px;
-`;
-
-const SandboxAllowEnvInput = styled.input`
-  flex-grow: 1;
-  min-width: 240px;
-  background: ${(props) => props.theme.inputBackground};
-  border: 1px solid ${(props) => props.theme.inputBorder};
-  border-radius: 2px;
-  color: ${(props) => props.theme.baseText};
-  padding: 6px 8px;
-
-  &:hover {
-    border-color: ${(props) => props.theme.inputBorderFocused};
-  }
-`;
 
 const sandboxTypeOptions: BaseOptionType[] = [
   {
@@ -99,7 +77,7 @@ const BehaviorSettings = () => {
   return (
     <>
       <h2>{T(["preferences.security"])}</h2>
-      <SettingsGroup className="security-form">
+      <SettingsGroup>
         <Checkbox
           name="isolateApps"
           label={T(["preferences.security.sandbox.title"])}
@@ -107,9 +85,10 @@ const BehaviorSettings = () => {
 
         {linux && isolateApps ? (
           <SettingsGroup>
-            <SandboxTypeRow active>
+            <SettingsGroupRow className={styles.sandboxRow} active>
               <span>{T(["preferences.security.sandbox.type.label"])}</span>
-              <SandboxTypeSelect
+              <SimpleSelect
+                className={styles.sandboxTypeSelect}
                 onChange={onSandboxTypeChange}
                 options={sandboxTypeOptions}
                 value={
@@ -118,7 +97,7 @@ const BehaviorSettings = () => {
                   ) || sandboxTypeOptions[0]
                 }
               />
-            </SandboxTypeRow>
+            </SettingsGroupRow>
 
             <Checkbox
               name="linuxSandboxNoNetwork"
@@ -126,31 +105,35 @@ const BehaviorSettings = () => {
               onChange={onSandboxNoNetworkChange}
             />
 
-            <SandboxTypeRow active={!!linuxSandboxAllowEnv}>
+            <SettingsGroupRow
+              className={styles.sandboxRow}
+              active={!!linuxSandboxAllowEnv}
+            >
               <span>{T(["preferences.security.sandbox.allow_env.label"])}</span>
-              <SandboxAllowEnvInput
+              <input
+                className={styles.allowEnvInput}
                 type="text"
                 value={linuxSandboxAllowEnv || ""}
                 onChange={onSandboxAllowEnvChange}
               />
-            </SandboxTypeRow>
+            </SettingsGroupRow>
           </SettingsGroup>
         ) : null}
       </SettingsGroup>
 
-      <p className="explanation">
+      <p className={page.explanation}>
         {T(["preferences.security.sandbox.description"])}{" "}
         <a href={urls.sandboxDocs}>{T(["docs.learn_more"])}</a>
       </p>
 
-      <p className="explanation">
+      <p className={page.explanation}>
         <Icon icon="warning" />{" "}
         {T(["preferences.security.sandbox.save_warning"])}{" "}
         <a href={urls.sandboxDocs}>{T(["docs.learn_more"])}</a>
       </p>
 
       <h2>{T(["preferences.behavior"])}</h2>
-      <SettingsGroup className="behavior-form">
+      <SettingsGroup>
         <Checkbox
           name="enableTabs"
           label={T(["preferences.behavior.enable_tabs"])}
@@ -185,7 +168,7 @@ const BehaviorSettings = () => {
       </SettingsGroup>
 
       <h2>{T(["preferences.notifications"])}</h2>
-      <SettingsGroup className="behavior-form">
+      <SettingsGroup>
         <Checkbox
           name="readyNotification"
           label={T(["preferences.notifications.ready_notification"])}

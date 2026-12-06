@@ -2,6 +2,7 @@ import urls from "common/constants/urls";
 import React from "react";
 import Icon from "renderer/basics/Icon";
 import { useAppSelector } from "renderer/hooks/redux";
+import page from "renderer/pages/PreferencesPage/PreferencesPage.module.css";
 import { T } from "renderer/t";
 
 const OpenAtLoginErrorMessage = () => {
@@ -28,7 +29,7 @@ const OpenAtLoginErrorMessage = () => {
 
   if (cause) {
     return (
-      <p className="explanation drop-down" style={{ marginBottom: "15px" }}>
+      <p className={page.explanation} style={{ marginBottom: "15px" }}>
         <Icon icon="warning" />{" "}
         {T([
           "preferences.behavior.open_at_login.error",

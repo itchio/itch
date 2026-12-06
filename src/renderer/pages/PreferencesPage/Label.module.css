@@ -1,0 +1,15 @@
+.label {
+  background: var(--explanation);
+  padding: 8px 11px;
+  font-size: 14px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+
+  border-left: 3px solid var(--pref-border);
+  transition: 0.2s border ease-in-out;
+
+  &.active {
+    border-left-color: var(--accent);
+  }
+}

@@ -1,5 +1,6 @@
 import { actions } from "common/actions";
 import urls from "common/constants/urls";
+import classNames from "classnames";
 import React from "react";
 import Icon from "renderer/basics/Icon";
 import SimpleSelect, { BaseOptionType } from "renderer/basics/SimpleSelect";
@@ -8,18 +9,9 @@ import {
   SettingsGroup,
   SettingsGroupRow,
 } from "renderer/pages/PreferencesPage/SettingsGroup";
-import styled from "renderer/styles";
+import styles from "renderer/pages/PreferencesPage/LanguageSettings.module.css";
+import page from "renderer/pages/PreferencesPage/PreferencesPage.module.css";
 import { T } from "renderer/t";
-
-const Spacer = styled.div`
-  width: 8px;
-  height: 2px;
-`;
-
-const LanguageSelect = styled(SimpleSelect)`
-  flex-grow: 0;
-  flex-basis: 300px;
-`;
 
 const LanguageSettings = () => {
   const dispatch = useAppDispatch();
@@ -57,11 +49,11 @@ const LanguageSettings = () => {
   return (
     <>
       <h2>{T(["preferences.language"])}</h2>
-      <SettingsGroup className="language-form">
+      <SettingsGroup>
         <SettingsGroupRow active>
           <Icon icon="earth" />
-          <Spacer />
-          <LanguageSelect
+          <SimpleSelect
+            className={styles.select}
             onChange={onLanguageChange}
             options={options}
             value={options.find((o) => o.value === lang) || autoLang}
@@ -69,10 +61,10 @@ const LanguageSettings = () => {
         </SettingsGroupRow>
       </SettingsGroup>
 
-      <p className="explanation flex">
+      <p className={classNames(page.explanation, page.flex)}>
         {T(["preferences.language.get_involved", { name: "itch" }])}{" "}
         <a href={translateUrl}>
-          <img className="weblate-badge" src={translationBadgeUrl} />
+          <img src={translationBadgeUrl} />
         </a>
       </p>
     </>

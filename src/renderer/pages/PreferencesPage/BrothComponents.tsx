@@ -1,17 +1,12 @@
 import { actions } from "common/actions";
+import classNames from "classnames";
 import React from "react";
 import Icon from "renderer/basics/Icon";
 import { useAppDispatch, useAppSelector } from "renderer/hooks/redux";
 import BrothComponent from "renderer/pages/PreferencesPage/BrothComponent";
-import styled, * as styles from "renderer/styles";
+import styles from "renderer/pages/PreferencesPage/BrothComponents.module.css";
+import shared from "renderer/shared.module.css";
 import { T } from "renderer/t";
-
-const CheckUpdatesButton = styled.button`
-  ${styles.resetButton};
-  margin-left: 10px;
-  border-bottom: 1px solid;
-  cursor: pointer;
-`;
 
 const BrothComponents = () => {
   const dispatch = useAppDispatch();
@@ -22,11 +17,15 @@ const BrothComponents = () => {
   };
 
   return (
-    <div className="section">
+    <div>
       <Icon icon="list" /> {T(["preferences.advanced.components"])}
-      <CheckUpdatesButton type="button" onClick={checkForUpdates}>
+      <button
+        type="button"
+        className={classNames(shared.resetButton, styles.checkUpdates)}
+        onClick={checkForUpdates}
+      >
         {T(["menu.help.check_for_update"])}
-      </CheckUpdatesButton>
+      </button>
       {packageNames.map((name) => (
         <BrothComponent key={name} name={name} />
       ))}

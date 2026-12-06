@@ -1,30 +1,17 @@
-import styled, * as styles from "renderer/styles";
 import classNames from "classnames";
+import React from "react";
+import styles from "renderer/pages/PreferencesPage/Label.module.css";
 
-interface LabelProps {
+interface LabelProps extends React.LabelHTMLAttributes<HTMLLabelElement> {
   active?: boolean;
-  className?: string;
 }
 
-const Label = styled.label
-  .withConfig({
-    shouldForwardProp: (prop) => (prop as string) !== "active",
-  })
-  .attrs((props: LabelProps) => ({
-    className: classNames(props.className, { active: props.active }),
-  }))<LabelProps>`
-  background: ${(props) => props.theme.explanation};
-  padding: 8px 11px;
-  font-size: 14px;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-
-  ${styles.prefChunk};
-
-  &.active {
-    ${styles.prefChunkActive};
-  }
-`;
+/** a row in a settings group, see SettingsGroupRow for one without a control */
+const Label = ({ active, className, ...rest }: LabelProps) => (
+  <label
+    {...rest}
+    className={classNames(styles.label, active && styles.active, className)}
+  />
+);
 
 export default Label;

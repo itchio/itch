@@ -1,0 +1,57 @@
+.component {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: start;
+  gap: 8px;
+  margin: 8px 0 0 16px;
+  text-align: left;
+  width: 100%;
+
+  &:hover {
+    opacity: 0.9;
+  }
+}
+
+.turner {
+  display: inline-block;
+  width: 15px;
+  text-align: center;
+  transform: rotateZ(0deg);
+  transition: transform 0.2s ease-in-out;
+
+  &.turned {
+    transform: rotateZ(90deg);
+  }
+}
+
+.details {
+  margin-left: 32px;
+  margin-top: 8px;
+  margin-bottom: 8px;
+  font-size: 14px;
+  color: #b9b9b9;
+}
+
+.row {
+  display: flex;
+  margin: 4px 0;
+}
+
+.label {
+  width: 100px;
+  flex-shrink: 0;
+  color: #888;
+}
+
+.value {
+  font-family: monospace;
+  user-select: text;
+  word-break: break-all;
+}
+
+.link {
+  border-bottom: 1px solid;
+  user-select: text;
+  word-break: break-all;
+}
