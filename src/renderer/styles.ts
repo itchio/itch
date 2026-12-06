@@ -189,15 +189,6 @@ export { css, keyframes, createGlobalStyle, ThemeProvider, StyleSheetManager };
 // animations
 
 export const animations = {
-  horizontalIndeterminate: keyframes`
-    0% {
-      transform: translateX(-100%);
-    }
-    100% {
-      transform: translateX(300%);
-    }
-  `,
-
   enterLeft: keyframes`
     0% {
       opacity: 0;

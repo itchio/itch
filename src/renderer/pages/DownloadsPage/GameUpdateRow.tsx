@@ -7,54 +7,10 @@ import Link from "renderer/basics/Link";
 import TimeAgo from "renderer/basics/TimeAgo";
 import { doesEventMeanBackground } from "renderer/helpers/whenClickNavigates";
 import { useAppDispatch } from "renderer/hooks/redux";
-import styled from "renderer/styles";
+import styles from "renderer/pages/DownloadsPage/GameUpdateRow.module.css";
 import { T } from "renderer/t";
 import { actions } from "common/actions";
 import { formatBuildVersionInfo } from "common/format/upload";
-
-const GameUpdateRowDiv = styled.div`
-  flex-shrink: 0;
-  line-height: 1.6;
-
-  background-color: ${(props) => props.theme.itemBackground};
-
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-
-  margin: 0.4em 0;
-  padding: 0 4px;
-  border-radius: 2px;
-`;
-
-const GameUpdateInfo = styled.div`
-  margin: 0;
-  padding: 8px;
-`;
-
-const GameUpdateControls = styled.div`
-  margin: 0;
-  padding: 8px;
-`;
-
-const GameCover = styled.div`
-  flex-basis: 60px;
-  padding: 8px;
-`;
-
-const GameTitle = styled.div`
-  display: inline-block;
-  font-weight: bold;
-  cursor: pointer;
-`;
-
-const StyledTimeAgo = styled(TimeAgo)`
-  color: ${(props) => props.theme.secondaryText};
-`;
-
-const VersionInfo = styled.div`
-  color: ${(props) => props.theme.secondaryText};
-`;
 
 interface Props {
   update: GameUpdate;
@@ -79,8 +35,8 @@ const GameUpdateRow = ({ update }: Props) => {
   };
 
   return (
-    <GameUpdateRowDiv>
-      <GameCover>
+    <div className={styles.row}>
+      <div className={styles.cover}>
         <Cover
           gameId={game.id}
           coverUrl={game.coverUrl}
@@ -89,16 +45,18 @@ const GameUpdateRow = ({ update }: Props) => {
           onClick={onNavigate}
           hover={false}
         />
-      </GameCover>
-      <GameUpdateInfo>
-        <GameTitle onClick={onNavigate}>{game.title}</GameTitle>
-        <VersionInfo>
+      </div>
+      <div className={styles.info}>
+        <div className={styles.title} onClick={onNavigate}>
+          {game.title}
+        </div>
+        <div className={styles.version}>
           {versionInfo ? <>{versionInfo} — </> : null}
-          <StyledTimeAgo date={updatedAt} />
-        </VersionInfo>
-      </GameUpdateInfo>
+          <TimeAgo date={updatedAt} />
+        </div>
+      </div>
       <Filler />
-      <GameUpdateControls>
+      <div className={styles.controls}>
         <Link
           label={T([
             update.direct
@@ -107,8 +65,8 @@ const GameUpdateRow = ({ update }: Props) => {
           ])}
           onClick={() => dispatch(actions.showGameUpdate({ update }))}
         />
-      </GameUpdateControls>
-    </GameUpdateRowDiv>
+      </div>
+    </div>
   );
 };
 

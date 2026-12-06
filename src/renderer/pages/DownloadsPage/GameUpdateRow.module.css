@@ -1,0 +1,34 @@
+.row {
+  flex-shrink: 0;
+  line-height: 1.6;
+
+  background-color: var(--item-background);
+
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+
+  margin: 0.4em 0;
+  padding: 0 4px;
+  border-radius: 2px;
+}
+
+.cover {
+  flex-basis: 60px;
+  padding: 8px;
+}
+
+.info,
+.controls {
+  padding: 8px;
+}
+
+.title {
+  display: inline-block;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.version {
+  color: var(--secondary-text);
+}

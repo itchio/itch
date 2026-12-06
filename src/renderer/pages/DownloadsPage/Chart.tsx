@@ -1,15 +1,6 @@
 import React from "react";
 import ContainerDimensions from "renderer/basics/ContainerDimensions";
-import styled from "renderer/styles";
-
-const ChartWrapper = styled.div`
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  pointer-events: none;
-`;
+import styles from "renderer/pages/DownloadsPage/Chart.module.css";
 
 const ChartGradient = () => (
   <linearGradient id="downloadGradient" x1="0" x2="0" y1="0" y2="1">
@@ -72,13 +63,13 @@ interface Props {
 }
 
 const Chart = ({ data }: Props) => (
-  <ChartWrapper>
+  <div className={styles.chart}>
     <ContainerDimensions>
       {({ width, height }) => (
         <Plot data={data} width={width} height={height} />
       )}
     </ContainerDimensions>
-  </ChartWrapper>
+  </div>
 );
 
 export default React.memo(Chart);

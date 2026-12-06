@@ -1,0 +1,128 @@
+@keyframes indeterminate {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(300%);
+  }
+}
+
+.row {
+  font-size: var(--font-size-large);
+  position: relative;
+
+  border: 1px solid transparent;
+  transition: all 0.4s;
+
+  background-color: var(--input-background);
+  margin: 14px 0;
+
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+
+  &.first {
+    padding-bottom: 4px;
+  }
+
+  &.hasOperation {
+    background-color: hsl(from var(--input-background) h s calc(l + 5));
+    border-color: hsl(from var(--input-background) h s calc(l + 20));
+  }
+}
+
+.cover {
+  flex-shrink: 0;
+  width: 126px;
+  height: 96px;
+  padding-bottom: 0;
+
+  margin-right: 16px;
+  box-shadow: 0 0 20px rgba(0, 0, 0, 0.4);
+
+  &.hasError {
+    filter: grayscale(100%);
+  }
+}
+
+.stats {
+  flex-grow: 1;
+}
+
+.title {
+  font-size: var(--font-size-larger);
+  padding-bottom: 0.2em;
+}
+
+.details,
+.status {
+  font-size: var(--font-size-base-text);
+
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+
+  padding: 0.4em 0 0.1em;
+}
+
+.details {
+  white-space: nowrap;
+  max-width: 500px;
+  text-overflow: ellipsis;
+  color: var(--secondary-text);
+}
+
+.error {
+  padding: 0.1em 0;
+  line-height: 1.4;
+
+  max-width: 500px;
+
+  color: var(--base-color-carnation);
+}
+
+.progress {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 5px;
+
+  background: rgba(165, 165, 165, 0.47);
+}
+
+.progressInner {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  border-radius: 5px;
+  transition: width 0.51s linear;
+
+  background-color: var(--accent);
+  background-image: repeating-linear-gradient(
+    -60deg,
+    rgba(255, 255, 255, 0.1) 0,
+    rgba(255, 255, 255, 0.1) 4px,
+    rgba(255, 255, 255, 0.4) 4px,
+    rgba(255, 255, 255, 0.4) 8px
+  );
+
+  &.indeterminate {
+    animation: indeterminate 2.4s ease-in-out infinite;
+  }
+}
+
+.controls {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  padding: 0 8px;
+}
+
+.mainAction {
+  margin-right: 8px;
+}

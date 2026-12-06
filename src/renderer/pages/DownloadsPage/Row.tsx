@@ -15,11 +15,11 @@ import getGameStatus, {
 } from "common/helpers/get-game-status";
 import modals from "renderer/modals";
 import { ambientWind, urlForGame } from "common/util/navigation";
-import { lighten } from "polished";
 import React from "react";
 import Button from "renderer/basics/Button";
 import Cover from "renderer/basics/Cover";
 import DownloadProgressSpan from "renderer/basics/DownloadProgressSpan";
+import Filler from "renderer/basics/Filler";
 import IconButton from "renderer/basics/IconButton";
 import LoadingCircle from "renderer/basics/LoadingCircle";
 import MainAction from "renderer/basics/MainAction";
@@ -30,153 +30,18 @@ import { useAppDispatch, useAppSelector } from "renderer/hooks/redux";
 import { useHover } from "renderer/hooks/useHover";
 import Chart from "renderer/pages/DownloadsPage/Chart";
 import { Title } from "renderer/pages/PageStyles/games";
-import * as styles from "renderer/styles";
-import styled, { css } from "renderer/styles";
 import { T, _ } from "renderer/t";
-
-const TitleCompact = styled(Title)`
-  font-size: ${(props) => props.theme.fontSizes.larger};
-  padding-bottom: 0.2em;
-`;
-
-const DownloadRowDiv = styled.div`
-  font-size: ${(props) => props.theme.fontSizes.large};
-  position: relative;
-
-  border: 1px solid transparent;
-  transition: all 0.4s;
-
-  background-color: ${(props) => props.theme.inputBackground};
-  margin: 14px 0;
-
-  &.first {
-    padding-bottom: 4px;
-  }
-
-  &.has-operation {
-    background-color: ${(props) => lighten(0.05, props.theme.inputBackground)};
-    border-color: ${(props) => lighten(0.2, props.theme.inputBackground)};
-  }
-
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-
-  .stats {
-    flex-grow: 1;
-  }
-
-  .stats--control {
-    .control-title,
-    .control--details {
-      white-space: nowrap;
-      max-width: 500px;
-      text-overflow: ellipsis;
-    }
-
-    .control--details,
-    .control--status {
-      font-size: ${(props) => props.theme.fontSizes.baseText};
-
-      display: flex;
-      flex-direction: row;
-      align-items: center;
-
-      padding: 0.1em 0;
-      padding-top: 0.4em;
-    }
-
-    .control--error {
-      padding: 0.1em 0;
-      line-height: 1.4;
-
-      max-width: 500px;
-
-      color: ${(props) => props.theme.baseColors.carnation};
-    }
-
-    .control--details {
-      color: ${(props) => props.theme.secondaryText};
-    }
-
-    .progress {
-      ${styles.progress};
-
-      position: absolute;
-      left: 0;
-      right: 0;
-      bottom: 0;
-      height: 4px;
-
-      overflow: hidden;
-      &,
-      .progress-inner {
-        border-radius: 5px;
-      }
-      .progress-inner.indeterminate {
-        animation: ${styles.animations.horizontalIndeterminate} 2.4s ease-in-out
-          infinite;
-      }
-    }
-  }
-
-  &:not(.first) {
-    .progress {
-      display: none;
-    }
-  }
-`;
-
-const Filler = styled.div`
-  flex-grow: 1;
-`;
-
-const Spacer = styled.div`
-  height: 1px;
-  min-width: 8px;
-`;
-
-const coverFactor = 1.2;
-
-const coverStyle = () => css`
-  flex-shrink: 0;
-  width: ${105 * coverFactor}px;
-  height: ${80 * coverFactor}px;
-  padding-bottom: 0;
-
-  margin-right: 16px;
-  box-shadow: 0 0 20px rgba(0, 0, 0, 0.4);
-`;
-
-const StyledCover = styled(Cover)`
-  ${coverStyle()};
-
-  &.hasError {
-    filter: grayscale(100%);
-  }
-`;
-
-const Controls = styled.div`
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  padding-left: 8px;
-  padding-right: 8px;
-`;
+import styles from "renderer/pages/DownloadsPage/Row.module.css";
 
 const RowTitle = ({ item }: { item: Download }) => (
-  <>
-    <TitleCompact className="control--title">
-      <a href={urlForGame(item.game.id)}>{item.game.title}</a>
-    </TitleCompact>
-    <Filler />
-  </>
+  <Title className={classNames("control--title", styles.title)}>
+    <a href={urlForGame(item.game.id)}>{item.game.title}</a>
+  </Title>
 );
 
 const RowDetails = ({ item }: { item: Download }) => (
-  <div className="control--details">
+  <div className={styles.details}>
     <UploadIcon upload={item.upload} />
-    <Spacer />
     {formatUploadTitle(item.upload)}
   </div>
 );
@@ -187,14 +52,12 @@ const ErrorOrTimestamp = ({ item }: { item: Download }) => {
   if (!error) {
     const outcomeText = formatOutcome(reason);
     return (
-      <div className="control--status">
+      <div className={styles.status}>
         <TimeAgo date={finishedAt} />
         {outcomeText ? (
           <>
-            <Spacer />
             {"—"}
-            <Spacer />
-            {T(outcomeText)}
+            <span>{T(outcomeText)}</span>
           </>
         ) : null}
       </div>
@@ -202,7 +65,7 @@ const ErrorOrTimestamp = ({ item }: { item: Download }) => {
   }
 
   return (
-    <div className="control--error">
+    <div className={styles.error}>
       {T(["prompt.install_error.title"])}{" "}
       {T(formatError(getDownloadError(item)))}
     </div>
@@ -230,10 +93,8 @@ const OperationStatus = ({ item, operation, first }: OperationStatusProps) => {
         />
         {reasonText ? (
           <>
-            <Spacer />
             {"—"}
-            <Spacer />
-            {T(reasonText)}
+            <span>{T(reasonText)}</span>
           </>
         ) : (
           ""
@@ -263,7 +124,7 @@ const Stats = ({ item, status, first, finished }: StatsProps) => {
 
   if (finished) {
     return (
-      <div className="stats--control">
+      <div className={styles.stats}>
         <RowTitle item={item} />
         <RowDetails item={item} />
         <ErrorOrTimestamp item={item} />
@@ -297,29 +158,29 @@ const Stats = ({ item, status, first, finished }: StatsProps) => {
   }
 
   return (
-    <div className="stats--control">
+    <div className={styles.stats}>
       <RowTitle item={item} />
       <RowDetails item={item} />
-      <div className="progress">
-        <div
-          className={classNames("progress-inner", {
-            indeterminate,
-          })}
-          style={progressInnerStyle}
-        />
-      </div>
-      <div className="control--status">
+      {first ? (
+        <div className={styles.progress}>
+          <div
+            className={classNames(
+              styles.progressInner,
+              indeterminate && styles.indeterminate
+            )}
+            style={progressInnerStyle}
+          />
+        </div>
+      ) : null}
+      <div className={styles.status}>
         <OperationStatus item={item} operation={operation} first={first} />
         <Filler />
         {!operation.paused && first && eta != null && eta >= 0 && bps ? (
-          <>
-            <Spacer />
-            <DownloadProgressSpan
-              eta={eta}
-              bps={bps}
-              downloadsPaused={operation.paused}
-            />
-          </>
+          <DownloadProgressSpan
+            eta={eta}
+            bps={bps}
+            downloadsPaused={operation.paused}
+          />
         ) : null}
       </div>
     </div>
@@ -343,9 +204,9 @@ const RowControls = ({ item, status, first }: RowControlsProps) => {
     };
 
     return (
-      <Controls>
+      <div className={styles.controls}>
         <Button label={T(["grid.item.view_details"])} onClick={onShowError} />
-      </Controls>
+      </div>
     );
   }
 
@@ -354,7 +215,7 @@ const RowControls = ({ item, status, first }: RowControlsProps) => {
     !status.operation || status.operation.type !== OperationType.Download;
 
   return (
-    <Controls>
+    <div className={styles.controls}>
       {showPrioritize ? (
         <IconButton
           big
@@ -364,10 +225,12 @@ const RowControls = ({ item, status, first }: RowControlsProps) => {
         />
       ) : null}
       {showMainAction ? (
-        <>
-          <MainAction game={item.game} status={status} caveId={item.caveId} />
-          <Spacer />
-        </>
+        <MainAction
+          className={styles.mainAction}
+          game={item.game}
+          status={status}
+          caveId={item.caveId}
+        />
       ) : null}
       <IconButton
         big
@@ -376,7 +239,7 @@ const RowControls = ({ item, status, first }: RowControlsProps) => {
         icon="cross"
         onClick={() => dispatch(actions.discardDownload({ id }))}
       />
-    </Controls>
+    </div>
   );
 };
 
@@ -439,15 +302,17 @@ const DownloadRow = ({ first, finished, item }: Props) => {
     );
   };
 
-  const itemClasses = classNames("download-row-item", {
-    first,
-    dimmed: !finished && !first,
-    finished,
-    ["has-operation"]: !!status.operation,
-  });
+  // download-row-item and finished are for the integration tests
+  const itemClasses = classNames(
+    "download-row-item",
+    styles.row,
+    { finished },
+    first && styles.first,
+    status.operation && styles.hasOperation
+  );
 
   return (
-    <DownloadRowDiv
+    <div
       className={itemClasses}
       data-game-id={game.id}
       onContextMenu={onCoverContextMenu}
@@ -456,19 +321,17 @@ const DownloadRow = ({ first, finished, item }: Props) => {
     >
       {first ? <SpeedChart /> : null}
 
-      <StyledCover
+      <Cover
         hover={hover}
         coverUrl={game.coverUrl}
         stillCoverUrl={game.stillCoverUrl}
         gameId={game.id}
         onClick={onNavigate}
-        className={classNames({ hasError: !!item.error })}
+        className={classNames(styles.cover, item.error && styles.hasError)}
       />
-      <div className="stats">
-        <Stats item={item} status={status} first={first} finished={finished} />
-      </div>
+      <Stats item={item} status={status} first={first} finished={finished} />
       <RowControls item={item} status={status} first={first} />
-    </DownloadRowDiv>
+    </div>
   );
 };
 

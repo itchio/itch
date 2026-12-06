@@ -17,53 +17,9 @@ import GameUpdateRow from "renderer/pages/DownloadsPage/GameUpdateRow";
 import Row from "renderer/pages/DownloadsPage/Row";
 import { Title } from "renderer/pages/PageStyles/games";
 import { MeatProps } from "renderer/scenes/HubScene/Meats/types";
-import styled, * as styles from "renderer/styles";
+import Page from "renderer/pages/common/Page";
+import styles from "renderer/pages/DownloadsPage/DownloadsPage.module.css";
 import { T, _ } from "renderer/t";
-
-const PauseResumeButton = styled(Button)`
-  min-width: 210px;
-`;
-
-const DownloadsDiv = styled.div`
-  ${styles.meat};
-`;
-
-const DownloadsContentDiv = styled.div`
-  overflow-y: auto;
-  padding: 0 20px 20px 10px;
-  padding-top: 15px;
-  position: relative;
-
-  .global-controls {
-    float: right;
-  }
-
-  .section-bar {
-    display: flex;
-    flex-direction: row;
-    align-items: center;
-    margin: 20px 0 20px 10px;
-    flex-shrink: 0;
-
-    .spacer {
-      height: 1px;
-      width: 1em;
-    }
-
-    .filler {
-      flex-grow: 1;
-    }
-
-    .clear {
-      margin-left: 8px;
-      ${styles.clickable};
-    }
-  }
-
-  .game-actions .main-action {
-    padding: 3px 10px;
-  }
-`;
 
 const Controls = () => {
   const dispatch = useAppDispatch();
@@ -73,15 +29,23 @@ const Controls = () => {
   };
 
   return (
-    <div className="global-controls">
+    <div className={styles.globalControls}>
       {paused ? (
-        <PauseResumeButton icon="triangle-right" onClick={onTogglePause}>
+        <Button
+          className={styles.pauseResume}
+          icon="triangle-right"
+          onClick={onTogglePause}
+        >
           {T(["status.downloads.resume_downloads"])}
-        </PauseResumeButton>
+        </Button>
       ) : (
-        <PauseResumeButton icon="pause" onClick={onTogglePause}>
+        <Button
+          className={styles.pauseResume}
+          icon="pause"
+          onClick={onTogglePause}
+        >
           {T(["status.downloads.pause_downloads"])}
-        </PauseResumeButton>
+        </Button>
       )}
     </div>
   );
@@ -94,7 +58,7 @@ const FirstItem = ({ item }: { item: Download | undefined }) => {
 
   return (
     <>
-      <div className="section-bar">
+      <div className={styles.sectionBar}>
         <Title>{T(["status.downloads.category.active"])}</Title>
       </div>
 
@@ -110,7 +74,7 @@ const QueuedItems = ({ items }: { items: Download[] }) => {
 
   return (
     <>
-      <div className="section-bar">
+      <div className={styles.sectionBar}>
         <Title>{T(["status.downloads.category.queued"])}</Title>
       </div>
       {items.map((item) => (
@@ -129,10 +93,8 @@ const RecentActivity = ({ items }: { items: Download[] }) => {
 
   return (
     <>
-      <div className="section-bar">
-        <Title className="finished-header">
-          {T(["status.downloads.category.recent_activity"])}
-        </Title>
+      <div className={styles.sectionBar}>
+        <Title>{T(["status.downloads.category.recent_activity"])}</Title>
         <FilterSpacer />
         <Link
           className="downloads-clear-all"
@@ -160,8 +122,8 @@ const Updates = () => {
 
   return (
     <>
-      <div className="section-bar">
-        <Title className="finished-header">
+      <div className={styles.sectionBar}>
+        <Title>
           <span>
             {T(["status.downloads.updates_available"])} (
             {Object.keys(updates).length})
@@ -175,10 +137,7 @@ const Updates = () => {
           />
         ) : null}
         {checking ? (
-          <>
-            <div className="spacer" />
-            <LoadingCircle progress={progress} />
-          </>
+          <LoadingCircle className={styles.checking} progress={progress} />
         ) : null}
       </div>
       {Object.entries(updates).map(([k, update]) => (
@@ -211,8 +170,8 @@ const DownloadsPage = (_props: MeatProps) => {
     !checkingUpdates;
   if (allEmpty) {
     return (
-      <DownloadsDiv>
-        <DownloadsContentDiv>
+      <Page>
+        <div className={styles.content}>
           <Controls />
           <EmptyState
             className="no-active-downloads"
@@ -227,21 +186,21 @@ const DownloadsPage = (_props: MeatProps) => {
               )
             }
           />
-        </DownloadsContentDiv>
-      </DownloadsDiv>
+        </div>
+      </Page>
     );
   }
 
   return (
-    <DownloadsDiv>
-      <DownloadsContentDiv>
+    <Page>
+      <div className={styles.content}>
         <Controls />
         <FirstItem item={items[0]} />
         <QueuedItems items={items.slice(1)} />
         <RecentActivity items={finishedItems} />
         <Updates />
-      </DownloadsContentDiv>
-    </DownloadsDiv>
+      </div>
+    </Page>
   );
 };
 

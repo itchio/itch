@@ -1,0 +1,25 @@
+.content {
+  overflow-y: auto;
+  padding: 15px 20px 20px 10px;
+  position: relative;
+}
+
+.globalControls {
+  float: right;
+}
+
+.pauseResume {
+  min-width: 210px;
+}
+
+.sectionBar {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  margin: 20px 0 20px 10px;
+  flex-shrink: 0;
+}
+
+.checking {
+  margin-left: 1em;
+}
