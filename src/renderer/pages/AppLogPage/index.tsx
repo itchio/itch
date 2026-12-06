@@ -16,33 +16,11 @@ import { useAppDispatch, useAppSelector } from "renderer/hooks/redux";
 import { useTab } from "renderer/hooks/useTab";
 import Log from "renderer/pages/AppLogPage/Log";
 import { MeatProps } from "renderer/scenes/HubScene/Meats/types";
-import styled, * as styles from "renderer/styles";
+import Page from "renderer/pages/common/Page";
+import styles from "renderer/pages/AppLogPage/AppLogPage.module.css";
 import { T } from "renderer/t";
 import { useWatcher } from "renderer/hooks/useWatcher";
 import { paths, electron, files } from "renderer/bridge";
-
-const AppLogDiv = styled.div`
-  ${styles.meat};
-`;
-
-const Spacer = styled.div`
-  display: inline-block;
-  height: 1px;
-  width: 8px;
-`;
-
-const AppLogContentDiv = styled.div`
-  overflow-y: hidden;
-  padding: 1em;
-  padding-bottom: 50px;
-  height: 100%;
-`;
-
-const ControlsDiv = styled.div`
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-`;
 
 const AppLogPage = ({ sequence }: MeatProps) => {
   const tab = useTab();
@@ -143,32 +121,30 @@ const AppLogPage = ({ sequence }: MeatProps) => {
   };
 
   return (
-    <AppLogDiv>
-      <AppLogContentDiv>
+    <Page>
+      <div className={styles.content}>
         {error ? <ErrorState error={error} /> : null}
         <Log
           // Log only scrolls to the newest entries when it mounts
           key={log === null ? "pending" : "loaded"}
           log={log ?? ""}
           extraControls={
-            <ControlsDiv>
-              <Spacer />
+            <div className={styles.controls}>
               <Link
                 onContextMenu={onContextMenu}
                 onClick={onOpenAppLog}
                 label={T(showInExplorerString())}
               />
-              <Spacer />
               {loading ? (
                 <LoadingCircle progress={-1} />
               ) : (
                 <IconButton icon="repeat" onClick={onReload} />
               )}
-            </ControlsDiv>
+            </div>
           }
         />
-      </AppLogContentDiv>
-    </AppLogDiv>
+      </div>
+    </Page>
   );
 };
 

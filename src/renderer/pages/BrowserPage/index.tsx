@@ -13,36 +13,8 @@ import BrowserBar from "renderer/pages/BrowserPage/BrowserBar";
 import BrowserContext from "renderer/pages/BrowserPage/BrowserContext";
 import DisabledBrowser from "renderer/pages/BrowserPage/DisabledBrowser";
 import { MeatProps } from "renderer/scenes/HubScene/Meats/types";
-import styled, * as styles from "renderer/styles";
-
-const BrowserPageDiv = styled.div`
-  ${styles.meat};
-`;
-
-const BrowserMain = styled.div`
-  flex-grow: 1;
-  display: flex;
-  flex-direction: row;
-  position: relative;
-`;
-
-const WebviewShell = styled.div`
-  background-color: ${(props) => props.theme.breadBackground};
-  position: absolute;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  left: 0;
-
-  webview {
-    position: absolute;
-    top: 0;
-    right: 0;
-    bottom: 0;
-    left: 0;
-    background: ${(props) => props.theme.breadBackground};
-  }
-`;
+import Page from "renderer/pages/common/Page";
+import styles from "renderer/pages/BrowserPage/BrowserPage.module.css";
 
 const BrowserPage = ({ visible }: MeatProps) => {
   const tab = useTab();
@@ -98,10 +70,10 @@ const BrowserPage = ({ visible }: MeatProps) => {
   }
 
   return (
-    <BrowserPageDiv>
+    <Page>
       <BrowserBar />
-      <BrowserMain>
-        <WebviewShell>
+      <div className={styles.main}>
+        <div className={styles.webviewShell}>
           {disableBrowser ? (
             <DisabledBrowser />
           ) : (
@@ -114,10 +86,10 @@ const BrowserPage = ({ visible }: MeatProps) => {
               useragent={useragent.userAgent()}
             />
           )}
-        </WebviewShell>
-      </BrowserMain>
+        </div>
+      </div>
       <BrowserContext />
-    </BrowserPageDiv>
+    </Page>
   );
 };
 

@@ -1,0 +1,40 @@
+.container {
+  --height: 110px;
+  height: var(--height);
+
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.game {
+  background: var(--sidebar-background);
+
+  display: flex;
+  justify-content: center;
+  flex-direction: row;
+  align-items: center;
+
+  padding-right: 16px;
+  box-shadow: 0 0 18px rgba(0, 0, 0, 0.16);
+  z-index: 50;
+}
+
+/* the standard cover (StandardGameCover), scaled down to the bar's height */
+.cover {
+  flex-shrink: 0;
+  margin-right: 16px;
+
+  width: calc(var(--height) * 193.5 / 153);
+  height: var(--height);
+}
+
+.mainAction {
+  margin-right: 16px;
+}
+
+/* round icon buttons have less visual mass than the main action, so they
+   sit closer to each other than to it */
+.iconButton + .iconButton {
+  margin-left: 8px;
+}

@@ -1,0 +1,14 @@
+.content {
+  overflow-y: hidden;
+  padding: 1em;
+  padding-bottom: 50px;
+  height: 100%;
+}
+
+.controls {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  margin-left: 8px;
+}

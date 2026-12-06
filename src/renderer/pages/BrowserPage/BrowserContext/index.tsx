@@ -6,17 +6,8 @@ import LoadingState from "renderer/basics/LoadingState";
 import { useAppSelector } from "renderer/hooks/redux";
 import { useButlerd } from "renderer/hooks/useButlerd";
 import { useTab } from "renderer/hooks/useTab";
-import { browserContextHeight } from "renderer/pages/BrowserPage/BrowserContext/BrowserContextConstants";
 import BrowserContextGame from "renderer/pages/BrowserPage/BrowserContext/BrowserContextGame";
-import styled from "renderer/styles";
-
-const BrowserContextContainer = styled.div`
-  height: ${browserContextHeight}px;
-
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-`;
+import styles from "renderer/pages/BrowserPage/BrowserContext/BrowserContext.module.css";
 
 const FetchedGame = ({ gameId }: { gameId: number }) => {
   const tab = useTab();
@@ -54,9 +45,9 @@ const BrowserContext = () => {
     return null;
   }
   return (
-    <BrowserContextContainer>
+    <div className={styles.container}>
       <FetchedGame key={gameId} gameId={gameId} />
-    </BrowserContextContainer>
+    </div>
   );
 };
 

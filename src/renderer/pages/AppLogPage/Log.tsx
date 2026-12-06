@@ -1,9 +1,10 @@
+import classNames from "classnames";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { FormattedTime, FormattedDate } from "react-intl";
 import Filler from "renderer/basics/Filler";
 import IconButton from "renderer/basics/IconButton";
 import SelectRow from "renderer/basics/SelectRow";
-import styled from "renderer/styles";
+import styles from "renderer/pages/AppLogPage/Log.module.css";
 import { T } from "renderer/t";
 import Button from "renderer/basics/Button";
 
@@ -28,77 +29,6 @@ const reverseLevels = {
   debug: "20",
   trace: "10",
 };
-
-const LogContainer = styled.div`
-  width: 100%;
-  height: 100%;
-`;
-
-const LogControls = styled.div`
-  padding-bottom: 1em;
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-`;
-
-const LogTable = styled.table`
-  background: ${(props) => props.theme.sidebarBackground};
-  width: 100%;
-  height: 100%;
-
-  tbody {
-    overflow-y: scroll;
-    height: 100%;
-    user-select: text;
-
-    display: block;
-    tr {
-      display: table;
-    }
-  }
-
-  td {
-    padding: 0 0.5em;
-    padding-left: 0;
-    line-height: 1.4;
-    color: ${(props) => props.theme.secondaryText};
-    font-size: ${(props) => props.theme.fontSizes.smaller};
-
-    &.fatal {
-      background: #cd3131;
-      color: white;
-    }
-
-    &.error {
-      color: #c53030;
-    }
-
-    &.warn {
-      color: #d3d310;
-    }
-
-    &.info {
-      color: #138ba8;
-    }
-
-    &.debug {
-      color: #357ac6;
-    }
-
-    &.timecol,
-    &.modcol {
-      white-space: nowrap;
-    }
-
-    &.msgcol {
-      white-space: pre-wrap;
-    }
-
-    &.timecol {
-      color: ${(props) => props.theme.ternaryText};
-    }
-  }
-`;
 
 const levelOptions = [
   { label: ["log.level.debug"], value: reverseLevels["debug"] },
@@ -161,8 +91,8 @@ const Log = ({ log, className, extraControls }: Props) => {
   const entries = matching.slice(-maxLines);
 
   return (
-    <LogContainer className={className}>
-      <LogControls>
+    <div className={classNames(styles.log, className)}>
+      <div className={styles.controls}>
         <label>
           {T(["log.level"])}
           {": "}
@@ -171,8 +101,8 @@ const Log = ({ log, className, extraControls }: Props) => {
         {extraControls}
         <Filler />
         <IconButton icon="caret-down" onClick={scrollDown} />
-      </LogControls>
-      <LogTable>
+      </div>
+      <table className={styles.table}>
         <tbody ref={tbody}>
           {hasMore ? (
             <tr>
@@ -220,20 +150,27 @@ const Log = ({ log, className, extraControls }: Props) => {
                   </tr>
                 ) : null}
                 <tr>
-                  <td className="timecol">
+                  <td className={styles.time}>
                     <FormattedTime value={x.time} />
                   </td>
-                  <td className="modcol">
+                  <td className={styles.module}>
                     {x.name ? <span>{x.name}</span> : null}
                   </td>
-                  <td className={levels[x.level] + " msgcol"}>{x.msg}</td>
+                  <td
+                    className={classNames(
+                      styles.message,
+                      styles[levels[x.level]]
+                    )}
+                  >
+                    {x.msg}
+                  </td>
                 </tr>
               </React.Fragment>
             );
           })}
         </tbody>
-      </LogTable>
-    </LogContainer>
+      </table>
+    </div>
   );
 };
 
