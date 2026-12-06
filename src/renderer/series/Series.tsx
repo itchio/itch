@@ -21,7 +21,7 @@ import { useButlerd } from "renderer/hooks/useButlerd";
 import { useTab } from "renderer/hooks/useTab";
 import ItemList from "renderer/pages/common/ItemList";
 import Page from "renderer/pages/common/Page";
-import styled from "renderer/styles";
+import styles from "renderer/series/Series.module.css";
 import { _ } from "renderer/t";
 import { throttle } from "common/util/rate-limit";
 
@@ -55,21 +55,6 @@ interface GenericProps<Params, Item, Record, ExtraProps>
   extraProps: ExtraProps;
 }
 
-const LoadMoreContainer = styled.div`
-  height: 200px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-
-  &:hover {
-    cursor: pointer;
-  }
-`;
-
-const LoadMoreText = styled.div`
-  font-size: ${(props) => props.theme.fontSizes.huge};
-`;
-
 const limit = 15;
 
 export function renderNoop(): JSX.Element | null {
@@ -88,9 +73,13 @@ const NextPageButton = ({
   gotLoadMore,
   loadNextPage,
 }: NextPageButtonProps) => (
-  <LoadMoreContainer ref={gotLoadMore} onClick={() => loadNextPage(cursor)}>
-    <LoadMoreText>Load more...</LoadMoreText>
-  </LoadMoreContainer>
+  <div
+    className={styles.loadMore}
+    ref={gotLoadMore}
+    onClick={() => loadNextPage(cursor)}
+  >
+    Load more...
+  </div>
 );
 
 export function makeSeries<
@@ -190,9 +179,9 @@ export function makeSeries<
 
       if (items.length === 0 && loading) {
         return (
-          <LoadMoreContainer>
+          <div className={styles.loadMore}>
             <Floater />
-          </LoadMoreContainer>
+          </div>
         );
       }
 

@@ -1,0 +1,4 @@
+.sizeTag {
+  margin-left: 1em;
+  font-size: var(--font-size-base-text);
+}

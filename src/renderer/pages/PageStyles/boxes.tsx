@@ -1,16 +1,13 @@
-import styled, * as styles from "renderer/styles";
+import classNames from "classnames";
+import React from "react";
+import styles from "renderer/pages/PageStyles/boxes.module.css";
 
-export const Box = styled.div`
-  ${styles.boxy};
-  max-width: 1200px;
+type DivProps = React.HTMLAttributes<HTMLDivElement>;
 
-  margin: 1em auto;
-  line-height: 1.6;
-`;
+export const Box = ({ className, ...rest }: DivProps) => (
+  <div {...rest} className={classNames(styles.box, className)} />
+);
 
-export const BoxInner = styled.div`
-  width: 100%;
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-`;
+export const BoxInner = ({ className, ...rest }: DivProps) => (
+  <div {...rest} className={classNames(styles.boxInner, className)} />
+);

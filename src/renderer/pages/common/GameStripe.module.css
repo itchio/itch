@@ -47,3 +47,22 @@
   flex-shrink: 0;
   margin-right: 0.8em;
 }
+
+.infos {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  margin-left: 0.4em;
+}
+
+.info {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 0.4em;
+
+  font-size: var(--font-size-base-text);
+  color: var(--ternary-text);
+  font-weight: 700;
+  margin: 0 0.5em;
+}

@@ -23,11 +23,7 @@ import LocationSummary from "renderer/pages/LocationsPage/LocationSummary";
 import { MeatProps } from "renderer/scenes/HubScene/Meats/types";
 import { T } from "renderer/t";
 import LoadingCircle from "renderer/basics/LoadingCircle";
-import styled from "renderer/styles";
-
-const Spacer = styled.div`
-  width: 8px;
-`;
+import styles from "renderer/pages/LocationsPage/LocationsPage.module.css";
 
 const LocationList = ({
   locations,
@@ -93,10 +89,10 @@ const LocationsPage = ({ sequence }: MeatProps) => {
             <FilterOptionIcon icon="search" />
             {T(["preferences.scan_install_locations"])}
             {scanningLocations && locationScanProgress != null ? (
-              <>
-                <Spacer />
-                <LoadingCircle progress={locationScanProgress} />
-              </>
+              <LoadingCircle
+                className={styles.scanProgress}
+                progress={locationScanProgress}
+              />
             ) : null}
           </FilterOptionLink>
         </FilterGroup>

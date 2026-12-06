@@ -10,16 +10,11 @@ import { useAppDispatch } from "renderer/hooks/redux";
 import { makeGameStripe } from "renderer/pages/common/GameStripe";
 import LocationSizeBar from "renderer/pages/LocationsPage/LocationSizeBar";
 import { TitleBreak } from "renderer/pages/PageStyles/games";
-import styled from "renderer/styles";
+import styles from "renderer/pages/LocationsPage/LocationSummary.module.css";
 import { T, _ } from "renderer/t";
 import { fileSize } from "common/format/filesize";
 
 const LocationStripe = makeGameStripe(messages.FetchCaves);
-
-const SizeTag = styled.div`
-  margin-left: 1em;
-  font-size: ${(props) => props.theme.fontSizes.baseText};
-`;
 
 const getGame = LocationStripe.getGameCallback((cave) => cave.game);
 
@@ -70,7 +65,7 @@ const TitleExtras = ({ location, numLocations }: Props) => {
 
   return (
     <>
-      <SizeTag>
+      <div className={styles.sizeTag}>
         {installedSize
           ? T(
               _("preferences.install_location.size_used_by_games", {
@@ -78,7 +73,7 @@ const TitleExtras = ({ location, numLocations }: Props) => {
               })
             )
           : T(_("preferences.install_location.empty"))}
-      </SizeTag>
+      </div>
       <Filler />
       <TitleBreak />
       <LocationSizeBar location={location} />

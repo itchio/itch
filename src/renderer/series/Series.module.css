@@ -1,0 +1,8 @@
+.loadMore {
+  height: 200px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: var(--font-size-huge);
+  cursor: pointer;
+}

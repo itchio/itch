@@ -49,6 +49,15 @@ const StripeItem = React.memo(
   )
 );
 
+/** small facts shown next to a stripe's title, via renderTitleExtras */
+export const StripeInfos = ({ children }: { children: React.ReactNode }) => (
+  <div className={styles.infos}>{children}</div>
+);
+
+export const StripeInfo = ({ children }: { children: React.ReactNode }) => (
+  <div className={styles.info}>{children}</div>
+);
+
 function identity<T>(t: T) {
   return t;
 }

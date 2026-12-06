@@ -1,15 +1,13 @@
-import styled from "styled-components";
+import classNames from "classnames";
+import React from "react";
+import styles from "renderer/pages/PageStyles/stats.module.css";
 
-export const StatBox = styled.div`
-  font-size: ${(props) => props.theme.fontSizes.baseText};
-  color: ${(props) => props.theme.secondaryText};
-  line-height: 1.4;
-  text-align: center;
-`;
+type DivProps = React.HTMLAttributes<HTMLDivElement>;
 
-export const StatNumber = styled.div`
-  font-size: ${(props) => props.theme.fontSizes.larger};
-  color: ${(props) => props.theme.baseText};
-  font-variant-numeric: tabular-nums;
-  min-width: 3em;
-`;
+export const StatBox = ({ className, ...rest }: DivProps) => (
+  <div {...rest} className={classNames(styles.statBox, className)} />
+);
+
+export const StatNumber = ({ className, ...rest }: DivProps) => (
+  <div {...rest} className={classNames(styles.statNumber, className)} />
+);

@@ -1,34 +1,19 @@
-import styled from "renderer/styles";
+import classNames from "classnames";
+import React from "react";
+import styles from "renderer/pages/PageStyles/games.module.css";
 
-//-----------------------------------
-// Description
-//-----------------------------------
+type DivProps = React.HTMLAttributes<HTMLDivElement>;
 
-export const TitleBox = styled.div`
-  padding: 12px 0;
-  align-self: flex-start;
+export const TitleBox = ({ className, ...rest }: DivProps) => (
+  <div {...rest} className={classNames(styles.titleBox, className)} />
+);
 
-  display: flex;
-  flex-direction: column;
-  align-self: stretch;
-`;
+export const Title = ({ className, ...rest }: DivProps) => (
+  <div {...rest} className={classNames(styles.title, className)} />
+);
 
-export const Title = styled.div`
-  font-size: ${(props) => props.theme.fontSizes.huger};
-  font-weight: bold;
-  display: flex;
-  flex-flow: row wrap;
-  align-items: center;
-`;
+export const TitleBreak = () => <div className={styles.titleBreak} />;
 
-export const TitleBreak = styled.div`
-  flex-basis: 100%;
-  width: 0;
-  height: 0;
-  overflow: hidden;
-  margin-top: 8px;
-`;
-
-export const Desc = styled.div`
-  color: ${(props) => props.theme.secondaryText};
-`;
+export const Desc = ({ className, ...rest }: DivProps) => (
+  <div {...rest} className={classNames(styles.desc, className)} />
+);

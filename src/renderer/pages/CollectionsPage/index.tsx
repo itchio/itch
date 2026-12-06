@@ -8,6 +8,7 @@ import { useProfile } from "renderer/hooks/useProfile";
 import { useTab } from "renderer/hooks/useTab";
 import modals from "renderer/modals";
 import MoreMenuButton from "renderer/pages/common/MoreMenuButton";
+import Page from "renderer/pages/common/Page";
 import SearchControl from "renderer/pages/common/SearchControl";
 import { SortOption } from "renderer/pages/common/Sort";
 import {
@@ -16,16 +17,11 @@ import {
 } from "renderer/pages/common/SortsAndFilters";
 import { MeatProps } from "renderer/scenes/HubScene/Meats/types";
 import makeCollectionSeries from "renderer/series/CollectionSeries";
-import styled, * as styles from "renderer/styles";
 import { _ } from "renderer/t";
 
 const ProfileCollectionsSeries = makeCollectionSeries(
   messages.FetchProfileCollections
 );
-
-const CollectionsDiv = styled.div`
-  ${styles.meat};
-`;
 
 const getRecord = ProfileCollectionsSeries.getRecordCallback((c) => c);
 
@@ -74,7 +70,7 @@ const CollectionsPage = (_props: MeatProps) => {
   const query = useAppSelector((rs) => ambientTab(rs, { tab }).location?.query);
 
   return (
-    <CollectionsDiv className="collections-page">
+    <Page className="collections-page">
       <ProfileCollectionsSeries
         label={_("sidebar.collections")}
         getRecord={getRecord}
@@ -87,7 +83,7 @@ const CollectionsPage = (_props: MeatProps) => {
         renderMainFilters={renderMainFilters}
         renderExtraFilters={renderExtraFilters}
       />
-    </CollectionsDiv>
+    </Page>
   );
 };
 

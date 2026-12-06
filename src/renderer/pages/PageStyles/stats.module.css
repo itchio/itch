@@ -1,0 +1,13 @@
+.statBox {
+  font-size: var(--font-size-base-text);
+  color: var(--secondary-text);
+  line-height: 1.4;
+  text-align: center;
+}
+
+.statNumber {
+  font-size: var(--font-size-larger);
+  color: var(--base-text);
+  font-variant-numeric: tabular-nums;
+  min-width: 3em;
+}

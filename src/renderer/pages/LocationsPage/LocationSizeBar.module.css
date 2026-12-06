@@ -1,0 +1,28 @@
+.sizeBar {
+  width: 400px;
+  font-size: var(--font-size-smaller);
+  cursor: pointer;
+}
+
+.progress {
+  background: #555;
+  padding: 2px 8px;
+  position: relative;
+  border-radius: 2px;
+}
+
+.used {
+  background: white;
+  border-radius: 2px;
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+}
+
+/* inverts against whatever is behind it, so the text stays readable over
+   both the used and the free part of the bar */
+.label {
+  color: white;
+  mix-blend-mode: difference;
+}
