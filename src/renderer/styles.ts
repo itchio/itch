@@ -181,27 +181,13 @@ declare module "styled-components" {
 import {
   default as styled,
   css,
-  keyframes,
   createGlobalStyle,
   ThemeProvider,
   StyleSheetManager,
 } from "styled-components";
 
 export default styled;
-export { css, keyframes, createGlobalStyle, ThemeProvider, StyleSheetManager };
-
-// animations
-
-export const animations = {
-  fadeIn: keyframes`
-    0% {
-      opacity: 0;
-    }
-    100% {
-      opacity: 1;
-    }
-  `,
-};
+export { css, createGlobalStyle, ThemeProvider, StyleSheetManager };
 
 // mixins
 

@@ -1,6 +1,5 @@
 import classNames from "classnames";
 import { actions } from "common/actions";
-import * as colors from "common/constants/colors";
 import { specToButton } from "common/helpers/spec-to-button";
 import modals from "renderer/modals";
 import { Action, Modal, ModalButton, ModalButtonSpec } from "common/types";
@@ -20,241 +19,9 @@ import RowButton, {
 import TimeAgo from "renderer/basics/TimeAgo";
 import { useAppDispatch, useAppSelector } from "renderer/hooks/redux";
 import { modalWidgets } from "renderer/modal-widgets";
-import styled, * as styles from "renderer/styles";
 import { T } from "renderer/t";
 import { isSecretClick } from "common/helpers/secret-click";
-
-const ModalDialog = styled.dialog.withConfig({
-  displayName: "AppModals-Dialog",
-})`
-  /* Reset default dialog styles */
-  border: none;
-  padding: 0;
-  background: transparent;
-  max-width: none;
-  max-height: none;
-  color: inherit;
-
-  user-select: none;
-
-  /* allow the box shadow to appear */
-  overflow: visible;
-
-  /* Backdrop styling */
-  &::backdrop {
-    background-color: rgba(7, 4, 4, 0.74);
-    animation: ${styles.animations.fadeIn} 0.2s;
-  }
-
-  /* Dialog animation */
-  &[open] {
-    animation: ${styles.animations.fadeIn} 0.2s;
-  }
-
-  .content {
-    &[hidden] {
-      display: none;
-    }
-
-    min-width: 600px;
-    max-width: 90vw;
-    max-height: 90vh;
-    overflow-y: auto;
-
-    &.fullscreen {
-      border-radius: 0;
-      min-width: 100vw;
-      max-width: 100vw;
-      min-height: 100vh;
-      max-height: 100vh;
-      position: relative;
-
-      .modal-div {
-        position: absolute;
-        top: 0;
-        bottom: 0;
-        left: 0;
-        right: 0;
-      }
-    }
-
-    padding: 0px;
-    border: 1px solid ${(props) => props.theme.windowBorder};
-    ${styles.squircle("18px")};
-    background-color: ${colors.codGray};
-    box-shadow: 0 0 32px black;
-  }
-`;
-
-const ModalsDiv = styled.div.withConfig({
-  displayName: "AppModals-Container",
-})`
-  min-width: 200px;
-  min-height: 200px;
-
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  overflow-y: auto;
-
-  .big-wrapper {
-    display: flex;
-    flex-direction: row;
-
-    .cover-container,
-    .cover {
-      width: 120px;
-      margin-bottom: 20px;
-    }
-
-    .cover-container {
-      flex: 1 0;
-      align-self: flex-start;
-      margin-left: 20px;
-      margin-top: 20px;
-    }
-
-    .buttons {
-      flex-grow: 1;
-    }
-  }
-
-  .body {
-    margin-top: 20px;
-    display: flex;
-    flex-direction: row;
-    align-items: center;
-    justify-content: stretch;
-    line-height: 1.6;
-
-    ul {
-      list-style-type: disc;
-      margin-bottom: 1.5em;
-
-      li {
-        margin-left: 1.5em;
-      }
-    }
-
-    .message {
-      padding: 0 20px;
-      overflow-y: auto;
-      max-height: 460px;
-      user-select: text;
-      /* locale strings use \n\n for paragraph breaks */
-      white-space: pre-line;
-
-      code {
-        font-family: monospace;
-      }
-
-      .secondary {
-        color: ${(props) => props.theme.secondaryText};
-      }
-
-      strong {
-        font-weight: bold;
-      }
-    }
-
-    p {
-      line-height: 1.4;
-      margin: 8px 0;
-    }
-
-    .icon {
-      margin-top: 8px;
-      margin-right: 12px;
-      font-size: 48px;
-    }
-  }
-
-  .buttons {
-    display: flex;
-    flex-direction: row;
-    align-items: center;
-    padding: 20px;
-    padding-bottom: 0;
-
-    &.flavor-big {
-      flex-direction: column;
-      align-items: stretch;
-      padding: 8px 20px;
-      max-height: 300px;
-      overflow-y: auto;
-
-      .button {
-        transition: -webkit-filter 0.2s;
-        font-weight: bold;
-        text-shadow: 0 0 2px rgba(0, 0, 0, 0.58);
-
-        &:not(.action-play) {
-          filter: grayscale(100%) brightness(70%);
-        }
-
-        &:hover {
-          filter: brightness(110%);
-        }
-
-        &,
-        &.secondary {
-          display: flex;
-          align-items: center;
-          margin: 8px 0;
-          font-size: 16px;
-          padding: 14px 14px;
-        }
-
-        .tag {
-          margin: 0 0 0 7px;
-          font-size: 80%;
-          padding: 5px 4px;
-          border-radius: 4px;
-          background: #fffff0;
-          color: $button-background-color;
-          text-shadow: none;
-        }
-
-        .icon {
-          margin-right: 10px;
-        }
-      }
-    }
-  }
-`;
-
-const HeaderDiv = styled.div`
-  background: ${(props) => props.theme.sidebarBackground};
-  padding: 8px;
-  padding-left: 20px;
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-
-  min-height: 2.6em;
-
-  .title {
-    color: ${(props) => props.theme.secondaryText};
-    font-size: ${(props) => props.theme.fontSizes.large};
-  }
-`;
-
-const ButtonsDiv = styled.div`
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  padding: 20px;
-  gap: 8px;
-`;
-
-const BigButtonsDiv = styled.div`
-  display: flex;
-  flex-direction: column;
-  padding: 20px;
-  width: 100%;
-  justify-content: stretch;
-  gap: 12px;
-`;
+import styles from "./Modals.module.css";
 
 type WidgetPayload = typeof actions.modalResponse.payload;
 
@@ -285,7 +52,7 @@ function enterButton(modal: Modal): ModalButton | null {
 }
 
 const BigButtons = ({ buttons, onButton }: ButtonsProps) => (
-  <BigButtonsDiv>
+  <div className={styles.bigButtons}>
     {buttons.map((buttonSpec, index) => {
       const button = specToButton(buttonSpec);
       const { label, className = "", icon, id, tags, timeAgo } = button;
@@ -322,7 +89,7 @@ const BigButtons = ({ buttons, onButton }: ButtonsProps) => (
         </RowButton>
       );
     })}
-  </BigButtonsDiv>
+  </div>
 );
 
 const NormalButtons = ({
@@ -351,11 +118,11 @@ const NormalButtons = ({
   });
 
   return (
-    <ButtonsDiv className="modal-buttons">
+    <div className={styles.buttons}>
       {leftButtons}
       <Filler />
       {rightButtons}
-    </ButtonsDiv>
+    </div>
   );
 };
 
@@ -367,10 +134,10 @@ const ModalCover = ({ modal }: { modal: Modal }) => {
   }
 
   return (
-    <div className="cover-container">
+    <div className={styles.coverContainer}>
       <HoverCover
         gameId={0}
-        className="cover"
+        className={styles.cover}
         coverUrl={coverUrl}
         stillCoverUrl={stillCoverUrl}
       />
@@ -423,9 +190,9 @@ const ModalContent = ({
   };
 
   return (
-    <ModalsDiv className="modal-div">
-      <HeaderDiv>
-        <span className="title" onClick={onDebugClick}>
+    <div className={styles.modal}>
+      <div className={styles.header}>
+        <span className={styles.title} onClick={onDebugClick}>
           {T(title)}
         </span>
         <Filler />
@@ -440,19 +207,19 @@ const ModalContent = ({
             }
           />
         )}
-      </HeaderDiv>
+      </div>
 
       {message !== "" ? (
-        <div className="body">
-          <div className="message">
+        <div className={styles.body}>
+          <div className={styles.message}>
             <div>{T(message)}</div>
-            {detail && <div className="secondary">{T(detail)}</div>}
+            {detail && <div className={styles.detail}>{T(detail)}</div>}
           </div>
         </div>
       ) : null}
 
       {bigButtons.length > 0 ? (
-        <div className="big-wrapper">
+        <div className={styles.bigWrapper}>
           <ModalCover modal={modal} />
           <BigButtons buttons={bigButtons} onButton={onButton} />
         </div>
@@ -469,7 +236,7 @@ const ModalContent = ({
           enter={enterButton(modal)}
         />
       ) : null}
-    </ModalsDiv>
+    </div>
   );
 };
 
@@ -565,7 +332,7 @@ const Modals = () => {
     }
     // showModal focuses the first control, which is the close button.
     // Prefer the button Enter would press, unless a widget took focus
-    const shown = el.querySelector(":scope > .content:not([hidden])");
+    const shown = el.querySelector(":scope > [data-modal-id]:not([hidden])");
     const active = document.activeElement;
     if (!shown?.contains(active) || active?.closest(".modal-close")) {
       const target =
@@ -611,7 +378,7 @@ const Modals = () => {
 
     const onFocusIn = (e: FocusEvent) => {
       const target = e.target as HTMLElement;
-      const content = target.closest<HTMLElement>(".content[data-modal-id]");
+      const content = target.closest<HTMLElement>("[data-modal-id]");
       if (content) {
         lastFocus.current.set(content.dataset.modalId, target);
       }
@@ -647,7 +414,7 @@ const Modals = () => {
   }, []);
 
   return (
-    <ModalDialog ref={dialog}>
+    <dialog ref={dialog} className={styles.dialog}>
       {(mounted ? modals : noModals).map((m, index) => (
         // keyed so a modal never starts with another one's widget state
         // or scroll position, even when both use the same widget
@@ -655,7 +422,10 @@ const Modals = () => {
           key={m.id}
           data-modal-id={m.id}
           hidden={index > 0}
-          className={classNames("content", { fullscreen: m.fullscreen })}
+          className={classNames(
+            styles.content,
+            m.fullscreen && styles.fullscreen
+          )}
         >
           <ModalContent
             modal={m}
@@ -667,7 +437,7 @@ const Modals = () => {
       {/* the dialog is in the browser's top layer, where Layout's
           tooltip instance can't paint */}
       {mounted && modal && <HintTooltip />}
-    </ModalDialog>
+    </dialog>
   );
 };
 
