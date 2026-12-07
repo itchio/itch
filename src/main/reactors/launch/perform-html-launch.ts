@@ -1,6 +1,12 @@
 import querystring from "querystring";
 
+import { readFile } from "fs/promises";
+import { join } from "path";
+
 import { BrowserWindow, session } from "electron";
+
+import { getErrorStack } from "common/butlerd/errors";
+import { needsCrossOriginIsolation } from "common/util/cross-origin-isolation";
 
 import { getInjectPath } from "main/util/resources";
 import { openExternalURL } from "main/util/url";
@@ -44,7 +50,18 @@ export async function performHTMLLaunch(
   const partition = `persist:gamesession_${game.id}`;
   const gameSession = session.fromPartition(partition, { cache: false });
 
-  await registerItchCaveProtocol(gameSession, rootFolder);
+  let crossOriginIsolated = false;
+  try {
+    const indexHtml = await readFile(join(rootFolder, indexPath), "utf8");
+    crossOriginIsolated = needsCrossOriginIsolation(indexHtml);
+  } catch (e) {
+    logger.warn(`Could not read ${indexPath}: ${getErrorStack(e)}`);
+  }
+  if (crossOriginIsolated) {
+    logger.info(`Game needs cross-origin isolation, enabling it`);
+  }
+
+  await registerItchCaveProtocol(gameSession, rootFolder, crossOriginIsolated);
 
   // TODO: show game icon as, well, the window's icon
   let win = new BrowserWindow({
@@ -71,8 +88,9 @@ export async function performHTMLLaunch(
       // stores cookies etc. in persistent session to save progress
       session: gameSession,
       // disable CORS to allow access to the itch.io API from an
-      // itch:// origin.
-      webSecurity: false,
+      // itch:// origin, except for games that need cross-origin
+      // isolation, which Chromium never grants with web security off.
+      webSecurity: crossOriginIsolated,
       // run preload scripts in isolated context
       contextIsolation: true,
     },
