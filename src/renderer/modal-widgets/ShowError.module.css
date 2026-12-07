@@ -1,0 +1,63 @@
+.details {
+  padding-left: 1em;
+
+  summary {
+    color: var(--secondary-text);
+    margin-left: -1em;
+    margin-bottom: 1em;
+    cursor: pointer;
+  }
+}
+
+.log {
+  padding-bottom: 1em;
+
+  table,
+  tbody {
+    min-height: 180px;
+  }
+}
+
+.butlerVersion {
+  color: var(--secondary-text);
+}
+
+.stack {
+  max-height: 10em;
+  overflow-y: scroll;
+  background: var(--sidebar-background);
+  padding: 1em;
+  line-height: 1.4;
+  margin-bottom: 1em;
+  white-space: pre-wrap;
+}
+
+.report {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+
+  color: var(--secondary-text);
+
+  &:not(.enabled) {
+    opacity: 0.8;
+  }
+}
+
+.game {
+  margin: 5px 20px;
+  padding: 8px;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  border-radius: 4px;
+
+  background: rgba(0, 0, 0, 0.2);
+}
+
+.cover {
+  width: 32px;
+  margin-right: 10px;
+}

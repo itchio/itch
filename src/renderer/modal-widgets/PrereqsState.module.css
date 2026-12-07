@@ -1,0 +1,22 @@
+.rows {
+  display: flex;
+  flex: 0 1;
+  flex-direction: column;
+  align-content: flex-start;
+}
+
+.row {
+  display: flex;
+  flex: 0 1;
+  flex-direction: row;
+  align-items: center;
+  gap: 24px;
+  margin: 14px 0;
+  margin-left: 10px;
+}
+
+.status {
+  margin-top: 5px;
+  font-size: 80%;
+  color: var(--secondary-text);
+}

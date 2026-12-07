@@ -1,7 +1,7 @@
 import { ExploreJsonParams, ExploreJsonResponse } from "common/modals/types";
 import React from "react";
 import { ModalWidgetDiv } from "renderer/modal-widgets/styles";
-import styled from "renderer/styles";
+import styles from "./ExploreJson.module.css";
 import { ModalWidgetProps } from "common/modals";
 import JsonInspector from "renderer/basics/JsonInspector";
 
@@ -10,17 +10,12 @@ const ExploreJson = (props: Props) => {
 
   return (
     <ModalWidgetDiv>
-      <JSONTreeContainer>
+      <div className={styles.tree}>
         <JsonInspector data={data} />
-      </JSONTreeContainer>
+      </div>
     </ModalWidgetDiv>
   );
 };
-
-const JSONTreeContainer = styled.div`
-  width: 100%;
-  user-select: text;
-`;
 
 interface Props
   extends ModalWidgetProps<ExploreJsonParams, ExploreJsonResponse> {}

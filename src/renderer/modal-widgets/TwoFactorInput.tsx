@@ -7,26 +7,13 @@ import {
 import React, { useState } from "react";
 import { ModalWidgetDiv } from "renderer/modal-widgets/styles";
 import { T } from "renderer/t";
-import styled from "renderer/styles";
 import { useAppDispatch } from "renderer/hooks/redux";
 import { actions } from "common/actions";
 import { ambientWind } from "common/util/navigation";
 import { ModalButtons } from "renderer/basics/modal-styles";
 import Input from "renderer/basics/Input";
 import Button from "renderer/basics/Button";
-
-const CodeInput = styled(Input)`
-  font-size: 36px;
-  width: 6em;
-  font-weight: bold;
-  text-align: center;
-  letter-spacing: 0.2em;
-`;
-
-const CodeInputContainer = styled.div`
-  width: 100%;
-  text-align: center;
-`;
+import styles from "./TwoFactorInput.module.css";
 
 const CODE_LENGTH = 6;
 
@@ -70,8 +57,9 @@ const TwoFactorInput = ({ modal, updatePayload }: Props) => {
 
       <p>{T(["login.two_factor.enter_code"])}</p>
 
-      <CodeInputContainer>
-        <CodeInput
+      <div className={styles.codeContainer}>
+        <Input
+          className={styles.code}
           type="text"
           inputMode="numeric"
           autoComplete="one-time-code"
@@ -85,7 +73,7 @@ const TwoFactorInput = ({ modal, updatePayload }: Props) => {
           onChange={onChange}
           autoFocus
         />
-      </CodeInputContainer>
+      </div>
 
       <p>
         <a target="_blank" href={urls.twoFactorHelp}>

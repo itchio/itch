@@ -1,0 +1,29 @@
+.list {
+  max-width: 540px;
+}
+
+.option {
+  display: block;
+  background: var(--explanation);
+  border-left: 3px solid var(--pref-border);
+  padding: 10px 14px;
+  transition: 0.2s border ease-in-out;
+  cursor: pointer;
+
+  &.active {
+    border-color: var(--accent);
+  }
+}
+
+.checkbox {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.info {
+  /* line up with the label text: 16px box + 10px gap */
+  margin: 4px 0 0 26px;
+  font-size: 90%;
+  color: var(--secondary-text);
+}

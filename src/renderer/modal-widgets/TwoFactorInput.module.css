@@ -1,0 +1,12 @@
+.codeContainer {
+  width: 100%;
+  text-align: center;
+}
+
+.code {
+  font-size: 36px;
+  width: 6em;
+  font-weight: bold;
+  text-align: center;
+  letter-spacing: 0.2em;
+}

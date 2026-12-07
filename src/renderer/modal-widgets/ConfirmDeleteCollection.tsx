@@ -12,29 +12,8 @@ import Filler from "renderer/basics/Filler";
 import { useAppDispatch } from "renderer/hooks/redux";
 import { ModalButtons } from "renderer/basics/modal-styles";
 import { ModalWidgetDiv } from "renderer/modal-widgets/styles";
-import styled from "renderer/styles";
 import { T } from "renderer/t";
-
-const Container = styled(ModalWidgetDiv)`
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-  width: 600px;
-  padding: 20px;
-  line-height: 1.4;
-`;
-
-const CheckRow = styled.label`
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  gap: 10px;
-  cursor: pointer;
-`;
-
-const Footer = styled(ModalButtons)`
-  gap: 8px;
-`;
+import styles from "./ConfirmDeleteCollection.module.css";
 
 type Props = ModalWidgetProps<
   ConfirmDeleteCollectionParams,
@@ -61,25 +40,25 @@ const ConfirmDeleteCollection = ({ modal }: Props) => {
   };
 
   return (
-    <Container>
+    <ModalWidgetDiv className={styles.container}>
       <p>
         {T(["prompt.delete_collection.message", { title: collection.title }])}
       </p>
-      <CheckRow>
+      <label className={styles.checkRow}>
         <Checkbox
           checked={confirmed}
           onChange={(ev) => setConfirmed(ev.target.checked)}
         />
         <span>{T(["prompt.delete_collection.understand"])}</span>
-      </CheckRow>
-      <Footer>
+      </label>
+      <ModalButtons className={styles.footer}>
         <Filler />
         <Button onClick={onCancel}>{T(["prompt.action.cancel"])}</Button>
         <Button icon="delete" disabled={!confirmed} onClick={onDelete}>
           {T(["prompt.delete_collection.confirm"])}
         </Button>
-      </Footer>
-    </Container>
+      </ModalButtons>
+    </ModalWidgetDiv>
   );
 };
 
