@@ -90,7 +90,6 @@ const MainAction = ({
     } else {
       iconComponent = (
         <LoadingCircle
-          bare
           wide={wide}
           progress={progress !== null && progress > 0 ? progress : 0.1}
         />

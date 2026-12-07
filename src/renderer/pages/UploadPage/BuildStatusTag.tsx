@@ -12,82 +12,66 @@ interface Props {
   pushJob: PushJob | null;
 }
 
-const BuildStatusTag = ({ build, pushJob }: Props) => {
-  if (pushJob) {
-    if (pushJob.status === "pushing") {
-      const pct = Math.round((pushJob.progress ?? 0) * 100);
-      return (
-        <span className={classNames(styles.tag, styles.pushing)}>
-          {T(_("upload.status.pushing"))} · {pct}%
-        </span>
-      );
-    }
-    if (pushJob.status === "failed") {
-      return (
-        <span className={classNames(styles.tag, styles.failed)}>
-          {T(_("upload.status.failed"))}
-        </span>
-      );
-    }
-    if (pushJob.status === "cancelled") {
-      return (
-        <span className={classNames(styles.tag, styles.cancelled)}>
-          {T(_("upload.status.cancelled"))}
-        </span>
-      );
-    }
-    // status === "processing" falls through to the build-state branch
-    // below if a build is attached, otherwise to the bare processing tag.
-    if (!build) {
-      return (
-        <span className={classNames(styles.tag, styles.processing)}>
-          {T(_("upload.status.processing"))}
-        </span>
-      );
-    }
-  }
+type Status =
+  | "pushing"
+  | "processing"
+  | "failed"
+  | "cancelled"
+  | "inactive"
+  | "live";
 
+const labels = {
+  pushing: _("upload.status.pushing"),
+  processing: _("upload.status.processing"),
+  failed: _("upload.status.failed"),
+  cancelled: _("upload.status.cancelled"),
+  inactive: _("upload.status.inactive"),
+  live: _("upload.status.live"),
+};
+
+const statusFor = (build?: Build, pushJob?: PushJob | null): Status | null => {
+  // a push job that has reached "processing" defers to its build's state
+  if (pushJob && pushJob.status !== "processing") {
+    return pushJob.status;
+  }
   if (!build) {
-    // No build, no push job — nothing to render.
-    return null;
+    return pushJob ? "processing" : null;
   }
 
   switch (build.state) {
     case BuildState.Completed: {
       const isHead = build.upload != null && build.upload.buildId === build.id;
-      if (!isHead) {
-        return (
-          <span
-            className={classNames(styles.tag, styles.inactive)}
-            data-rh={JSON.stringify(_("upload.status.inactive_hint"))}
-            data-rh-at="top"
-          >
-            {T(_("upload.status.inactive"))}
-          </span>
-        );
-      }
-      return (
-        <span className={classNames(styles.tag, styles.live)}>
-          {T(_("upload.status.live"))}
-        </span>
-      );
+      return isHead ? "live" : "inactive";
     }
     case BuildState.Failed:
-      return (
-        <span className={classNames(styles.tag, styles.failed)}>
-          {T(_("upload.status.failed"))}
-        </span>
-      );
-    case BuildState.Queued:
-    case BuildState.Processing:
-    case BuildState.Started:
+      return "failed";
     default:
-      return (
-        <span className={classNames(styles.tag, styles.processing)}>
-          {T(_("upload.status.processing"))}
-        </span>
-      );
+      return "processing";
   }
+};
+
+const BuildStatusTag = ({ build, pushJob }: Props) => {
+  const status = statusFor(build, pushJob);
+  if (!status) {
+    return null;
+  }
+
+  return (
+    <span
+      className={classNames(styles.tag, styles[status])}
+      data-rh={
+        status === "inactive"
+          ? JSON.stringify(_("upload.status.inactive_hint"))
+          : undefined
+      }
+      data-rh-at={status === "inactive" ? "top" : undefined}
+    >
+      {T(labels[status])}
+      {status === "pushing"
+        ? ` · ${Math.round((pushJob?.progress ?? 0) * 100)}%`
+        : null}
+    </span>
+  );
 };
 
 export default React.memo(BuildStatusTag);

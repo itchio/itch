@@ -325,7 +325,6 @@ const DownloadRow = ({ first, finished, item }: Props) => {
         hover={hover}
         coverUrl={game.coverUrl}
         stillCoverUrl={game.stillCoverUrl}
-        gameId={game.id}
         onClick={onNavigate}
         className={classNames(styles.cover, item.error && styles.hasError)}
       />

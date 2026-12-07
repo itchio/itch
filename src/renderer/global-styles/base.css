@@ -10,6 +10,16 @@ body {
   color: var(--base-text);
 }
 
+input,
+textarea,
+select {
+  font-family: inherit;
+}
+
+img {
+  -webkit-user-drag: none;
+}
+
 a {
   color: var(--accent);
 

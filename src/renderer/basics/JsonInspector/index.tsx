@@ -50,20 +50,20 @@ const Highlight = ({ text, query }: { text: string; query: string }) => {
   if (!query) {
     return <>{text}</>;
   }
-  const lower = text.toLowerCase();
+  // matched on the original text: lowercasing can change a string's length
+  const re = new RegExp(query.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "gi");
   const parts: React.ReactNode[] = [];
   let i = 0;
-  let idx: number;
-  while ((idx = lower.indexOf(query, i)) !== -1) {
-    if (idx > i) {
-      parts.push(text.slice(i, idx));
+  for (const m of Array.from(text.matchAll(re))) {
+    if (m.index > i) {
+      parts.push(text.slice(i, m.index));
     }
     parts.push(
-      <span className={styles.mark} key={idx}>
-        {text.slice(idx, idx + query.length)}
+      <span className={styles.mark} key={m.index}>
+        {m[0]}
       </span>
     );
-    i = idx + query.length;
+    i = m.index + m[0].length;
   }
   parts.push(text.slice(i));
   return <>{parts}</>;

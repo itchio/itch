@@ -194,7 +194,6 @@ const PickManifestAction = ({ modal }: Props) => {
         <div className={styles.cover}>
           <Cover
             hover={false}
-            gameId={game.id}
             coverUrl={game.coverUrl}
             stillCoverUrl={game.stillCoverUrl}
           />

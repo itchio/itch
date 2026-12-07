@@ -21,7 +21,7 @@ type Props = ModalWidgetProps<ShowErrorParams, ShowErrorResponse>;
 
 const GameLink = ({ game }: { game: NonNullable<ShowErrorParams["game"]> }) => {
   const dispatch = useAppDispatch();
-  const { stillCoverUrl, coverUrl, id, title } = game;
+  const { stillCoverUrl, coverUrl, title } = game;
 
   return (
     <div className={styles.game}>
@@ -31,7 +31,6 @@ const GameLink = ({ game }: { game: NonNullable<ShowErrorParams["game"]> }) => {
           showGifMarker={false}
           stillCoverUrl={stillCoverUrl}
           coverUrl={coverUrl}
-          gameId={id}
         />
       </div>
       <Link

@@ -136,7 +136,6 @@ const ModalCover = ({ modal }: { modal: Modal }) => {
   return (
     <div className={styles.coverContainer}>
       <HoverCover
-        gameId={0}
         className={styles.cover}
         coverUrl={coverUrl}
         stillCoverUrl={stillCoverUrl}

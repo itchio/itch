@@ -7,7 +7,6 @@ import styles from "./LoadingCircle.module.css";
 interface LoadingCircleProps {
   className?: string;
   progress: number;
-  bare?: boolean;
   wide?: boolean;
   huge?: boolean;
 }
@@ -15,7 +14,6 @@ interface LoadingCircleProps {
 const LoadingCircle = ({
   className,
   progress,
-  bare,
   wide,
   huge,
 }: LoadingCircleProps) => {
@@ -24,12 +22,11 @@ const LoadingCircle = ({
       className={classNames(
         styles.container,
         className,
-        { bare },
         wide && styles.wide,
         huge && styles.huge
       )}
       role="progressbar"
-      aria-valuenow={Math.round(progress * 100)}
+      aria-valuenow={progress < 0 ? undefined : Math.round(progress * 100)}
       aria-valuemin={0}
       aria-valuemax={100}
     >

@@ -163,8 +163,11 @@ const PasswordForm = ({ showSaved, onSwitch }: FormProps) => {
     );
   };
 
-  const togglePasswordReveal = (ev: React.MouseEvent<HTMLElement>) => {
+  // keeps focus in the password field when the button is clicked
+  const keepFocus = (ev: React.MouseEvent<HTMLElement>) => {
     ev.preventDefault();
+  };
+  const togglePasswordReveal = () => {
     setPasswordShown((shown) => !shown);
   };
 
@@ -192,7 +195,8 @@ const PasswordForm = ({ showSaved, onSwitch }: FormProps) => {
               autoFocus={!!lastUsername}
             />
             <IconButton
-              onMouseDown={togglePasswordReveal}
+              onMouseDown={keepFocus}
+              onClick={togglePasswordReveal}
               icon={passwordShown ? "visibility" : "visibility_off"}
               hint={
                 passwordShown

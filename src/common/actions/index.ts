@@ -904,7 +904,6 @@ export const actions = wireActions({
     /** error log that should be included in the issue report */
     log?: string;
   }>(),
-  viewChangelog: action<{}>(),
   copyToClipboard: action<{
     /** text to copy to clipboard */
     text: string;

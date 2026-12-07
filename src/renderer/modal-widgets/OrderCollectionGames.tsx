@@ -71,7 +71,6 @@ const GameRow = ({
       </button>
       <div className={styles.cover}>
         <Cover
-          gameId={game.id}
           coverUrl={game.stillCoverUrl || game.coverUrl}
           hover={false}
           showGifMarker={false}

@@ -38,7 +38,6 @@ const GameUpdateRow = ({ update }: Props) => {
     <div className={styles.row}>
       <div className={styles.cover}>
         <Cover
-          gameId={game.id}
           coverUrl={game.coverUrl}
           stillCoverUrl={game.stillCoverUrl}
           showGifMarker={false}

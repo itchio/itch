@@ -97,7 +97,6 @@ const SearchResult = ({ result, chosen, index, setSearchHighlight }: Props) => {
             hover={false}
             showGifMarker={false}
             className={styles.cover}
-            gameId={result.kind === "game" ? result.id : 0}
             coverUrl={result.coverUrl}
             stillCoverUrl={result.stillCoverUrl}
           />

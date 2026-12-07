@@ -16,6 +16,8 @@ interface Props {
 
 interface RenderOptions {
   externalLinks: boolean;
+  /** set while rendering a link's label, where links must stay plain text */
+  inLink?: boolean;
   repoUrl: string;
 }
 
@@ -43,7 +45,7 @@ const renderLink = (
   options: RenderOptions,
   key: number
 ): React.ReactNode => {
-  if (!isSafeUrl(url)) {
+  if (options.inLink || !isSafeUrl(url)) {
     return label;
   }
   return (
@@ -105,7 +107,14 @@ const renderInline = (
     } else if (imgSrc !== undefined) {
       nodes.push(renderImg(imgAlt || "", imgSrc, options, key++));
     } else if (label !== undefined && url !== undefined) {
-      nodes.push(renderLink(renderInline(label, options), url, options, key++));
+      nodes.push(
+        renderLink(
+          renderInline(label, { ...options, inLink: true }),
+          url,
+          options,
+          key++
+        )
+      );
     } else if (bareUrl !== undefined) {
       const trimmed = bareUrl.replace(/[.,;:!?]+$/, "");
       nodes.push(renderLink(trimmed, trimmed, options, key++));

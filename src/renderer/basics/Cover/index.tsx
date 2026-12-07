@@ -15,7 +15,6 @@ interface Props extends HoverProps {
   onClick?: React.MouseEventHandler<HTMLDivElement>;
   onContextMenu?: React.MouseEventHandler<HTMLDivElement>;
   className?: string;
-  gameId: number;
   square?: boolean;
   alt?: string;
 }
@@ -28,7 +27,6 @@ const Cover = ({
   square,
   className,
   alt,
-  gameId: _gameId,
   ...restProps
 }: Props) => {
   const [loading, setLoading] = useState(false);
@@ -80,7 +78,7 @@ const Cover = ({
         <div style={{ background: "#323" }} />
       )}
       {hover && loading ? (
-        <GifMarker label={<LoadingCircle progress={0.3} bare />} />
+        <GifMarker label={<LoadingCircle progress={0.3} />} />
       ) : null}
     </div>
   );
@@ -103,7 +101,6 @@ export const GameCover = ({
 }) => {
   return (
     <HoverCover
-      gameId={game.id}
       coverUrl={game.coverUrl}
       stillCoverUrl={game.stillCoverUrl}
       showGifMarker={showGifMarker}
