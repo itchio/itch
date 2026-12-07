@@ -13,35 +13,13 @@ import IconButton from "renderer/basics/IconButton";
 import { useAppDispatch, useAppSelector } from "renderer/hooks/redux";
 import Logo from "renderer/scenes/HubScene/Sidebar/Logo";
 import Search from "renderer/scenes/HubScene/Sidebar/Search";
-import {
-  SidebarHeading,
-  SidebarSection,
-} from "renderer/scenes/HubScene/Sidebar/styles";
 import SortableTabList from "renderer/scenes/HubScene/Sidebar/SortableTabList";
-import styled, * as styles from "renderer/styles";
 import { T, _ } from "renderer/t";
 import { actions } from "common/actions";
 import { LocalizedString } from "common/types";
 import { titleBarHeight } from "common/constants/windows";
 import PrimeDownload from "renderer/scenes/HubScene/Sidebar/PrimeDownload";
-
-const SidebarDiv = styled.div`
-  width: 240px;
-  background: ${(props) => props.theme.sidebarBackground};
-  font-size: ${styles.fontSizes.sidebar};
-
-  animation: ${styles.animations.enterLeft} 0.2s;
-
-  padding-bottom: 8px;
-
-  height: 100%;
-  flex-grow: 0;
-  flex-shrink: 0;
-
-  display: flex;
-  align-items: stretch;
-  flex-direction: column;
-`;
+import styles from "./Sidebar.module.css";
 
 /*
  * When the system button layout puts native window controls on the left
@@ -49,23 +27,9 @@ const SidebarDiv = styled.div`
  * a strip so they don't cover the logo. The * 9999 collapses the height to
  * either 0 or the full titleBarHeight, since CSS has no conditionals.
  */
-const WindowControlsSpacer = styled.div`
-  flex-shrink: 0;
-  -webkit-app-region: drag;
-  height: min(calc(env(titlebar-area-x, 0px) * 9999), ${titleBarHeight}px);
-`;
-
-const SidebarItems = styled.div`
-  display: flex;
-  align-items: stretch;
-  flex-direction: column;
-
-  overflow: hidden;
-
-  &.no-shrink {
-    flex-shrink: 0;
-  }
-`;
+const windowControlsSpacerStyle = {
+  height: `min(calc(env(titlebar-area-x, 0px) * 9999), ${titleBarHeight}px)`,
+};
 
 interface SidebarLinkProps {
   url: string;
@@ -81,14 +45,17 @@ const SidebarLink = ({ url, icon, label, indicator }: SidebarLinkProps) => {
   });
 
   return (
-    <SidebarSection>
-      <a href={url} className={classNames({ active })}>
+    <div className={styles.section}>
+      <a
+        href={url}
+        className={classNames(styles.link, active && styles.active)}
+      >
         <Icon icon={icon} /> {T(label)}
         {indicator ? (
-          <span style={{ marginLeft: "auto" }}>{indicator}</span>
+          <span className={styles.indicator}>{indicator}</span>
         ) : null}
       </a>
-    </SidebarSection>
+    </div>
   );
 };
 
@@ -109,9 +76,9 @@ const Tabs = () => {
   };
 
   return (
-    <SidebarItems>
-      <SidebarSection>
-        <SidebarHeading>{T(["sidebar.category.tabs"])}</SidebarHeading>
+    <div className={styles.items}>
+      <div className={styles.section}>
+        <span className={styles.heading}>{T(["sidebar.category.tabs"])}</span>
         <Filler />
         <IconButton
           icon="delete"
@@ -129,14 +96,14 @@ const Tabs = () => {
           hintPosition="left"
           onClick={() => dispatch(actions.newTab({ wind: ambientWind() }))}
         />
-      </SidebarSection>
+      </div>
 
       <SortableTabList
         items={openTabs}
         currentTab={tab}
         onSortEnd={onSortEnd}
       />
-    </SidebarItems>
+    </div>
   );
 };
 
@@ -153,7 +120,7 @@ const UploadLink = () => {
 };
 
 const Shortcuts = () => (
-  <SidebarItems>
+  <div className={styles.items}>
     <SidebarLink
       url="itch://featured"
       icon="earth"
@@ -175,23 +142,26 @@ const Shortcuts = () => (
       label={["sidebar.dashboard"]}
     />
     <UploadLink />
-  </SidebarItems>
+  </div>
 );
 
 const Sidebar = () => {
   const enableTabs = useAppSelector((rs) => rs.preferences.enableTabs);
 
   return (
-    <SidebarDiv id="sidebar" role="navigation">
-      <WindowControlsSpacer />
+    <div id="sidebar" role="navigation" className={styles.sidebar}>
+      <div
+        className={styles.windowControlsSpacer}
+        style={windowControlsSpacerStyle}
+      />
       <Logo />
 
       <Search />
 
       {enableTabs ? <Tabs /> : <Shortcuts />}
-      <div style={{ flexGrow: 1 }} />
+      <Filler />
       <PrimeDownload />
-      <SidebarItems className="no-shrink">
+      <div className={classNames(styles.items, styles.noShrink)}>
         <SidebarLink
           url="itch://downloads"
           icon="download"
@@ -202,8 +172,8 @@ const Sidebar = () => {
           icon="cog"
           label={["sidebar.preferences"]}
         />
-      </SidebarItems>
-    </SidebarDiv>
+      </div>
+    </div>
   );
 };
 

@@ -1,0 +1,76 @@
+.results {
+  background: var(--sidebar-background);
+  z-index: 40;
+
+  position: absolute;
+  box-shadow: 0 0 30px var(--sidebar-background);
+  border-radius: 0 0 0 2px;
+
+  display: flex;
+  flex-direction: column;
+
+  width: 500px;
+  max-height: 400px;
+
+  left: -10px;
+  top: 0;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  overflow-x: hidden;
+  overflow-y: auto;
+
+  /* this scrolls, so we want it to have its own layer */
+  will-change: transform;
+
+  flex-grow: 1;
+
+  font-size: var(--font-size-base-text);
+}
+
+.sectionLabel {
+  color: var(--secondary-text);
+  font-size: var(--font-size-small);
+  font-weight: bold;
+  letter-spacing: 0.1em;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  padding: 12px 12px 6px;
+  text-transform: uppercase;
+
+  /* the first label sits right under the "Search itch.io" row's own
+     border, so don't double up */
+  &:first-of-type {
+    border-top: none;
+    padding-top: 10px;
+  }
+}
+
+.emptyState {
+  color: var(--secondary-text);
+  font-size: var(--font-size-smaller);
+  padding: 6px 12px 10px;
+}
+
+.searchOnItchio {
+  align-items: center;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  display: flex;
+  flex-shrink: 0;
+  padding: 10px 12px;
+  text-align: left;
+  width: 100%;
+
+  &.chosen,
+  &:hover {
+    background-color: var(--sidebar-entry-focused-background);
+  }
+}
+
+.arrow {
+  color: var(--secondary-text);
+  font-size: var(--font-size-smaller);
+  margin-left: 8px;
+}

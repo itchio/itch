@@ -1,0 +1,22 @@
+.meats {
+  background: var(--meat-background);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+
+  flex-shrink: 1;
+  flex-grow: 1;
+}
+
+.tab {
+  position: relative;
+  flex-grow: 1;
+  min-height: 0;
+  display: none;
+  overflow: hidden;
+
+  &.visible {
+    display: flex;
+  }
+}

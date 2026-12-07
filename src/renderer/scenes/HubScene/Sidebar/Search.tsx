@@ -16,61 +16,10 @@ import { useProfile } from "renderer/hooks/useProfile";
 import { useWatcher } from "renderer/hooks/useWatcher";
 import SearchResultsBar from "renderer/scenes/HubScene/Sidebar/SearchResultsBar";
 import { LocalSearchSection } from "renderer/scenes/HubScene/Sidebar/SearchResultsBar/SearchResult";
-import styled, * as styles from "renderer/styles";
 import { TString } from "renderer/t";
 import { debounce } from "common/util/rate-limit";
 import { useIntl } from "react-intl";
-
-const SearchContainerContainer = styled.section`
-  .relative-wrapper {
-    position: relative;
-    height: 0;
-  }
-`;
-
-const SearchContainer = styled.div`
-  position: relative;
-  padding: 0px 8px;
-  margin: 16px 10px;
-  font-size: 14px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  background: rgba(0, 0, 0, 0.3);
-
-  transition: border-color 0.4s;
-  &.open {
-    border-color: rgba(255, 255, 255, 0.4);
-  }
-
-  input[type="search"] {
-    ${styles.searchInput} // mixin!
-    width: 100%;
-    margin-left: 4px;
-    height: 32px;
-    font-size: inherit;
-
-    &:focus {
-      outline: none;
-    }
-  }
-
-  .search-icon {
-    ${styles.searchIcon};
-    font-size: inherit;
-  }
-
-  .search-icon-loading {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    height: 100%;
-    transition: opacity 0.2s;
-    left: 8px;
-
-    &.enter-pending {
-      opacity: 0.5;
-    }
-  }
-`;
+import styles from "./Search.module.css";
 
 const Search = () => {
   const dispatch = useAppDispatch();
@@ -235,41 +184,42 @@ const Search = () => {
   };
 
   return (
-    <SearchContainerContainer>
-      <SearchContainer className={classNames({ open })}>
-        <input
-          id="search"
-          ref={input}
-          type="search"
-          placeholder={TString(intl, ["search.placeholder"]) + "..."}
-          onKeyDown={onKeyDown}
-          onChange={onChange}
-          onBlur={() => setOpened(false)}
-          onFocus={() => setOpened(true)}
-        />
-        {loading ? (
-          <div
-            className={classNames("search-icon search-icon-loading", {
-              "enter-pending": enterPending,
-            })}
-          >
-            <Floater tiny />
-          </div>
-        ) : (
-          <span className="icon icon-search search-icon" />
-        )}
-        <div className="relative-wrapper">
-          <SearchResultsBar
-            sections={sections}
-            loading={loading}
-            open={open}
-            query={query}
-            highlight={highlight}
-            setSearchHighlight={setHighlight}
-          />
+    <div className={classNames(styles.search, open && styles.open)}>
+      <input
+        id="search"
+        className={styles.input}
+        ref={input}
+        type="search"
+        placeholder={TString(intl, ["search.placeholder"]) + "..."}
+        onKeyDown={onKeyDown}
+        onChange={onChange}
+        onBlur={() => setOpened(false)}
+        onFocus={() => setOpened(true)}
+      />
+      {loading ? (
+        <div
+          className={classNames(
+            styles.icon,
+            styles.loading,
+            enterPending && styles.enterPending
+          )}
+        >
+          <Floater tiny />
         </div>
-      </SearchContainer>
-    </SearchContainerContainer>
+      ) : (
+        <span className={classNames("icon icon-search", styles.icon)} />
+      )}
+      <div className={styles.resultsAnchor}>
+        <SearchResultsBar
+          sections={sections}
+          loading={loading}
+          open={open}
+          query={query}
+          highlight={highlight}
+          setSearchHighlight={setHighlight}
+        />
+      </div>
+    </div>
   );
 };
 

@@ -1,0 +1,14 @@
+.title {
+  max-width: 90%;
+  text-align: center;
+  font-weight: bold;
+  font-size: var(--font-size-large);
+
+  &.long {
+    font-size: 14px;
+  }
+
+  &.longer {
+    font-size: 12px;
+  }
+}

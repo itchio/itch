@@ -1,0 +1,11 @@
+.logo {
+  text-align: center;
+
+  margin-top: 10px;
+  height: 59px;
+
+  img {
+    width: 110px;
+    margin: 10px 0;
+  }
+}

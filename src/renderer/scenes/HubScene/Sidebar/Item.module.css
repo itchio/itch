@@ -1,0 +1,94 @@
+.item {
+  position: relative;
+  flex-shrink: 0;
+  margin: 2px 0;
+  border-radius: 0 4px 4px 0;
+  background: var(--sidebar-background);
+
+  &.active {
+    background: var(--sidebar-entry-focused-background);
+  }
+
+  &:hover {
+    cursor: pointer;
+    background: hsl(
+      from var(--sidebar-entry-focused-background) h s calc(l - 2)
+    );
+  }
+}
+
+.button {
+  text-align: left;
+  width: 100%;
+
+  font-size: 14px;
+  word-break: break-word;
+
+  display: flex;
+  flex-direction: column;
+  padding-left: 8px;
+  height: 32px;
+  justify-content: center;
+
+  &.closable {
+    padding-right: 30px;
+  }
+}
+
+.row {
+  display: flex;
+  flex-shrink: 0;
+  flex-direction: row;
+  align-items: center;
+  overflow: hidden;
+}
+
+.iconContainer {
+  width: 18px;
+  height: 16px;
+  margin-right: 4px;
+  text-align: center;
+  flex-shrink: 0;
+}
+
+.label {
+  padding: 0.2em 0;
+}
+
+.count {
+  font-size: 11px;
+  background: white;
+  border-radius: 2px;
+  color: var(--sidebar-background);
+  font-weight: bold;
+  padding: 1px 6px;
+  margin-left: 8px;
+  white-space: nowrap;
+}
+
+.progress {
+  position: relative;
+  width: 60px;
+  height: 4px;
+  margin: 4px 0 2px 10px;
+  border-radius: 4px;
+  background: rgba(165, 165, 165, 0.47);
+}
+
+.progressInner {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  border-radius: 4px;
+  background: white;
+  transition: width 0.51s linear;
+}
+
+.close {
+  position: absolute;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  margin: auto 0;
+}

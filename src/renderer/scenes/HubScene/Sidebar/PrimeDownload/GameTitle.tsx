@@ -1,28 +1,20 @@
-import styled, { singleLine } from "renderer/styles";
+import classNames from "classnames";
+import React from "react";
+import shared from "renderer/shared.module.css";
+import styles from "./GameTitle.module.css";
 
-const GameTitleDiv = styled.div`
-  ${singleLine};
-  max-width: 90%;
-  text-align: center;
-  font-weight: bold;
-  font-size: ${(props) => props.theme.fontSizes.large};
-
-  &.gt-17 {
-    font-size: 14px;
-  }
-
-  &.gt-26 {
-    font-size: 12px;
-  }
-`;
-
-export const GameTitle = (props: { title: string }) => {
-  const { title } = props;
-  let className = "";
-  if (title.length > 26) {
-    className = "gt-26";
-  } else if (title.length > 17) {
-    className = "gt-17";
-  }
-  return <GameTitleDiv className={className}>{title}</GameTitleDiv>;
-};
+export const GameTitle = ({ title }: { title: string }) => (
+  <div
+    className={classNames(
+      shared.singleLine,
+      styles.title,
+      title.length > 26
+        ? styles.longer
+        : title.length > 17
+        ? styles.long
+        : undefined
+    )}
+  >
+    {title}
+  </div>
+);

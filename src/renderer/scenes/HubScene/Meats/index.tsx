@@ -9,39 +9,12 @@ import {
 } from "common/util/navigation";
 import React from "react";
 import { useStore } from "react-redux";
-import { filtersContainerHeight } from "renderer/basics/FiltersContainer";
 import TitleBar from "renderer/basics/TitleBar";
 import { useAppDispatch, useAppSelector } from "renderer/hooks/redux";
 import modals from "renderer/modals";
-import styled from "renderer/styles";
 import Meat from "renderer/scenes/HubScene/Meats/Meat";
 import { TabProvider } from "renderer/hooks/useTab";
-
-const MeatContainer = styled.div`
-  background: ${(props) => props.theme.meatBackground};
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  position: relative;
-
-  flex-shrink: 1;
-  flex-grow: 1;
-`;
-
-const MeatTab = styled.div`
-  position: absolute;
-  top: ${filtersContainerHeight}px;
-  right: 0;
-  left: 0;
-  bottom: 0;
-  display: none;
-  overflow: hidden;
-
-  &.visible {
-    display: flex;
-  }
-`;
+import styles from "./Meats.module.css";
 
 interface MeatTabItemProps {
   tab: string;
@@ -57,14 +30,18 @@ const MeatTabItem = ({ tab, visible }: MeatTabItemProps) => {
 
   return (
     <TabProvider value={tab}>
-      <MeatTab
+      <div
         data-id={tab}
         data-url={url}
         data-resource={resource ?? null}
-        className={classNames("meat-tab", { visible })}
+        className={classNames(
+          "meat-tab",
+          styles.tab,
+          visible && ["visible", styles.visible]
+        )}
       >
         <Meat visible={visible} sequence={sequence} />
-      </MeatTab>
+      </div>
     </TabProvider>
   );
 };
@@ -99,12 +76,12 @@ const Meats = () => {
   };
 
   return (
-    <MeatContainer onClick={onClick}>
+    <div className={styles.meats} onClick={onClick}>
       <TitleBar tab={currentId} />
       {openTabs.map((tab) => (
         <MeatTabItem key={tab} tab={tab} visible={tab === currentId} />
       ))}
-    </MeatContainer>
+    </div>
   );
 };
 

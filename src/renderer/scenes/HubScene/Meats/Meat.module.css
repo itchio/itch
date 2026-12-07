@@ -1,0 +1,25 @@
+.error {
+  display: block;
+  overflow: hidden;
+  margin: 20px;
+  width: 100%;
+}
+
+.buttons {
+  margin: 20px 0;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+}
+
+.details {
+  overflow-y: scroll;
+  padding: 20px 0;
+
+  pre {
+    font-family: monospace;
+    font-size: 12px;
+    line-height: 1.4;
+  }
+}

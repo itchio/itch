@@ -3,9 +3,6 @@ import React from "react";
 import NavigationBar from "renderer/basics/NavigationBar";
 import styles from "renderer/basics/FiltersContainer.module.css";
 
-// also the height in FiltersContainer.module.css
-export const filtersContainerHeight = 40;
-
 export const FiltersContainerDiv = ({
   className,
   ...rest

@@ -6,8 +6,9 @@ import React, { useEffect, useRef } from "react";
 import Cover from "renderer/basics/Cover";
 import { whenClickNavigates } from "renderer/helpers/whenClickNavigates";
 import { useAppDispatch } from "renderer/hooks/redux";
-import styled, * as styles from "renderer/styles";
 import { T } from "renderer/t";
+import shared from "renderer/shared.module.css";
+import styles from "./SearchResult.module.css";
 
 export type LocalSearchResultKind = "game" | "bundle" | "collection";
 
@@ -25,78 +26,6 @@ export interface LocalSearchSection {
   labelKey: string;
   results: LocalSearchResult[];
 }
-
-const SearchResultDiv = styled.div`
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  box-sizing: border-box;
-  height: 58px;
-  padding: 5px 8px;
-  padding-left: 12px;
-
-  flex-shrink: 0;
-
-  border-left: 1px solid transparent;
-
-  &.chosen {
-    background-color: ${(props) => props.theme.sidebarEntryFocusedBackground};
-    border-color: ${(props) => props.theme.accent};
-    cursor: pointer;
-  }
-
-  &:hover {
-    border-color: rgba(255, 255, 255, 0.5);
-    cursor: pointer;
-  }
-
-  .cover-container {
-    flex-shrink: 0;
-    width: 54px;
-
-    display: flex;
-    align-items: center;
-
-    .cover {
-      width: 100%;
-    }
-  }
-`;
-
-const SectionDiv = styled.div`
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-  justify-content: center;
-  min-width: 0;
-  line-height: 1.4;
-`;
-
-const TitleDiv = styled.div`
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-`;
-
-const Title = styled.span`
-  font-size: ${(props) => props.theme.fontSizes.smaller};
-  ${styles.singleLine};
-`;
-
-const ShortText = styled.span`
-  font-size: ${(props) => props.theme.fontSizes.smaller};
-  color: ${(props) => props.theme.secondaryText};
-  ${styles.singleLine};
-`;
-
-const IconPlaceholder = styled.div`
-  width: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: ${(props) => props.theme.secondaryText};
-  font-size: 24px;
-`;
 
 const iconForKind: Record<LocalSearchResultKind, string> = {
   game: "gamepad",
@@ -142,37 +71,46 @@ const SearchResult = ({ result, chosen, index, setSearchHighlight }: Props) => {
   };
 
   return (
-    <SearchResultDiv
+    <div
       ref={div}
-      className={classNames("search-result", { chosen })}
+      className={classNames(
+        "search-result",
+        styles.result,
+        chosen && styles.chosen
+      )}
       data-result-kind={result.kind}
       data-result-id={result.id}
       onMouseDown={onClick}
       onMouseMove={() => setSearchHighlight(index)}
     >
-      <SectionDiv>
-        <TitleDiv>
-          <Title>{result.title}</Title>
-        </TitleDiv>
-        {result.subtitle ? <ShortText>{T(result.subtitle)}</ShortText> : null}
-      </SectionDiv>
-      <div className="cover-container">
+      <div className={styles.text}>
+        <div className={shared.singleLine}>{result.title}</div>
+        {result.subtitle ? (
+          <div className={classNames(shared.singleLine, styles.subtitle)}>
+            {T(result.subtitle)}
+          </div>
+        ) : null}
+      </div>
+      <div className={styles.coverContainer}>
         {result.coverUrl ? (
           <Cover
             hover={false}
             showGifMarker={false}
-            className="cover"
+            className={styles.cover}
             gameId={result.kind === "game" ? result.id : 0}
             coverUrl={result.coverUrl}
             stillCoverUrl={result.stillCoverUrl}
           />
         ) : (
-          <IconPlaceholder
-            className={`icon icon-${iconForKind[result.kind]}`}
+          <div
+            className={classNames(
+              `icon icon-${iconForKind[result.kind]}`,
+              styles.placeholder
+            )}
           />
         )}
       </div>
-    </SearchResultDiv>
+    </div>
   );
 };
 

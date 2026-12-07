@@ -193,89 +193,12 @@ export { css, keyframes, createGlobalStyle, ThemeProvider, StyleSheetManager };
 // animations
 
 export const animations = {
-  enterLeft: keyframes`
-    0% {
-      opacity: 0;
-      transform: translateX(-20%);
-    }
-    100% {
-      opacity: 1;
-      transform: translateX(0%);
-    }
-  `,
-
-  fixedEnterTop: keyframes`
-    0% {
-      opacity: 0;
-      transform: translateY(-200px);
-    }
-    100% {
-      opacity: 1;
-      transform: translateY(0);
-    }
-  `,
-
-  fixedEnterBottom: keyframes`
-    0% {
-      opacity: 0;
-      transform: translateY(200px);
-    }
-    100% {
-      opacity: 1;
-      transform: translateY(0);
-    }
-  `,
-
-  fixedEnterLeft: keyframes`
-    0% {
-      opacity: 0;
-      transform: translateX(-200px);
-    }
-    100% {
-      opacity: 1;
-      transform: translateX(0);
-    }
-  `,
-
-  fixedEnterRight: keyframes`
-    0% {
-      opacity: 0;
-      transform: translateX(200px);
-    }
-    100% {
-      opacity: 1;
-      transform: translateX(0);
-    }
-  `,
-
   fadeIn: keyframes`
     0% {
       opacity: 0;
     }
     100% {
       opacity: 1;
-    }
-  `,
-
-  enterBottom: keyframes`
-    0% {
-      opacity: 0;
-      transform: translateY(25%);
-    }
-    100% {
-      opacity: 1;
-      transform: translateY(0%);
-    }
-  `,
-
-  loadBorder: keyframes`
-    0% {
-      border-image-slice: 0% 0% 10% 92%;
-      border-image-width: 0 0 2px 0;
-    }
-    100% {
-      border-image-slice: 0% 0% 10% 0%;
-      border-image-width: 0 0 2px 0;
     }
   `,
 };
@@ -286,73 +209,6 @@ export const animations = {
 export const squircle = (radius: string = "12px") => css`
   corner-shape: squircle;
   border-radius: ${radius};
-`;
-
-export const searchInput = css`
-  color: ${(props) => props.theme.secondaryTextHover};
-
-  ::-webkit-input-placeholder {
-    color: ${(props) => props.theme.inputPlaceholder};
-  }
-
-  background: none;
-  border: none;
-  width: 200px;
-  padding: 6px 10px 5px 22px;
-  height: 32px;
-  font-size: 14px;
-`;
-
-export const searchIcon = css`
-  position: absolute;
-  left: 10px;
-  bottom: 50%;
-  transform: translateY(50%);
-  font-size: 14px;
-  color: ${(props) => props.theme.secondaryText};
-  pointer-events: none;
-`;
-
-export const clickable = css`
-  filter: brightness(90%);
-
-  &:hover {
-    filter: brightness(110%);
-    cursor: pointer;
-  }
-
-  &:active {
-    transform: translateY(1px);
-  }
-`;
-
-const downloadProgressColorOut = "rgba(165, 165, 165, 0.47)";
-const downloadProgressColorInA = "rgba(255, 255, 255, .1)";
-const downloadProgressColorInB = "rgba(255, 255, 255, .4)";
-
-export const progress = css`
-  position: relative;
-  height: 3px;
-  width: 100%;
-
-  background: ${downloadProgressColorOut};
-  transition: background 1s;
-
-  .progress-inner {
-    position: absolute;
-    transition: width 0.51s linear;
-    left: 0;
-    top: 0;
-    bottom: 0;
-    background-color: ${(props) => props.theme.accent};
-    background-image: -webkit-repeating-linear-gradient(
-      -60deg,
-      ${downloadProgressColorInA} 0,
-      ${downloadProgressColorInA} 4px,
-      ${downloadProgressColorInB} 4px,
-      ${downloadProgressColorInB} 8px
-    );
-  }
 `;
 
 export const singleLine = css`

@@ -1,0 +1,88 @@
+@keyframes enterLeft {
+  0% {
+    opacity: 0;
+    transform: translateX(-20%);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0%);
+  }
+}
+
+.sidebar {
+  width: 240px;
+  background: var(--sidebar-background);
+  font-size: var(--font-size-sidebar);
+
+  animation: enterLeft 0.2s;
+
+  padding-bottom: 8px;
+
+  height: 100%;
+  flex-grow: 0;
+  flex-shrink: 0;
+
+  display: flex;
+  align-items: stretch;
+  flex-direction: column;
+}
+
+.windowControlsSpacer {
+  flex-shrink: 0;
+  -webkit-app-region: drag;
+}
+
+.items {
+  display: flex;
+  align-items: stretch;
+  flex-direction: column;
+
+  overflow: hidden;
+
+  &.noShrink {
+    flex-shrink: 0;
+  }
+}
+
+.section {
+  color: var(--ternary-text);
+
+  padding-left: 14px;
+  margin: 12px 0;
+
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+}
+
+.heading {
+  text-transform: uppercase;
+  font-weight: bold;
+}
+
+.link {
+  text-decoration: none;
+  font-size: 16px;
+  color: var(--secondary-text);
+
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+
+  &:hover {
+    color: var(--secondary-text-hover);
+  }
+
+  &.active {
+    color: var(--base-text);
+    font-weight: 400;
+  }
+
+  :global(.icon) {
+    font-size: 140%;
+  }
+}
+
+.indicator {
+  margin-left: auto;
+}

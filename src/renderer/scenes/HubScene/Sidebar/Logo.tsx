@@ -3,27 +3,11 @@ import { actions } from "common/actions";
 import React from "react";
 import { useAppDispatch, useAppSelector } from "renderer/hooks/redux";
 import modals from "renderer/modals";
-import styled, * as styles from "renderer/styles";
 import { ambientWind } from "common/util/navigation";
 import { isSecretClick } from "common/helpers/secret-click";
 import appWhiteLogo from "static/images/logos/app-white.svg";
-
-const LogoButton = styled.button.withConfig({
-  displayName: "LogoButton",
-})`
-  ${styles.resetButton};
-
-  text-align: center;
-  cursor: pointer;
-
-  margin-top: 10px;
-  height: 59px;
-
-  img {
-    width: 110px;
-    margin: 10px 0;
-  }
-`;
+import shared from "renderer/shared.module.css";
+import styles from "./Logo.module.css";
 
 const Logo = () => {
   const dispatch = useAppDispatch();
@@ -56,14 +40,14 @@ const Logo = () => {
   };
 
   return (
-    <LogoButton
+    <button
       type="button"
       title={appVersion}
-      className={classNames("logo-div")}
+      className={classNames(shared.resetButton, styles.logo)}
       onClick={onClick}
     >
       <img src={appWhiteLogo} />
-    </LogoButton>
+    </button>
   );
 };
 

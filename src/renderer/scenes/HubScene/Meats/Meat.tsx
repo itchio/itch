@@ -5,7 +5,6 @@ import LoadingCircle from "renderer/basics/LoadingCircle";
 import { useAppDispatch, useAppSelector } from "renderer/hooks/redux";
 import { useTab } from "renderer/hooks/useTab";
 import { MeatProps } from "renderer/scenes/HubScene/Meats/types";
-import styled from "renderer/styles";
 import { T, _ } from "renderer/t";
 import BrowserBar from "renderer/pages/BrowserPage/BrowserBar";
 import Page from "renderer/pages/common/Page";
@@ -33,43 +32,7 @@ import DownloadsPage from "renderer/pages/DownloadsPage";
 import PreferencesPage from "renderer/pages/PreferencesPage";
 import ScanInstallLocationsPage from "renderer/pages/ScanInstallLocationsPage";
 import UploadPage from "renderer/pages/UploadPage";
-
-const ErrorDiv = styled.div`
-  display: block;
-  overflow: hidden;
-  margin: 20px;
-  width: 100%;
-`;
-
-const ErrorContents = styled.div`
-  overflow-y: scroll;
-  max-height: fill-available;
-  padding: 20px 0;
-
-  pre {
-    font-family: monospace;
-    font-size: 12px;
-    line-height: 1.4;
-  }
-`;
-
-const ErrorHeader = styled.div`
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-`;
-
-const ErrorButtons = styled.div`
-  margin: 20px 0;
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-`;
-
-const ErrorSpacer = styled.div`
-  height: 1px;
-  width: 8px;
-`;
+import styles from "./Meat.module.css";
 
 interface MeatErrorProps {
   url: string | undefined;
@@ -99,31 +62,28 @@ const MeatError = ({ url, error, info, loading, onReload }: MeatErrorProps) => {
   };
 
   return (
-    <ErrorDiv>
-      <ErrorHeader>
-        <h3>itch has encountered a rendering error</h3>
-      </ErrorHeader>
+    <div className={styles.error}>
+      <h3>itch has encountered a rendering error</h3>
 
-      <ErrorButtons>
+      <div className={styles.buttons}>
         <Button icon="repeat" onClick={onReload}>
           {loading ? <LoadingCircle progress={-1} /> : "Reload"}
         </Button>
-        <ErrorSpacer />
         <Button icon="bug" onClick={onReportIssue}>
           {T(["menu.help.report_issue"])}
         </Button>
-      </ErrorButtons>
+      </div>
 
       <details>
         <summary>View details for nerds</summary>
-        <ErrorContents>
+        <div className={styles.details}>
           <pre>
             {error ? (error.stack ? error.stack : String(error)) : "(no error)"}
           </pre>
           <pre>{info ? info.componentStack : "(no component stack)"}</pre>
-        </ErrorContents>
+        </div>
       </details>
-    </ErrorDiv>
+    </div>
   );
 };
 

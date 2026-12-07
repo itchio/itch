@@ -1,0 +1,57 @@
+.search {
+  position: relative;
+  padding: 0px 8px;
+  margin: 16px 10px;
+  font-size: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(0, 0, 0, 0.3);
+
+  transition: border-color 0.4s;
+
+  &.open {
+    border-color: rgba(255, 255, 255, 0.4);
+  }
+}
+
+.input {
+  color: var(--secondary-text-hover);
+  background: none;
+  border: none;
+  width: 100%;
+  margin-left: 4px;
+  padding: 6px 10px 5px 22px;
+  height: 32px;
+  font-size: inherit;
+
+  &::-webkit-input-placeholder {
+    color: var(--input-placeholder);
+  }
+}
+
+.icon {
+  position: absolute;
+  left: 10px;
+  bottom: 50%;
+  transform: translateY(50%);
+  color: var(--secondary-text);
+  pointer-events: none;
+
+  &.loading {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    transition: opacity 0.2s;
+    left: 8px;
+  }
+
+  &.enterPending {
+    opacity: 0.5;
+  }
+}
+
+/* the results hang below the box without taking up room in the sidebar */
+.resultsAnchor {
+  position: relative;
+  height: 0;
+}

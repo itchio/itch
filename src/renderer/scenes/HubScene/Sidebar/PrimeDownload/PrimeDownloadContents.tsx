@@ -15,77 +15,15 @@ import { doAsync } from "renderer/helpers/doAsync";
 import { useAppDispatch, useAppSelector } from "renderer/hooks/redux";
 import { useButlerd } from "renderer/hooks/useButlerd";
 import { GameTitle } from "renderer/scenes/HubScene/Sidebar/PrimeDownload/GameTitle";
-import styled, * as styles from "renderer/styles";
 import { T } from "renderer/t";
 import LastPlayed from "renderer/basics/LastPlayed";
 import StandardGameCover from "renderer/pages/common/StandardGameCover";
 import { getCaveSummary } from "common/butlerd/utils";
-
-const CompactLastPlayed = styled(LastPlayed)`
-  max-width: 90%;
-  text-align: center;
-  line-height: 1.2;
-`;
+import classNames from "classnames";
+import shared from "renderer/shared.module.css";
+import styles from "./PrimeDownloadContents.module.css";
 
 type Kind = "download" | "task" | "recent";
-
-const TitleBlock = styled.div`
-  flex-shrink: 0;
-  height: 40px;
-  overflow: hidden;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-`;
-
-const EnormousIcon = styled(Icon)`
-  font-size: ${(props) => props.theme.fontSizes.enormous};
-`;
-
-const GameCover = styled(StandardGameCover)`
-  position: relative;
-  pointer-events: none;
-
-  overflow: hidden;
-  box-shadow: 0 0 4px rgba(0, 0, 0, 0.4);
-`;
-
-const PrimeDownloadButton = styled.button`
-  ${styles.resetButton};
-  ${styles.clickable};
-
-  margin: 20px auto;
-
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-`;
-
-const Overlay = styled.div`
-  background: rgba(0, 0, 0, 0.8);
-  position: absolute;
-
-  left: 0;
-  right: 0;
-  bottom: 0;
-  top: 0;
-
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: space-between;
-`;
-
-const ProgressContainer = styled.div`
-  height: 50px;
-  margin: 16px 0;
-
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-`;
 
 const CaveLastPlayed = ({ caveId, game }: { caveId: string; game: Game }) => {
   const profileId = useAppSelector((rs) => rs.profile.profile?.id);
@@ -103,7 +41,13 @@ const CaveLastPlayed = ({ caveId, game }: { caveId: string; game: Game }) => {
   if (!result?.cave) {
     return null;
   }
-  return <CompactLastPlayed cave={getCaveSummary(result.cave)} game={game} />;
+  return (
+    <LastPlayed
+      className={styles.lastPlayed}
+      cave={getCaveSummary(result.cave)}
+      game={game}
+    />
+  );
 };
 
 interface Props {
@@ -120,10 +64,10 @@ const Progress = ({ game, taskName, caveId, progress }: Props) => {
   if (taskName) {
     return (
       <>
-        <ProgressContainer>
-          <EnormousIcon icon={taskIcon(taskName)} />
-        </ProgressContainer>
-        <TitleBlock>{T(formatTask(taskName))}</TitleBlock>
+        <div className={styles.progress}>
+          <Icon className={styles.icon} icon={taskIcon(taskName)} />
+        </div>
+        <div className={styles.titleBlock}>{T(formatTask(taskName))}</div>
       </>
     );
   }
@@ -131,12 +75,12 @@ const Progress = ({ game, taskName, caveId, progress }: Props) => {
   if (caveId) {
     return (
       <>
-        <ProgressContainer>
-          <EnormousIcon icon="play2" />
-        </ProgressContainer>
-        <TitleBlock>
+        <div className={styles.progress}>
+          <Icon className={styles.icon} icon="play2" />
+        </div>
+        <div className={styles.titleBlock}>
           <CaveLastPlayed key={caveId} caveId={caveId} game={game} />
-        </TitleBlock>
+        </div>
       </>
     );
   }
@@ -144,22 +88,22 @@ const Progress = ({ game, taskName, caveId, progress }: Props) => {
   if (!progress) {
     return (
       <>
-        <ProgressContainer>
-          <EnormousIcon icon="stopwatch" />
-        </ProgressContainer>
-        <TitleBlock>{T(["grid.item.queued"])}</TitleBlock>
+        <div className={styles.progress}>
+          <Icon className={styles.icon} icon="stopwatch" />
+        </div>
+        <div className={styles.titleBlock}>{T(["grid.item.queued"])}</div>
       </>
     );
   }
 
   return (
     <>
-      <ProgressContainer>
+      <div className={styles.progress}>
         <LoadingCircle progress={progress.progress} huge />
-      </ProgressContainer>
-      <TitleBlock>
+      </div>
+      <div className={styles.titleBlock}>
         <DownloadProgressSpan {...progress} downloadsPaused={downloadsPaused} />
-      </TitleBlock>
+      </div>
     </>
   );
 };
@@ -212,20 +156,26 @@ const PrimeDownloadContents = (props: Props) => {
   };
 
   return (
-    <PrimeDownloadButton
+    <button
       type="button"
+      className={classNames(shared.resetButton, styles.button)}
       onClick={onMainClick}
       onContextMenu={onContextMenu}
     >
-      <GameCover game={game} showGifMarker={false} disableLink>
-        <Overlay>
-          <TitleBlock>
+      <StandardGameCover
+        className={styles.cover}
+        game={game}
+        showGifMarker={false}
+        disableLink
+      >
+        <div className={styles.overlay}>
+          <div className={styles.titleBlock}>
             <GameTitle title={game.title} />
-          </TitleBlock>
+          </div>
           <Progress {...props} />
-        </Overlay>
-      </GameCover>
-    </PrimeDownloadButton>
+        </div>
+      </StandardGameCover>
+    </button>
   );
 };
 
