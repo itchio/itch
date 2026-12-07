@@ -1,0 +1,37 @@
+.statusBar {
+  position: fixed;
+  transition: all 0.4s;
+  bottom: -60px;
+  opacity: 0;
+
+  left: 50%;
+  transform: translateX(-50%);
+
+  padding: 8px 12px;
+  z-index: 200;
+
+  font-size: var(--font-size-sidebar);
+
+  border-radius: 4px;
+  background: var(--accent);
+  border: 1px solid var(--light-accent);
+  box-shadow: 0 0 14px var(--sidebar-background);
+
+  &.active {
+    bottom: 15px;
+    opacity: 1;
+  }
+
+  :global(.icon) {
+    margin-right: 8px;
+  }
+
+  :global(.icon-cross) {
+    margin-left: 8px;
+    filter: brightness(90%);
+
+    &:hover {
+      filter: none;
+    }
+  }
+}

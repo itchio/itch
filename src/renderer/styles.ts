@@ -244,13 +244,6 @@ export const boxy = css`
   overflow: hidden;
 `;
 
-export const windowBorder = css`
-  border: 1px solid ${(props) => props.theme.windowBorder};
-  border-radius: 2px;
-`;
-
-// same surface as the secondary <Button> (Button.module.css), which reads
-// these theme colors as css variables
 export const secondaryButtonSurface = css`
   background-color: ${(props) => props.theme.secondaryButtonBackground};
   border-color: ${(props) => props.theme.secondaryButtonBorder};

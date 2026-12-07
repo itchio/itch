@@ -1,0 +1,21 @@
+.layout {
+  background: var(--base-background);
+  color: var(--base-text);
+  font-size: var(--font-size-base-text);
+
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+
+  &:not(.maximized) {
+    border: 1px solid var(--window-border);
+    border-radius: 2px;
+  }
+
+  &,
+  input {
+    font-family: LatoWeb, sans-serif;
+  }
+}

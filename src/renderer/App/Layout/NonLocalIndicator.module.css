@@ -1,0 +1,14 @@
+.indicator {
+  position: absolute;
+  left: 50%;
+  bottom: 8px;
+  transform: translateX(-50%);
+  background: rgba(0, 0, 0, 0.4);
+  color: var(--secondary-text-hover);
+  box-shadow: 0 0 2px var(--base-background);
+  border: 1px solid var(--secondary-text);
+  border-radius: 1px;
+  font-size: 16px;
+  padding: 6px;
+  pointer-events: none;
+}

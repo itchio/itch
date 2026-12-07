@@ -6,38 +6,10 @@ import {
 import React from "react";
 import ReactHintFactory from "react-hint";
 import { useIntl } from "react-intl";
-import styled from "renderer/styles";
 import { TString } from "renderer/t";
+import styles from "./HintTooltip.module.css";
 
 const ReactHint = ReactHintFactory(React);
-
-const ReactHintContainer = styled.div`
-  pointer-events: none;
-
-  .react-hint__content {
-    padding: 5px;
-    border-radius: 2px;
-    background: ${(props) => props.theme.tooltipBackground};
-    color: ${(props) => props.theme.tooltipText};
-    font-size: 90%;
-  }
-
-  .react-hint--top:after {
-    border-top-color: ${(props) => props.theme.tooltipBackground};
-  }
-
-  .react-hint--left:after {
-    border-left-color: ${(props) => props.theme.tooltipBackground};
-  }
-
-  .react-hint--right:after {
-    border-right-color: ${(props) => props.theme.tooltipBackground};
-  }
-
-  .react-hint--bottom:after {
-    border-bottom-color: ${(props) => props.theme.tooltipBackground};
-  }
-`;
 
 /**
  * Renders `data-rh` tooltips for elements near its mount point. Mounted
@@ -80,9 +52,9 @@ const HintTooltip = () => {
   };
 
   return (
-    <ReactHintContainer>
+    <div className={styles.container}>
       <ReactHint events onRenderContent={renderContent} />
-    </ReactHintContainer>
+    </div>
   );
 };
 

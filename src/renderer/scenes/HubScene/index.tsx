@@ -15,6 +15,5 @@ const HubScene = () => {
   );
 };
 
-// Layout renders again on window focus and when modals open, none of
-// which changes anything in here
+// Layout renders again when modals open, which changes nothing in here
 export default React.memo(HubScene);
