@@ -1,0 +1,127 @@
+.planInstall {
+  min-width: 800px;
+  max-width: 800px;
+  min-height: 500px;
+  max-height: 500px;
+  display: flex;
+  flex-direction: column;
+}
+
+.game {
+  width: 100%;
+  position: relative;
+}
+
+.moreActions {
+  position: absolute;
+  top: 8px;
+  right: 10px;
+
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 0.4em;
+
+  font-size: var(--font-size-base-text);
+  color: var(--secondary-text);
+  transition: color 0.2s;
+
+  &:hover {
+    color: var(--secondary-text-hover);
+  }
+}
+
+/* the icon font only has a vertical "more" glyph, so rotate it */
+.moreActionsIcon {
+  transform: rotate(90deg);
+}
+
+.selectGroup {
+  width: 100%;
+  display: flex;
+  flex-direction: row;
+  justify-content: flex-start;
+  align-items: center;
+
+  padding: 0.4em 0;
+}
+
+.selectHeader {
+  width: 150px;
+}
+
+.error {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 1em;
+}
+
+.errorMessage {
+  flex-grow: 1;
+  line-height: 1.4;
+  color: var(--error);
+  font-size: var(--font-size-base-text);
+}
+
+.errorButtons {
+  flex-shrink: 0;
+}
+
+.adoptHint {
+  margin-top: 0.6em;
+  line-height: 1.4;
+  color: var(--secondary-text);
+  font-size: var(--font-size-base-text);
+}
+
+.noCompatible {
+  flex-grow: 1;
+  line-height: 1.4;
+  margin-right: 1em;
+  color: var(--secondary-text);
+  font-size: var(--font-size-base-text);
+}
+
+.caution {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 4px;
+  background: rgb(from var(--caution) r g b / 0.12);
+  border: 1px solid rgb(from var(--caution) r g b / 0.35);
+  color: var(--base-text);
+  line-height: 1.45;
+}
+
+.cautionIcon {
+  color: hsl(from var(--caution) h s calc(l + 8));
+  /* nudge the icon to sit on the cap line of the first text line */
+  margin-top: 2px;
+  font-size: 110%;
+}
+
+.sizes {
+  td {
+    line-height: 2.5;
+    padding-right: 0.4em;
+  }
+
+  strong {
+    font-weight: bold;
+  }
+}
+
+.sizeLabel {
+  color: var(--secondary-text);
+}
+
+.low {
+  color: var(--error);
+}
+
+.diskSpaceIcon {
+  margin-left: 8px;
+}

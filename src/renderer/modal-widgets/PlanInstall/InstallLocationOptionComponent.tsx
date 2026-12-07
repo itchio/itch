@@ -3,8 +3,10 @@ import { fileSize } from "common/format/filesize";
 import { LocalizedString } from "common/types";
 import Icon from "renderer/basics/Icon";
 import { OptionComponentProps } from "renderer/basics/SimpleSelect/DefaultOptionComponent";
-import { SelectValueDiv } from "renderer/modal-widgets/PlanInstall/select-common";
 import { T } from "renderer/t";
+import classNames from "classnames";
+import shared from "renderer/shared.module.css";
+import styles from "./SelectValue.module.css";
 
 export const InstallLocationOptionAdd = "_add";
 
@@ -21,22 +23,27 @@ export default function InstallLocationOptionComponent(
   const l = props.option.location;
   if (!l) {
     return (
-      <SelectValueDiv>
+      <div className={styles.selectValue}>
         <Icon icon="plus" />
-        <div className="title">{T(props.option.label)}</div>
-      </SelectValueDiv>
+        <div className={classNames(shared.singleLine, styles.title)}>
+          {T(props.option.label)}
+        </div>
+      </div>
     );
   }
 
   return (
-    <SelectValueDiv>
+    <div className={styles.selectValue}>
       <Icon icon="folder-open" />
-      <div className="title" title={l.path}>
+      <div
+        className={classNames(shared.singleLine, styles.title)}
+        title={l.path}
+      >
         {l.path}
       </div>
       {l.sizeInfo ? (
-        <div className="tag">{fileSize(l.sizeInfo.freeSize)}</div>
+        <div className={styles.tag}>{fileSize(l.sizeInfo.freeSize)}</div>
       ) : null}
-    </SelectValueDiv>
+    </div>
   );
 }

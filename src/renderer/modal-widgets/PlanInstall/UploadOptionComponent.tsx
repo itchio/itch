@@ -1,4 +1,3 @@
-import classNames from "classnames";
 import { OptionComponentProps } from "renderer/basics/SimpleSelect/DefaultOptionComponent";
 import UploadIcon from "renderer/basics/UploadIcon";
 import Icon from "renderer/basics/Icon";
@@ -7,11 +6,13 @@ import {
   formatUploadTitle,
 } from "common/format/upload";
 import { fileSize } from "common/format/filesize";
-import { SelectValueDiv } from "renderer/modal-widgets/PlanInstall/select-common";
 import { Upload } from "common/butlerd/messages";
 import { LocalizedString } from "common/types";
 import { T } from "renderer/t";
 import PlatformIcon from "renderer/basics/PlatformIcons/PlatformIcon";
+import classNames from "classnames";
+import shared from "renderer/shared.module.css";
+import styles from "./SelectValue.module.css";
 
 export interface UploadOption {
   value: number | string;
@@ -31,10 +32,12 @@ export default function UploadOptionComponent(
   const { option } = props;
   if (option.isAction) {
     return (
-      <SelectValueDiv className="action">
-        <Icon icon="plus" className="action-glyph" />
-        <div className="title">{T(option.label)}</div>
-      </SelectValueDiv>
+      <div className={classNames(styles.selectValue, styles.action)}>
+        <Icon icon="plus" className={styles.actionGlyph} />
+        <div className={classNames(shared.singleLine, styles.title)}>
+          {T(option.label)}
+        </div>
+      </div>
     );
   }
   const u = option.upload;
@@ -43,21 +46,27 @@ export default function UploadOptionComponent(
     return null;
   }
   return (
-    <SelectValueDiv
-      className={classNames({ incompatible: props.option.incompatible })}
+    <div
+      className={classNames(
+        styles.selectValue,
+        props.option.incompatible && styles.incompatible
+      )}
     >
       {props.option.incompatible ? (
-        <Icon icon="warning" className="warning-glyph" />
+        <Icon icon="warning" className={styles.warningGlyph} />
       ) : null}
       <UploadIcon upload={u} />
-      <div className="title" title={formatUploadTitle(u)}>
+      <div
+        className={classNames(shared.singleLine, styles.title)}
+        title={formatUploadTitle(u)}
+      >
         {formatUploadTitleFancy(u)}
       </div>
       <PlatformIcon target={u} field="windows" />
       <PlatformIcon target={u} field="linux" />
       <PlatformIcon target={u} field="osx" />
-      {u.size > 0 ? <div className="tag">{fileSize(u.size)}</div> : null}
-      {u.demo ? <div className="tag">demo</div> : null}
-    </SelectValueDiv>
+      {u.size > 0 ? <div className={styles.tag}>{fileSize(u.size)}</div> : null}
+      {u.demo ? <div className={styles.tag}>demo</div> : null}
+    </div>
   );
 }

@@ -1,6 +1,5 @@
 import { asError, asRequestError, getErrorStack } from "common/butlerd/errors";
 import classNames from "classnames";
-import { lighten, transparentize } from "polished";
 import uuid from "common/util/uuid";
 import { actions } from "common/actions";
 import * as messages from "common/butlerd/messages";
@@ -50,156 +49,11 @@ import { FilterSpacer } from "renderer/pages/common/SortsAndFilters";
 import StandardGameCover from "renderer/pages/common/StandardGameCover";
 import StandardGameDesc from "renderer/pages/common/StandardGameDesc";
 import { Box, BoxInner } from "renderer/pages/PageStyles/boxes";
-import styled, * as styles from "renderer/styles";
 import { T, TString, _ } from "renderer/t";
 import { recordingLogger } from "common/logger";
 import { hookLogging } from "common/helpers/bridge";
-
-const DiskSpaceIcon = styled(Icon)`
-  margin-left: 8px;
-`;
-
-const ErrorContainer = styled.div`
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-`;
-
-const ErrorButtons = styled.div`
-  flex-shrink: 0;
-`;
-
-const ErrorParagraph = styled.div`
-  flex-grow: 1;
-  line-height: 1.4;
-  margin-right: 1em;
-  color: ${(props) => props.theme.error};
-  font-size: ${(props) => props.theme.fontSizes.baseText};
-`;
-
-const WideBox = styled(Box)`
-  width: 100%;
-  position: relative;
-`;
-
-const MoreActionsButton = styled.button`
-  ${styles.resetButton};
-
-  position: absolute;
-  top: 8px;
-  right: 10px;
-
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  gap: 0.4em;
-
-  font-size: ${(props) => props.theme.fontSizes.baseText};
-  color: ${(props) => props.theme.secondaryText};
-  transition: color 0.2s;
-
-  &:hover {
-    color: ${(props) => props.theme.secondaryTextHover};
-  }
-
-  /* the icon font only has a vertical "more" glyph, so rotate it */
-  .icon {
-    transform: rotate(90deg);
-  }
-`;
-
-const SizeTable = styled.table`
-  td {
-    line-height: 2.5;
-    padding-right: 0.4em;
-
-    &.low {
-      color: ${(props) => props.theme.error};
-    }
-
-    &.desc {
-      color: ${(props) => props.theme.secondaryText};
-    }
-
-    strong {
-      font-weight: bold;
-    }
-
-    i {
-      font-size: 80%;
-      opacity: 0.6;
-    }
-  }
-`;
-
-const PlanInstallDiv = styled(ModalWidgetDiv)`
-  min-width: 800px;
-  max-width: 800px;
-  min-height: 500px;
-  max-height: 500px;
-  display: flex;
-  flex-direction: column;
-`;
-
-const SelectGroup = styled.div`
-  width: 100%;
-  display: flex;
-  flex-direction: row;
-  justify-content: flex-start;
-  align-items: center;
-
-  padding: 0.4em 0;
-`;
-
-const SelectHeader = styled.h3`
-  width: 150px;
-`;
-
-const StyledSelect = styled.select`
-  flex-grow: 1;
-  padding: 0.4em;
-  border: 1px solid ${(props) => props.theme.filterBorder};
-  border-radius: 3px;
-  color: ${(props) => props.theme.baseText};
-
-  background: rgba(0, 0, 0, 0.1);
-  font-size: ${(props) => props.theme.fontSizes.large};
-`;
-
-const AdoptHintParagraph = styled.div`
-  margin-top: 0.6em;
-  line-height: 1.4;
-  color: ${(props) => props.theme.secondaryText};
-  font-size: ${(props) => props.theme.fontSizes.baseText};
-`;
-
-const NoCompatibleParagraph = styled.div`
-  flex-grow: 1;
-  line-height: 1.4;
-  margin-right: 1em;
-  color: ${(props) => props.theme.secondaryText};
-  font-size: ${(props) => props.theme.fontSizes.baseText};
-`;
-
-const CautionCallout = styled.div`
-  display: flex;
-  flex-direction: row;
-  align-items: flex-start;
-  gap: 12px;
-  padding: 12px 14px;
-  border-radius: 4px;
-  background: ${(props) => transparentize(0.88, props.theme.caution)};
-  border: 1px solid ${(props) => transparentize(0.65, props.theme.caution)};
-  color: ${(props) => props.theme.baseText};
-  line-height: 1.45;
-
-  .icon {
-    color: ${(props) => lighten(0.08, props.theme.caution)};
-    /* Nudge the icon to sit on the cap line of the first text line. */
-    margin-top: 2px;
-    font-size: 110%;
-  }
-`;
+import shared from "renderer/shared.module.css";
+import styles from "./PlanInstall.module.css";
 
 /** pseudo-option value for the "Other downloads" group header */
 const OtherDownloadsHeader = "header:other-downloads";
@@ -256,18 +110,18 @@ const PlanError = ({
     asRequestError(error)?.rpcError.code === Code.UnsupportedHost;
   return (
     <>
-      <ErrorContainer>
-        <ErrorParagraph>
+      <div className={styles.error}>
+        <div className={styles.errorMessage}>
           <Icon icon="error" /> {T(formatError(error))}
-        </ErrorParagraph>
-        <ErrorButtons>
+        </div>
+        <div className={styles.errorButtons}>
           <Button label={T(["grid.item.view_details"])} onClick={onShowError} />
-        </ErrorButtons>
-      </ErrorContainer>
+        </div>
+      </div>
       {unsupportedHost ? (
-        <AdoptHintParagraph>
+        <div className={styles.adoptHint}>
           {T(_("plan_install.adopt_hint"))}
-        </AdoptHintParagraph>
+        </div>
       ) : null}
     </>
   );
@@ -289,27 +143,31 @@ const Sizes = ({
   const haveEnoughSpace = requiredSpace <= freeSpace;
 
   return (
-    <SizeTable>
+    <table className={styles.sizes}>
       <tbody>
         <tr>
-          <td className="desc">{T(_("plan_install.disk_space_required"))}</td>
+          <td className={styles.sizeLabel}>
+            {T(_("plan_install.disk_space_required"))}
+          </td>
           <td>
             <strong>{requiredSpace > 0 ? fileSize(requiredSpace) : "?"}</strong>
           </td>
         </tr>
         <tr>
-          <td className="desc">{T(_("plan_install.disk_space_available"))}</td>
-          <td className={classNames({ low: !haveEnoughSpace })}>
+          <td className={styles.sizeLabel}>
+            {T(_("plan_install.disk_space_available"))}
+          </td>
+          <td className={classNames(!haveEnoughSpace && styles.low)}>
             <strong>{freeSpace >= 0 ? fileSize(freeSpace) : "?"}</strong>
             {haveEnoughSpace ? (
-              <DiskSpaceIcon icon="checkmark" />
+              <Icon className={styles.diskSpaceIcon} icon="checkmark" />
             ) : (
-              <DiskSpaceIcon icon="warning" />
+              <Icon className={styles.diskSpaceIcon} icon="warning" />
             )}
           </td>
         </tr>
       </tbody>
-    </SizeTable>
+    </table>
   );
 };
 
@@ -338,32 +196,32 @@ const PlanDetails = ({
   const hasIncompatible = (incompatibleUploads?.length ?? 0) > 0;
   if (noCompatible && !hasIncompatible) {
     return (
-      <ErrorContainer>
-        <ErrorParagraph>
+      <div className={styles.error}>
+        <div className={styles.errorMessage}>
           <Icon icon="error" /> {T(_("plan_install.no_available_downloads"))}
-        </ErrorParagraph>
-      </ErrorContainer>
+        </div>
+      </div>
     );
   }
   if (noCompatible && !pickedUpload) {
     // the "show all downloads" affordance lives in the upload dropdown itself
     return (
-      <NoCompatibleParagraph>
+      <div className={styles.noCompatible}>
         {T(
           _("plan_install.no_compatible_downloads", {
             platform: formatPlatform(systemPlatform),
           })
         )}
-      </NoCompatibleParagraph>
+      </div>
     );
   }
   return (
     <>
       {pickedIsIncompatible && pickedUpload ? (
-        <CautionCallout>
-          <Icon icon="warning" />
+        <div className={styles.caution}>
+          <Icon className={styles.cautionIcon} icon="warning" />
           <span>{T(incompatibleWarning(pickedUpload, systemPlatform))}</span>
-        </CautionCallout>
+        </div>
       ) : null}
       {infoBusy ? (
         <ComputingSpace />
@@ -699,25 +557,27 @@ const PlanInstall = ({ modal }: Props) => {
   };
 
   return (
-    <PlanInstallDiv>
-      <WideBox>
+    <ModalWidgetDiv className={styles.planInstall}>
+      <Box className={styles.game}>
         <BoxInner>
           <StandardGameCover game={game} showAdoptInstall disableLink />
           <FilterSpacer />
           <StandardGameDesc game={game} disableLink />
           <FilterSpacer />
         </BoxInner>
-        <MoreActionsButton
+        <button
           type="button"
-          className="plan-install--more-actions"
+          className={classNames(shared.resetButton, styles.moreActions)}
           onClick={onMoreActions}
         >
-          <Icon icon="more_vert" />
+          <Icon className={styles.moreActionsIcon} icon="more_vert" />
           {T(_("plan_install.more_actions"))}
-        </MoreActionsButton>
-      </WideBox>
-      <SelectGroup>
-        <SelectHeader>{T(_("plan_install.select_upload"))}</SelectHeader>
+        </button>
+      </Box>
+      <div className={styles.selectGroup}>
+        <h3 className={styles.selectHeader}>
+          {T(_("plan_install.select_upload"))}
+        </h3>
         <SimpleSelect
           onChange={onUploadChange}
           value={uploadOptions.find((o) => o.value === pickedUploadId)}
@@ -725,11 +585,11 @@ const PlanInstall = ({ modal }: Props) => {
           OptionComponent={UploadOptionComponent}
           isLoading={busy}
         />
-      </SelectGroup>
-      <SelectGroup>
-        <SelectHeader>
+      </div>
+      <div className={styles.selectGroup}>
+        <h3 className={styles.selectHeader}>
           {T(_("plan_install.select_install_location"))}
-        </SelectHeader>
+        </h3>
         <SimpleSelect
           onChange={onInstallLocationChange}
           value={locationOptions.find(
@@ -738,7 +598,7 @@ const PlanInstall = ({ modal }: Props) => {
           options={locationOptions}
           OptionComponent={InstallLocationOptionComponent}
         />
-      </SelectGroup>
+      </div>
 
       <Filler />
       {busy ? (
@@ -775,7 +635,7 @@ const PlanInstall = ({ modal }: Props) => {
             : T(["grid.item.install"])}
         </Button>
       </ModalButtons>
-    </PlanInstallDiv>
+    </ModalWidgetDiv>
   );
 };
 

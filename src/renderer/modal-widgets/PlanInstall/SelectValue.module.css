@@ -1,0 +1,48 @@
+.selectValue {
+  display: flex;
+  flex-flow: row nowrap;
+  align-items: center;
+  /* allow the row to shrink inside the option/value wrapper so a long
+     title can ellipsize instead of overflowing or wrapping */
+  min-width: 0;
+  gap: 0.5em;
+
+  /* everything (icons, size tags) keeps its size; only the title
+     gives way, so the filename truncates while the metadata stays visible */
+  > * {
+    flex-shrink: 0;
+  }
+
+  .title {
+    font-size: 90%;
+    flex-shrink: 1;
+  }
+
+  &.incompatible {
+    color: var(--secondary-text);
+
+    :global(.icon) {
+      opacity: 0.7;
+    }
+
+    .warningGlyph {
+      color: var(--caution);
+      opacity: 1;
+    }
+  }
+
+  &.action {
+    color: var(--secondary-text);
+  }
+}
+
+.tag {
+  color: var(--secondary-text);
+  text-shadow: none;
+  font-size: 80%;
+}
+
+.actionGlyph {
+  opacity: 0.8;
+  font-size: 90%;
+}
