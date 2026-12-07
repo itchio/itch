@@ -16,6 +16,9 @@ import mime from "mime-types";
 import { join, resolve, sep } from "path";
 
 const registeredSessions = new Set<Session>();
+// sessions whose responses carry COOP/COEP, set on each launch since a
+// game update can change whether it needs them
+const crossOriginIsolatedSessions = new Set<Session>();
 const WEBGAME_PROTOCOL = "itch-cave";
 
 const logger = mainLogger.child(__filename);
@@ -38,8 +41,15 @@ function detectGzip(filePath: string): boolean {
 
 export async function registerItchCaveProtocol(
   gameSession: Session,
-  fileRoot: string
+  fileRoot: string,
+  crossOriginIsolated: boolean
 ) {
+  if (crossOriginIsolated) {
+    crossOriginIsolatedSessions.add(gameSession);
+  } else {
+    crossOriginIsolatedSessions.delete(gameSession);
+  }
+
   if (registeredSessions.has(gameSession)) {
     return;
   }
@@ -119,6 +129,13 @@ export async function registerItchCaveProtocol(
         "content-type": contentType,
         "access-control-allow-origin": "*",
       };
+
+      if (crossOriginIsolatedSessions.has(gameSession)) {
+        // credentialless still lets the game load cross-origin resources
+        // that lack a Cross-Origin-Resource-Policy header
+        headers["cross-origin-opener-policy"] = "same-origin";
+        headers["cross-origin-embedder-policy"] = "credentialless";
+      }
 
       // Only set content-length for non-compressed files since we don't
       // know the decompressed size ahead of time
