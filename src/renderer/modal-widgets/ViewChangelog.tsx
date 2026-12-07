@@ -9,8 +9,9 @@ import Markdown from "renderer/basics/Markdown";
 import env from "renderer/env";
 import { useAppDispatch } from "renderer/hooks/redux";
 import { ModalWidgetDiv } from "renderer/modal-widgets/styles";
-import styled from "renderer/styles";
 import { Tab, TabList, TabPanel, Tabs } from "react-tabs";
+import classNames from "classnames";
+import styles from "./ViewChangelog.module.css";
 
 type RepoKey = "itch" | "butler" | "itchSetup";
 
@@ -73,22 +74,22 @@ const emptyRepoState = (): RepoState => ({
 
 function LoadingState() {
   return (
-    <LoadingList>
-      <LoadingCard>
-        <LoadingLine className="line-lg" />
-        <LoadingLine className="line-sm" />
-        <LoadingLine className="line-md" />
-      </LoadingCard>
-      <LoadingCard>
-        <LoadingLine className="line-lg" />
-        <LoadingLine className="line-sm" />
-        <LoadingLine className="line-md" />
-      </LoadingCard>
-      <LoadingCard>
-        <LoadingLine className="line-lg" />
-        <LoadingLine className="line-sm" />
-      </LoadingCard>
-    </LoadingList>
+    <div className={styles.loadingList}>
+      <div className={styles.loadingCard}>
+        <div className={classNames(styles.loadingLine, styles.large)} />
+        <div className={classNames(styles.loadingLine, styles.small)} />
+        <div className={classNames(styles.loadingLine, styles.medium)} />
+      </div>
+      <div className={styles.loadingCard}>
+        <div className={classNames(styles.loadingLine, styles.large)} />
+        <div className={classNames(styles.loadingLine, styles.small)} />
+        <div className={classNames(styles.loadingLine, styles.medium)} />
+      </div>
+      <div className={styles.loadingCard}>
+        <div className={classNames(styles.loadingLine, styles.large)} />
+        <div className={classNames(styles.loadingLine, styles.small)} />
+      </div>
+    </div>
   );
 }
 
@@ -101,245 +102,6 @@ function hasDistinctReleaseTag(title: string, tagName: string): boolean {
 function normalizeReleaseLabel(value: string): string {
   return value.trim().replace(/\s+/g, " ").toLowerCase();
 }
-
-const ChangelogDialog = styled(ModalWidgetDiv)`
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  overflow: hidden;
-  width: clamp(700px, 86vw, 980px);
-  height: clamp(460px, 70vh, 780px);
-
-  .react-tabs {
-    min-height: 0;
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-  }
-
-  .react-tabs__tab-panel {
-    display: none;
-  }
-
-  .react-tabs__tab-panel--selected {
-    display: flex;
-    flex-direction: column;
-    flex: 1;
-    min-height: 0;
-  }
-`;
-
-const HeaderBar = styled.div`
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px;
-  padding: 8px 2px 10px;
-`;
-
-const HeaderMeta = styled.div`
-  h2 {
-    margin: 0;
-    font-size: ${(props) => props.theme.fontSizes.large};
-  }
-
-  p {
-    margin: 4px 0 0;
-    font-size: ${(props) => props.theme.fontSizes.small};
-    color: ${(props) => props.theme.secondaryText};
-  }
-`;
-
-const ChangelogContainer = styled.div`
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  padding-right: 4px;
-
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-`;
-
-const ReleaseSection = styled.section`
-  padding: 12px 14px 14px;
-  border: 1px solid ${(props) => props.theme.prefBorder};
-  border-left-width: 3px;
-  border-left-color: ${(props) => props.theme.accent};
-  background: ${(props) => props.theme.sidebarBackground};
-`;
-
-const ReleaseHeader = styled.div`
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 10px;
-  margin-bottom: 10px;
-`;
-
-const TitleBlock = styled.div`
-  min-width: 0;
-
-  h3 {
-    margin: 0;
-    font-size: ${(props) => props.theme.fontSizes.modal};
-    font-weight: bold;
-  }
-`;
-
-const MetaBlock = styled.div`
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: 3px;
-
-  .tag {
-    color: ${(props) => props.theme.secondaryText};
-    font-size: ${(props) => props.theme.fontSizes.small};
-    white-space: nowrap;
-  }
-
-  time {
-    color: ${(props) => props.theme.secondaryText};
-    font-size: ${(props) => props.theme.fontSizes.small};
-    white-space: nowrap;
-  }
-`;
-
-const ReleaseBody = styled.div`
-  line-height: 1.45;
-
-  h1,
-  h2,
-  h3,
-  h4 {
-    margin: 12px 0 8px;
-    font-size: ${(props) => props.theme.fontSizes.large};
-    font-weight: bold;
-  }
-
-  p {
-    margin: 8px 0;
-  }
-
-  ul,
-  ol {
-    margin: 8px 0 10px;
-    padding-left: 20px;
-  }
-
-  ul {
-    list-style: disc;
-  }
-
-  ol {
-    list-style: decimal;
-  }
-
-  li {
-    margin: 4px 0;
-  }
-
-  pre {
-    margin: 10px 0;
-    padding: 10px;
-    overflow: auto;
-    border: 1px solid ${(props) => props.theme.prefBorder};
-    background: rgba(0, 0, 0, 0.25);
-    white-space: pre-wrap;
-  }
-
-  code {
-    font-family: monospace;
-    background: rgba(0, 0, 0, 0.3);
-    padding: 1px 4px;
-    border-radius: 3px;
-  }
-
-  a {
-    text-decoration: underline;
-  }
-
-  img,
-  table {
-    max-width: 100%;
-  }
-
-  th,
-  td {
-    border: 1px solid ${(props) => props.theme.prefBorder};
-    padding: 4px 8px;
-  }
-
-  th {
-    font-weight: bold;
-  }
-
-  blockquote {
-    margin: 8px 0;
-    padding: 4px 12px;
-    border-left: 3px solid ${(props) => props.theme.prefBorder};
-    color: ${(props) => props.theme.secondaryText};
-  }
-`;
-
-const EmptyBody = styled.p`
-  margin: 0;
-  font-style: italic;
-  color: ${(props) => props.theme.secondaryText};
-`;
-
-const AllReleasesLink = styled.div`
-  text-align: center;
-  padding: 12px 0;
-`;
-
-const StatusPanel = styled.div`
-  border: 1px solid ${(props) => props.theme.prefBorder};
-  background: ${(props) => props.theme.sidebarBackground};
-  padding: 16px;
-
-  h3 {
-    margin: 0 0 6px;
-    font-size: ${(props) => props.theme.fontSizes.large};
-  }
-
-  p {
-    margin: 0 0 12px;
-    color: ${(props) => props.theme.secondaryText};
-  }
-`;
-
-const LoadingList = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-`;
-
-const LoadingCard = styled.div`
-  border: 1px solid ${(props) => props.theme.prefBorder};
-  background: ${(props) => props.theme.sidebarBackground};
-  padding: 14px;
-`;
-
-const LoadingLine = styled.div`
-  height: 10px;
-  border-radius: 3px;
-  margin: 8px 0;
-  background: rgba(255, 255, 255, 0.08);
-
-  &.line-lg {
-    width: 70%;
-  }
-
-  &.line-md {
-    width: 55%;
-  }
-
-  &.line-sm {
-    width: 35%;
-  }
-`;
 
 async function fetchReleases(repoKey: RepoKey): Promise<GitHubRelease[]> {
   const perPage = repoKey === "itch" ? 30 : 10;
@@ -376,14 +138,14 @@ const Release = ({
   const title = (release.name || release.tag_name || "").trim();
 
   return (
-    <ReleaseSection>
-      <ReleaseHeader>
-        <TitleBlock>
+    <section className={styles.release}>
+      <div className={styles.releaseHeader}>
+        <div className={styles.releaseTitle}>
           <h3>{title}</h3>
-        </TitleBlock>
-        <MetaBlock>
+        </div>
+        <div className={styles.releaseMeta}>
           {hasDistinctReleaseTag(title, release.tag_name) ? (
-            <span className="tag">{release.tag_name}</span>
+            <span className={styles.tag}>{release.tag_name}</span>
           ) : null}
           <time>
             {new Date(release.published_at).toLocaleDateString(undefined, {
@@ -392,16 +154,16 @@ const Release = ({
               day: "numeric",
             })}
           </time>
-        </MetaBlock>
-      </ReleaseHeader>
+        </div>
+      </div>
       {release.body ? (
-        <ReleaseBody>
+        <div className={styles.releaseBody}>
           <Markdown source={release.body} externalLinks repoUrl={repoUrl} />
-        </ReleaseBody>
+        </div>
       ) : (
-        <EmptyBody>This release has no notes.</EmptyBody>
+        <p className={styles.emptyBody}>This release has no notes.</p>
       )}
-    </ReleaseSection>
+    </section>
   );
 };
 
@@ -428,20 +190,20 @@ const RepoPanel = ({
 
   if (error) {
     return (
-      <StatusPanel>
+      <div className={styles.status}>
         <h3>Could not load changelog</h3>
         <p>{error}</p>
         <Button label="Retry" onClick={onRetry} />
-      </StatusPanel>
+      </div>
     );
   }
 
   if (releases.length === 0) {
     return (
-      <StatusPanel>
+      <div className={styles.status}>
         <h3>No releases found</h3>
         <p>GitHub returned no published releases for {repoConfig.label}.</p>
-      </StatusPanel>
+      </div>
     );
   }
 
@@ -454,12 +216,12 @@ const RepoPanel = ({
           repoUrl={repoConfig.repoUrl}
         />
       ))}
-      <AllReleasesLink>
+      <div className={styles.allReleases}>
         <Link
           onClick={onOpenReleasesPage}
           label="See all release notes on GitHub"
         />
-      </AllReleasesLink>
+      </div>
     </>
   );
 };
@@ -525,7 +287,7 @@ const ViewChangelog = () => {
   };
 
   return (
-    <ChangelogDialog>
+    <ModalWidgetDiv className={styles.dialog}>
       <Tabs
         selectedIndex={repoOrder.indexOf(activeTab)}
         onSelect={onTabSelected}
@@ -536,31 +298,31 @@ const ViewChangelog = () => {
           ))}
         </TabList>
 
-        <HeaderBar>
-          <HeaderMeta>
+        <div className={styles.headerBar}>
+          <div className={styles.headerMeta}>
             <h2>Recent releases</h2>
             <p>{repoConfigs[activeTab].description}</p>
-          </HeaderMeta>
+          </div>
           <Link
             onClick={() => openReleasesPage(activeTab)}
             label="Open on GitHub"
           />
-        </HeaderBar>
+        </div>
 
         {repoOrder.map((repoKey) => (
           <TabPanel key={repoKey}>
-            <ChangelogContainer>
+            <div className={styles.releases}>
               <RepoPanel
                 repoKey={repoKey}
                 repoState={repoStates[repoKey]}
                 onRetry={() => fetchReleasesForRepo(repoKey, true)}
                 onOpenReleasesPage={() => openReleasesPage(repoKey)}
               />
-            </ChangelogContainer>
+            </div>
           </TabPanel>
         ))}
       </Tabs>
-    </ChangelogDialog>
+    </ModalWidgetDiv>
   );
 };
 

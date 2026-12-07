@@ -1,0 +1,83 @@
+.sendFeedback {
+  min-width: 800px;
+  max-width: 800px;
+  min-height: 600px;
+  max-height: 600px;
+  display: flex;
+  flex-direction: column;
+
+  p {
+    line-height: 1.4;
+    margin: 1em 0 0;
+  }
+}
+
+.block {
+  margin: 1em 0 0;
+  padding: 0.5em;
+  font-family: inherit;
+  font-size: inherit;
+  background: rgba(0, 0, 0, 0.4);
+  border: 1px solid var(--input-border);
+  color: var(--base-text);
+  line-height: 1.4;
+
+  width: 100%;
+}
+
+.message {
+  height: 200px;
+}
+
+.info {
+  white-space: pre-wrap;
+  overflow-y: auto;
+
+  height: 300px;
+}
+
+.systemInfo em {
+  color: var(--secondary-text);
+}
+
+.systemBlock {
+  padding-left: 1em;
+}
+
+.includeLabel {
+  margin: 1em 0 0;
+}
+
+.list {
+  line-height: 1.4;
+  margin: 1em 0 0;
+  list-style-type: disc;
+  padding-left: 2em;
+}
+
+.externalLink {
+  line-height: 1.4;
+  margin: 1em 0 0;
+  color: var(--secondary-text);
+  text-decoration: underline;
+  cursor: pointer;
+
+  &::after {
+    content: " ↗";
+  }
+}
+
+.callToAction {
+  width: 100%;
+  height: 250px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1em;
+}
+
+.bigButton {
+  /* Button's own size variants are more specific than a single class */
+  font-size: 150% !important;
+}

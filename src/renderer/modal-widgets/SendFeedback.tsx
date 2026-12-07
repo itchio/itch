@@ -16,10 +16,11 @@ import { doAsync } from "renderer/helpers/doAsync";
 import { useAppDispatch } from "renderer/hooks/redux";
 import { ModalWidgetDiv } from "renderer/modal-widgets/styles";
 import Label from "renderer/pages/PreferencesPage/Label";
-import styled, { css } from "renderer/styles";
 import { T } from "renderer/t";
 import { ModalButtons, ModalButtonSpacer } from "renderer/basics/modal-styles";
 import { sysinfo } from "renderer/bridge";
+import classNames from "classnames";
+import styles from "./SendFeedback.module.css";
 
 enum ReportStage {
   Filling,
@@ -27,101 +28,6 @@ enum ReportStage {
   Done,
   Failed,
 }
-
-const blockStyle = css`
-  margin: 1em 0 0;
-  padding: 0.5em;
-  font-family: inherit;
-  font-size: inherit;
-  background: rgba(0, 0, 0, 0.4);
-  border: 1px solid ${(props) => props.theme.inputBorder};
-  color: ${(props) => props.theme.baseText};
-  line-height: 1.4;
-
-  width: 100%;
-`;
-
-const OurLabel = styled(Label)`
-  margin: 1em 0 0;
-`;
-
-const MessageArea = styled.textarea`
-  ${blockStyle};
-
-  height: 200px;
-`;
-
-const InfoBlock = styled.div`
-  ${blockStyle};
-  width: 100%;
-  font-family: inherit;
-  font-size: inherit;
-
-  white-space: pre-wrap;
-  overflow-y: auto;
-
-  height: 300px;
-`;
-
-const CallToAction = styled.div`
-  width: 100%;
-  height: 250px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 1em;
-`;
-
-const BigButton = styled(Button)`
-  font-size: 150% !important;
-`;
-
-const SystemInfo = styled.div`
-  em {
-    color: ${(props) => props.theme.secondaryText};
-  }
-`;
-
-const SystemBlock = styled.div`
-  padding-left: 1em;
-`;
-
-const SendFeedbackDiv = styled(ModalWidgetDiv)`
-  min-width: 800px;
-  max-width: 800px;
-  min-height: 600px;
-  max-height: 600px;
-  display: flex;
-  flex-direction: column;
-
-  p {
-    line-height: 1.4;
-    margin: 1em 0 0;
-  }
-`;
-
-const InfoList = styled.ul`
-  line-height: 1.4;
-  margin: 1em 0 0;
-  list-style-type: disc;
-  padding-left: 2em;
-`;
-
-const ExternalLink = styled.div`
-  line-height: 1.4;
-  margin: 1em 0 0;
-  color: ${(props) => props.theme.secondaryText};
-  text-decoration: underline;
-
-  &:hover {
-    cursor: pointer;
-  }
-
-  &:after {
-    content: " ↗";
-  }
-`;
 
 const daleURL = "https://dale.itch.zone";
 
@@ -131,12 +37,12 @@ const SystemValue = ({ value }: { value: any }) => {
     return (
       <>
         {value.map((x, i) => (
-          <SystemBlock key={i}>
+          <div className={styles.systemBlock} key={i}>
             <em>#{i + 1}</em>
-            <SystemBlock>
+            <div className={styles.systemBlock}>
               <SystemValue value={x} />
-            </SystemBlock>
-          </SystemBlock>
+            </div>
+          </div>
         ))}
       </>
     );
@@ -153,9 +59,9 @@ const SystemValue = ({ value }: { value: any }) => {
           ) : (
             <div key={k}>
               <em>{k}</em>
-              <SystemBlock>
+              <div className={styles.systemBlock}>
                 <SystemValue value={value[k]} />
-              </SystemBlock>
+              </div>
             </div>
           )
         )}
@@ -167,12 +73,12 @@ const SystemValue = ({ value }: { value: any }) => {
 };
 
 const Uploading = () => (
-  <SendFeedbackDiv>
-    <CallToAction>
+  <ModalWidgetDiv className={styles.sendFeedback}>
+    <div className={styles.callToAction}>
       <LoadingCircle progress={-1} />
       <span>{T(["send_feedback.send.sending"])}</span>
-    </CallToAction>
-  </SendFeedbackDiv>
+    </div>
+  </ModalWidgetDiv>
 );
 
 interface DoneProps {
@@ -184,10 +90,11 @@ const Done = ({ reportURL, onClose }: DoneProps) => {
   const dispatch = useAppDispatch();
 
   return (
-    <SendFeedbackDiv>
+    <ModalWidgetDiv className={styles.sendFeedback}>
       <p>{T(["send_feedback.success.intro"])}</p>
-      <CallToAction>
-        <BigButton
+      <div className={styles.callToAction}>
+        <Button
+          className={styles.bigButton}
           icon="folder-open"
           wide
           fat
@@ -198,9 +105,9 @@ const Done = ({ reportURL, onClose }: DoneProps) => {
           }}
         >
           {T(["send_feedback.success.view_report"])}
-        </BigButton>
+        </Button>
         <span>{T(["send_feedback.success.view_report.delete"])}</span>
-      </CallToAction>
+      </div>
       <p>{T(["send_feedback.success.thanks"])}</p>
       <p>{T(["send_feedback.success.promise"])}</p>
       <Filler />
@@ -209,7 +116,7 @@ const Done = ({ reportURL, onClose }: DoneProps) => {
           {T(["send_feedback.nav.close"])}
         </Button>
       </ModalButtons>
-    </SendFeedbackDiv>
+    </ModalWidgetDiv>
   );
 };
 
@@ -219,16 +126,16 @@ interface FailedProps {
 }
 
 const Failed = ({ errorMessage, onClose }: FailedProps) => (
-  <SendFeedbackDiv>
+  <ModalWidgetDiv className={styles.sendFeedback}>
     <p>{T(["send_feedback.error.intro"])}</p>
-    <InfoBlock>{errorMessage}</InfoBlock>
+    <div className={classNames(styles.block, styles.info)}>{errorMessage}</div>
     <Filler />
     <ModalButtons>
       <Button icon={"cross"} onClick={onClose}>
         {T(["send_feedback.nav.close"])}
       </Button>
     </ModalButtons>
-  </SendFeedbackDiv>
+  </ModalWidgetDiv>
 );
 
 type Props = ModalWidgetProps<SendFeedbackParams, SendFeedbackResponse>;
@@ -338,7 +245,7 @@ ${log}
   }
 
   return (
-    <SendFeedbackDiv>
+    <ModalWidgetDiv className={styles.sendFeedback}>
       <Tabs selectedIndex={tabIndex} onSelect={(index) => setTabIndex(index)}>
         <TabList>
           <Tab>{T(["send_feedback.steps.your_message"])}</Tab>
@@ -348,59 +255,62 @@ ${log}
 
         <TabPanel>
           <p>{T(["send_feedback.describe_issue"])}</p>
-          <MessageArea
+          <textarea
+            className={classNames(styles.block, styles.message)}
             autoFocus
             onChange={(ev) => setMessage(ev.currentTarget.value)}
             value={message}
           />
           <p>{T(["send_feedback.reminders.header"])}</p>
-          <InfoList>
+          <ul className={styles.list}>
             <li>{T(["send_feedback.reminders.we_are_humans"])}</li>
             <li>{T(["send_feedback.reminders.be_precise"])}</li>
             <li>{T(["send_feedback.reminders.include_reproduce_steps"])}</li>
             <li>{T(["send_feedback.reminders.mention_itchio_account"])}</li>
-          </InfoList>
+          </ul>
           <p>{T(["send_feedback.reminders.thanks"])}</p>
-          <ExternalLink
+          <div
+            className={styles.externalLink}
             onClick={(ev) => {
               ev.preventDefault();
               dispatch(actions.openInExternalBrowser({ url: `${daleURL}/` }));
             }}
           >
             {T(["send_feedback.questions.where_does_report_go"])}
-          </ExternalLink>
+          </div>
         </TabPanel>
 
         <TabPanel>
           <p>{T(["send_feedback.consent.please_review"])}</p>
-          <InfoBlock>
+          <div className={classNames(styles.block, styles.info)}>
             {includeSystemInfo ? (
-              <SystemInfo>
+              <div className={styles.systemInfo}>
                 <SystemValue value={system ?? { state: "Loading..." }} />
-              </SystemInfo>
+              </div>
             ) : (
               <span>({T(["send_feedback.consent.redacted"])})</span>
             )}
-          </InfoBlock>
+          </div>
           <p>{T(["send_feedback.consent.system_info_helps_us"])}</p>
-          <OurLabel active={includeSystemInfo}>
+          <Label className={styles.includeLabel} active={includeSystemInfo}>
             <Checkbox
               checked={includeSystemInfo}
               onChange={(e) => setIncludeSystemInfo(e.currentTarget.checked)}
             />
             <span>{T(["send_feedback.consent.include_in_report"])}</span>
-          </OurLabel>
+          </Label>
         </TabPanel>
 
         <TabPanel>
           <p>{T(["send_feedback.send.secret_url"])}</p>
           <p>{T(["send_feedback.send.secret_url.feature_list"])}</p>
-          <InfoList>
+          <ul className={styles.list}>
             <li>{T(["send_feedback.send.secret_url.feature_list.view"])}</li>
             <li>{T(["send_feedback.send.secret_url.feature_list.delete"])}</li>
-          </InfoList>
-          <CallToAction>
-            <BigButton
+          </ul>
+          <div className={styles.callToAction}>
+            <Button
+              className={styles.bigButton}
               icon={"upload-to-cloud"}
               fat
               wide
@@ -409,8 +319,8 @@ ${log}
               onClick={onSend}
             >
               {T(["send_feedback.send.do_send"])}
-            </BigButton>
-          </CallToAction>
+            </Button>
+          </div>
           <p>{T(["send_feedback.final_thanks"])}</p>
         </TabPanel>
       </Tabs>
@@ -435,7 +345,7 @@ ${log}
           {T(["send_feedback.nav.next"])}
         </Button>
       </ModalButtons>
-    </SendFeedbackDiv>
+    </ModalWidgetDiv>
   );
 };
 
