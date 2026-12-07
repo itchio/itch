@@ -1,7 +1,6 @@
 import "../fonts/icomoon/style.css";
 import "../fonts/lato/latofonts-custom.css";
 import "react-hint/css/index.css";
-import "react-tabs/style/react-tabs.css";
 // after the libraries it restyles, before the modules that build on it
 import "renderer/global-styles/index.css";
 // first, so a component's own module can override the shared classes

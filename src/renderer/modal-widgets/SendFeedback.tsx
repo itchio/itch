@@ -7,7 +7,7 @@ import { RootState } from "common/types";
 import { ambientWind } from "common/util/navigation";
 import React, { useEffect, useState } from "react";
 import { useStore } from "react-redux";
-import { Tab, TabList, TabPanel, Tabs } from "react-tabs";
+import { TabList, TabPanel } from "renderer/basics/Tabs";
 import Button from "renderer/basics/Button";
 import Checkbox from "renderer/basics/Checkbox";
 import Filler from "renderer/basics/Filler";
@@ -246,84 +246,106 @@ ${log}
 
   return (
     <ModalWidgetDiv className={styles.sendFeedback}>
-      <Tabs selectedIndex={tabIndex} onSelect={(index) => setTabIndex(index)}>
-        <TabList>
-          <Tab>{T(["send_feedback.steps.your_message"])}</Tab>
-          <Tab>{T(["send_feedback.steps.system_info"])}</Tab>
-          <Tab>{T(["send_feedback.steps.send"])}</Tab>
-        </TabList>
-
-        <TabPanel>
-          <p>{T(["send_feedback.describe_issue"])}</p>
-          <textarea
-            className={classNames(styles.block, styles.message)}
-            autoFocus
-            onChange={(ev) => setMessage(ev.currentTarget.value)}
-            value={message}
-          />
-          <p>{T(["send_feedback.reminders.header"])}</p>
-          <ul className={styles.list}>
-            <li>{T(["send_feedback.reminders.we_are_humans"])}</li>
-            <li>{T(["send_feedback.reminders.be_precise"])}</li>
-            <li>{T(["send_feedback.reminders.include_reproduce_steps"])}</li>
-            <li>{T(["send_feedback.reminders.mention_itchio_account"])}</li>
-          </ul>
-          <p>{T(["send_feedback.reminders.thanks"])}</p>
-          <div
-            className={styles.externalLink}
-            onClick={(ev) => {
-              ev.preventDefault();
-              dispatch(actions.openInExternalBrowser({ url: `${daleURL}/` }));
-            }}
-          >
-            {T(["send_feedback.questions.where_does_report_go"])}
-          </div>
-        </TabPanel>
-
-        <TabPanel>
-          <p>{T(["send_feedback.consent.please_review"])}</p>
-          <div className={classNames(styles.block, styles.info)}>
-            {includeSystemInfo ? (
-              <div className={styles.systemInfo}>
-                <SystemValue value={system ?? { state: "Loading..." }} />
+      <div>
+        <TabList
+          id="send-feedback"
+          labels={[
+            T(["send_feedback.steps.your_message"]),
+            T(["send_feedback.steps.system_info"]),
+            T(["send_feedback.steps.send"]),
+          ]}
+          selectedIndex={tabIndex}
+          onSelect={setTabIndex}
+        />
+        <TabPanel id="send-feedback" selectedIndex={tabIndex}>
+          {tabIndex === 0 ? (
+            <>
+              <p>{T(["send_feedback.describe_issue"])}</p>
+              <textarea
+                className={classNames(styles.block, styles.message)}
+                autoFocus
+                onChange={(ev) => setMessage(ev.currentTarget.value)}
+                value={message}
+              />
+              <p>{T(["send_feedback.reminders.header"])}</p>
+              <ul className={styles.list}>
+                <li>{T(["send_feedback.reminders.we_are_humans"])}</li>
+                <li>{T(["send_feedback.reminders.be_precise"])}</li>
+                <li>
+                  {T(["send_feedback.reminders.include_reproduce_steps"])}
+                </li>
+                <li>{T(["send_feedback.reminders.mention_itchio_account"])}</li>
+              </ul>
+              <p>{T(["send_feedback.reminders.thanks"])}</p>
+              <div
+                className={styles.externalLink}
+                onClick={(ev) => {
+                  ev.preventDefault();
+                  dispatch(
+                    actions.openInExternalBrowser({ url: `${daleURL}/` })
+                  );
+                }}
+              >
+                {T(["send_feedback.questions.where_does_report_go"])}
               </div>
-            ) : (
-              <span>({T(["send_feedback.consent.redacted"])})</span>
-            )}
-          </div>
-          <p>{T(["send_feedback.consent.system_info_helps_us"])}</p>
-          <Label className={styles.includeLabel} active={includeSystemInfo}>
-            <Checkbox
-              checked={includeSystemInfo}
-              onChange={(e) => setIncludeSystemInfo(e.currentTarget.checked)}
-            />
-            <span>{T(["send_feedback.consent.include_in_report"])}</span>
-          </Label>
-        </TabPanel>
+            </>
+          ) : null}
 
-        <TabPanel>
-          <p>{T(["send_feedback.send.secret_url"])}</p>
-          <p>{T(["send_feedback.send.secret_url.feature_list"])}</p>
-          <ul className={styles.list}>
-            <li>{T(["send_feedback.send.secret_url.feature_list.view"])}</li>
-            <li>{T(["send_feedback.send.secret_url.feature_list.delete"])}</li>
-          </ul>
-          <div className={styles.callToAction}>
-            <Button
-              className={styles.bigButton}
-              icon={"upload-to-cloud"}
-              fat
-              wide
-              primary
-              disabled={includeSystemInfo && system === null}
-              onClick={onSend}
-            >
-              {T(["send_feedback.send.do_send"])}
-            </Button>
-          </div>
-          <p>{T(["send_feedback.final_thanks"])}</p>
+          {tabIndex === 1 ? (
+            <>
+              <p>{T(["send_feedback.consent.please_review"])}</p>
+              <div className={classNames(styles.block, styles.info)}>
+                {includeSystemInfo ? (
+                  <div className={styles.systemInfo}>
+                    <SystemValue value={system ?? { state: "Loading..." }} />
+                  </div>
+                ) : (
+                  <span>({T(["send_feedback.consent.redacted"])})</span>
+                )}
+              </div>
+              <p>{T(["send_feedback.consent.system_info_helps_us"])}</p>
+              <Label className={styles.includeLabel} active={includeSystemInfo}>
+                <Checkbox
+                  checked={includeSystemInfo}
+                  onChange={(e) =>
+                    setIncludeSystemInfo(e.currentTarget.checked)
+                  }
+                />
+                <span>{T(["send_feedback.consent.include_in_report"])}</span>
+              </Label>
+            </>
+          ) : null}
+
+          {tabIndex === 2 ? (
+            <>
+              <p>{T(["send_feedback.send.secret_url"])}</p>
+              <p>{T(["send_feedback.send.secret_url.feature_list"])}</p>
+              <ul className={styles.list}>
+                <li>
+                  {T(["send_feedback.send.secret_url.feature_list.view"])}
+                </li>
+                <li>
+                  {T(["send_feedback.send.secret_url.feature_list.delete"])}
+                </li>
+              </ul>
+              <div className={styles.callToAction}>
+                <Button
+                  className={styles.bigButton}
+                  icon={"upload-to-cloud"}
+                  fat
+                  wide
+                  primary
+                  disabled={includeSystemInfo && system === null}
+                  onClick={onSend}
+                >
+                  {T(["send_feedback.send.do_send"])}
+                </Button>
+              </div>
+              <p>{T(["send_feedback.final_thanks"])}</p>
+            </>
+          ) : null}
         </TabPanel>
-      </Tabs>
+      </div>
       <Filler />
       <ModalButtons>
         <Button onClick={onBailOut}>{T(["prompt.action.cancel"])}</Button>

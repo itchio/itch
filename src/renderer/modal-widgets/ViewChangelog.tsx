@@ -9,7 +9,7 @@ import Markdown from "renderer/basics/Markdown";
 import env from "renderer/env";
 import { useAppDispatch } from "renderer/hooks/redux";
 import { ModalWidgetDiv } from "renderer/modal-widgets/styles";
-import { Tab, TabList, TabPanel, Tabs } from "react-tabs";
+import { TabList, TabPanel } from "renderer/basics/Tabs";
 import classNames from "classnames";
 import styles from "./ViewChangelog.module.css";
 
@@ -288,40 +288,37 @@ const ViewChangelog = () => {
 
   return (
     <ModalWidgetDiv className={styles.dialog}>
-      <Tabs
+      <TabList
+        id="changelog"
+        labels={repoOrder.map((repoKey) => repoConfigs[repoKey].label)}
         selectedIndex={repoOrder.indexOf(activeTab)}
         onSelect={onTabSelected}
-      >
-        <TabList>
-          {repoOrder.map((repoKey) => (
-            <Tab key={repoKey}>{repoConfigs[repoKey].label}</Tab>
-          ))}
-        </TabList>
+      />
 
-        <div className={styles.headerBar}>
-          <div className={styles.headerMeta}>
-            <h2>Recent releases</h2>
-            <p>{repoConfigs[activeTab].description}</p>
-          </div>
-          <Link
-            onClick={() => openReleasesPage(activeTab)}
-            label="Open on GitHub"
-          />
+      <div className={styles.headerBar}>
+        <div className={styles.headerMeta}>
+          <h2>Recent releases</h2>
+          <p>{repoConfigs[activeTab].description}</p>
         </div>
+        <Link
+          onClick={() => openReleasesPage(activeTab)}
+          label="Open on GitHub"
+        />
+      </div>
 
-        {repoOrder.map((repoKey) => (
-          <TabPanel key={repoKey}>
-            <div className={styles.releases}>
-              <RepoPanel
-                repoKey={repoKey}
-                repoState={repoStates[repoKey]}
-                onRetry={() => fetchReleasesForRepo(repoKey, true)}
-                onOpenReleasesPage={() => openReleasesPage(repoKey)}
-              />
-            </div>
-          </TabPanel>
-        ))}
-      </Tabs>
+      <TabPanel
+        key={activeTab}
+        id="changelog"
+        selectedIndex={repoOrder.indexOf(activeTab)}
+        className={styles.releases}
+      >
+        <RepoPanel
+          repoKey={activeTab}
+          repoState={repoStates[activeTab]}
+          onRetry={() => fetchReleasesForRepo(activeTab, true)}
+          onOpenReleasesPage={() => openReleasesPage(activeTab)}
+        />
+      </TabPanel>
     </ModalWidgetDiv>
   );
 };

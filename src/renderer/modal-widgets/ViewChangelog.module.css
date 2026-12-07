@@ -1,28 +1,9 @@
 .dialog {
   display: flex;
   flex-direction: column;
-  gap: 10px;
   overflow: hidden;
   width: clamp(700px, 86vw, 980px);
   height: clamp(460px, 70vh, 780px);
-
-  :global(.react-tabs) {
-    min-height: 0;
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-  }
-
-  :global(.react-tabs__tab-panel) {
-    display: none;
-  }
-
-  :global(.react-tabs__tab-panel--selected) {
-    display: flex;
-    flex-direction: column;
-    flex: 1;
-    min-height: 0;
-  }
 }
 
 .headerBar {
