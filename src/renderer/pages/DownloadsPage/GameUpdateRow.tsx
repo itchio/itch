@@ -1,3 +1,4 @@
+import classNames from "classnames";
 import { GameUpdate } from "common/butlerd/messages";
 import { urlForGame } from "common/util/navigation";
 import React from "react";
@@ -8,6 +9,7 @@ import TimeAgo from "renderer/basics/TimeAgo";
 import { doesEventMeanBackground } from "renderer/helpers/whenClickNavigates";
 import { useAppDispatch } from "renderer/hooks/redux";
 import styles from "renderer/pages/DownloadsPage/GameUpdateRow.module.css";
+import shared from "renderer/shared.module.css";
 import { T } from "renderer/t";
 import { actions } from "common/actions";
 import { formatBuildVersionInfo } from "common/format/upload";
@@ -46,9 +48,13 @@ const GameUpdateRow = ({ update }: Props) => {
         />
       </div>
       <div className={styles.info}>
-        <div className={styles.title} onClick={onNavigate}>
+        <button
+          type="button"
+          className={classNames(shared.resetButton, styles.title)}
+          onClick={onNavigate}
+        >
           {game.title}
-        </div>
+        </button>
         <div className={styles.version}>
           {versionInfo ? <>{versionInfo} — </> : null}
           <TimeAgo date={updatedAt} />

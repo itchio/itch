@@ -31,6 +31,18 @@
   box-shadow: none;
 }
 
+/* shown while not editing, click or Enter to edit */
+.addressButton {
+  display: block;
+  font-family: inherit;
+  text-align: left;
+
+  /* the bar clips anything outside of it */
+  &:focus-visible {
+    outline-offset: -2px;
+  }
+}
+
 /* only rendered while editing, so the focused border is unconditional */
 .addressInput {
   border-color: rgba(255, 255, 255, 0.4);

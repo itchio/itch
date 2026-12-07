@@ -26,6 +26,7 @@
 .title {
   display: inline-block;
   font-weight: bold;
+  text-align: left;
   cursor: pointer;
 }
 

@@ -1,7 +1,9 @@
+import classNames from "classnames";
 import { actions } from "common/actions";
 import React from "react";
 import Icon from "renderer/basics/Icon";
 import { useAppDispatch, useAppSelector } from "renderer/hooks/redux";
+import shared from "renderer/shared.module.css";
 import { T } from "renderer/t";
 import styles from "renderer/basics/TitleBar/NewVersionAvailable.module.css";
 
@@ -21,10 +23,14 @@ const NewVersionAvailable = () => {
   };
 
   return (
-    <div className={styles.newVersionAvailable} onClick={onClick}>
+    <button
+      type="button"
+      className={classNames(shared.resetButton, styles.newVersionAvailable)}
+      onClick={onClick}
+    >
       <Icon icon="install" />
       {T(["prompt.self_update_ready.short"])}
-    </div>
+    </button>
   );
 };
 

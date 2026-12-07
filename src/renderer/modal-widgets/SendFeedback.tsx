@@ -11,6 +11,7 @@ import { TabList, TabPanel } from "renderer/basics/Tabs";
 import Button from "renderer/basics/Button";
 import Checkbox from "renderer/basics/Checkbox";
 import Filler from "renderer/basics/Filler";
+import Link from "renderer/basics/Link";
 import LoadingCircle from "renderer/basics/LoadingCircle";
 import { doAsync } from "renderer/helpers/doAsync";
 import { useAppDispatch } from "renderer/hooks/redux";
@@ -277,17 +278,16 @@ ${log}
                 <li>{T(["send_feedback.reminders.mention_itchio_account"])}</li>
               </ul>
               <p>{T(["send_feedback.reminders.thanks"])}</p>
-              <div
+              <Link
                 className={styles.externalLink}
-                onClick={(ev) => {
-                  ev.preventDefault();
+                onClick={() => {
                   dispatch(
                     actions.openInExternalBrowser({ url: `${daleURL}/` })
                   );
                 }}
               >
                 {T(["send_feedback.questions.where_does_report_go"])}
-              </div>
+              </Link>
             </>
           ) : null}
 

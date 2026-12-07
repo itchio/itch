@@ -56,11 +56,10 @@
 }
 
 .externalLink {
+  display: block;
   line-height: 1.4;
   margin: 1em 0 0;
-  color: var(--secondary-text);
-  text-decoration: underline;
-  cursor: pointer;
+  text-align: left;
 
   &::after {
     content: " ↗";

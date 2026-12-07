@@ -1,4 +1,5 @@
 import { RequestCreator } from "@itchio/butlerd";
+import classNames from "classnames";
 import { LocalizedString } from "common/types";
 import { ambientPage, ambientTab } from "common/util/navigation";
 import { isNetworkError } from "main/net/errors";
@@ -22,6 +23,7 @@ import { useTab } from "renderer/hooks/useTab";
 import ItemList from "renderer/pages/common/ItemList";
 import Page from "renderer/pages/common/Page";
 import styles from "renderer/series/Series.module.css";
+import shared from "renderer/shared.module.css";
 import { _ } from "renderer/t";
 import { throttle } from "common/util/rate-limit";
 
@@ -64,7 +66,7 @@ export function renderNoop(): JSX.Element | null {
 interface NextPageButtonProps {
   cursor: string;
   // wired as a ref callback, so React calls it with null on unmount
-  gotLoadMore: (el: HTMLDivElement | null) => void;
+  gotLoadMore: (el: HTMLButtonElement | null) => void;
   loadNextPage: (cursor: string) => void;
 }
 
@@ -73,13 +75,14 @@ const NextPageButton = ({
   gotLoadMore,
   loadNextPage,
 }: NextPageButtonProps) => (
-  <div
-    className={styles.loadMore}
+  <button
+    type="button"
+    className={classNames(shared.resetButton, styles.loadMore)}
     ref={gotLoadMore}
     onClick={() => loadNextPage(cursor)}
   >
     Load more...
-  </div>
+  </button>
 );
 
 export function makeSeries<
@@ -97,7 +100,7 @@ export function makeSeries<
     isLast: boolean;
     /** called when this page turns out to be the end of the list */
     gotEnd: () => void;
-    gotLoadMore: (loadMore: HTMLDivElement | null) => void;
+    gotLoadMore: (loadMore: HTMLButtonElement | null) => void;
     loadNextPage: (cursor: string) => void;
     sequence: number;
   } & Pick<
@@ -230,7 +233,7 @@ export function makeSeries<
     }
 
     const itemList = useRef<HTMLDivElement | null>(null);
-    const loadMore = useRef<HTMLDivElement | null>(null);
+    const loadMore = useRef<HTMLButtonElement | null>(null);
     const lastScrollTop = useRef(0);
     const restoreScrollInterval = useRef<number | null>(null);
     const reachedEnd = useRef(false);
@@ -308,7 +311,7 @@ export function makeSeries<
     const gotEnd = useCallback(() => {
       reachedEnd.current = true;
     }, []);
-    const gotLoadMore = useCallback((el: HTMLDivElement | null) => {
+    const gotLoadMore = useCallback((el: HTMLButtonElement | null) => {
       loadMore.current = el;
     }, []);
     const loadNextPage = useCallback((cursor: string) => {

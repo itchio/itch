@@ -14,4 +14,9 @@
     background: var(--base-background);
     cursor: pointer;
   }
+
+  /* as tall as the title bar, an outer ring would leave the window */
+  &:focus-visible {
+    outline-offset: -2px;
+  }
 }

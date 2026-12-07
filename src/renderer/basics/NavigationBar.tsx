@@ -70,6 +70,9 @@ const AddressBar = ({ loading }: AddressBarProps) => {
   // a new tab starts with the address ready to type in
   const [editing, setEditing] = useState(internalPage === "new-tab");
   const input = useRef<HTMLInputElement>(null);
+  const button = useRef<HTMLButtonElement>(null);
+  // set when the keyboard ends an edit, so focus isn't dropped with the input
+  const refocus = useRef(false);
 
   // going somewhere else ends the edit
   const [lastUrl, setLastUrl] = useState(url);
@@ -82,7 +85,10 @@ const AddressBar = ({ loading }: AddressBarProps) => {
     if (editing) {
       input.current?.focus();
       input.current?.select();
+    } else if (refocus.current) {
+      button.current?.focus();
     }
+    refocus.current = false;
   }, [editing]);
 
   useWatcher((w) => {
@@ -105,6 +111,10 @@ const AddressBar = ({ loading }: AddressBarProps) => {
 
   const onKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === "Enter") {
+      if (e.repeat) {
+        // still held from opening the edit with the address button
+        return;
+      }
       const url = transformUrl(e.currentTarget.value);
 
       // If the supplied url is external to itch, then
@@ -114,9 +124,11 @@ const AddressBar = ({ loading }: AddressBarProps) => {
       } else {
         dispatch(actions.openInExternalBrowser({ url }));
       }
+      refocus.current = true;
       setEditing(false);
     } else if (e.key === "Escape") {
       e.preventDefault();
+      refocus.current = true;
       setEditing(false);
     }
   };
@@ -152,16 +164,19 @@ const AddressBar = ({ loading }: AddressBarProps) => {
             onBlur={() => input.current?.setSelectionRange(0, 0)}
           />
         ) : (
-          <div
+          <button
+            type="button"
+            ref={button}
             className={classNames(
               shared.singleLine,
               styles.address,
+              styles.addressButton,
               "browser-address"
             )}
             onClick={() => setEditing(true)}
           >
             <Url url={url} />
-          </div>
+          </button>
         )}
       </div>
     </>
