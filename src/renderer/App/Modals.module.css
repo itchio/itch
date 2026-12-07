@@ -152,3 +152,18 @@
   padding: 20px;
   gap: 8px;
 }
+
+.errorDetails {
+  margin: 0 20px;
+  padding: 0.5em;
+  max-width: 800px;
+  max-height: 300px;
+  overflow: auto;
+  user-select: text;
+  font-family: monospace;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--secondary-text);
+  background: rgba(0, 0, 0, 0.4);
+  border: 1px solid var(--input-border);
+}

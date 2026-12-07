@@ -6,6 +6,7 @@ import { Action, Modal, ModalButton, ModalButtonSpec } from "common/types";
 import { ambientWind, ambientWindState } from "common/util/navigation";
 import React, { useCallback, useLayoutEffect, useRef, useState } from "react";
 import HintTooltip from "renderer/App/HintTooltip";
+import ModalBoundary from "renderer/App/ModalBoundary";
 import Button from "renderer/basics/Button";
 import { HoverCover } from "renderer/basics/Cover";
 import Filler from "renderer/basics/Filler";
@@ -426,11 +427,13 @@ const Modals = () => {
             m.fullscreen && styles.fullscreen
           )}
         >
-          <ModalContent
-            modal={m}
-            onButton={onButton}
-            updatePayload={updatePayload}
-          />
+          <ModalBoundary modal={m}>
+            <ModalContent
+              modal={m}
+              onButton={onButton}
+              updatePayload={updatePayload}
+            />
+          </ModalBoundary>
         </div>
       ))}
       {/* the dialog is in the browser's top layer, where Layout's
