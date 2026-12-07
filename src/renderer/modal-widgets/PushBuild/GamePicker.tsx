@@ -4,30 +4,8 @@ import * as messages from "common/butlerd/messages";
 import ErrorState from "renderer/basics/ErrorState";
 import LoadingState from "renderer/basics/LoadingState";
 import { useButlerd } from "renderer/hooks/useButlerd";
-import styled from "renderer/styles";
 import { T, _ } from "renderer/t";
-
-const Wrapper = styled.div`
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  margin: 8px 0;
-`;
-
-const Label = styled.label`
-  margin-right: 12px;
-  color: ${(props) => props.theme.secondaryText};
-`;
-
-const Select = styled.select`
-  flex: 1;
-  padding: 6px 8px;
-  background: ${(props) => props.theme.inputBackground};
-  color: ${(props) => props.theme.baseText};
-  border: 1px solid ${(props) => props.theme.inputBorder};
-  border-radius: 2px;
-  font-size: ${(props) => props.theme.fontSizes.baseText};
-`;
+import styles from "./GamePicker.module.css";
 
 interface Props {
   profile: Profile;
@@ -55,9 +33,12 @@ const GamePicker = ({ profile, selectedGameId, onChange }: Props) => {
   };
 
   return (
-    <Wrapper>
-      <Label htmlFor="upload-game-picker">{T(_("upload.pick_game"))}</Label>
-      <Select
+    <div className={styles.picker}>
+      <label className={styles.label} htmlFor="upload-game-picker">
+        {T(_("upload.pick_game"))}
+      </label>
+      <select
+        className={styles.select}
         id="upload-game-picker"
         value={selectedGameId ?? ""}
         onChange={handleChange}
@@ -72,8 +53,8 @@ const GamePicker = ({ profile, selectedGameId, onChange }: Props) => {
             {g.title}
           </option>
         ))}
-      </Select>
-    </Wrapper>
+      </select>
+    </div>
   );
 };
 

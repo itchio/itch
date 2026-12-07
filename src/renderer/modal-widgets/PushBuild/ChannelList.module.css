@@ -1,0 +1,98 @@
+.channels {
+  margin: 16px 0;
+  border: 1px solid var(--input-border);
+  border-radius: 3px;
+  background: var(--item-background);
+}
+
+.header {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--input-border);
+  color: var(--secondary-text);
+  font-size: var(--font-size-base-text);
+}
+
+.row {
+  text-align: left;
+  width: 100%;
+  position: relative;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  /* extra left padding leaves room for the accent bar on the active row
+     without shifting text when toggling between rows */
+  padding: 8px 12px 8px 16px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  transition: background 0.12s;
+
+  &::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 3px;
+    background: transparent;
+    transition: background 0.12s;
+  }
+
+  &:last-child {
+    border-bottom: none;
+  }
+
+  &:hover {
+    background: rgba(255, 255, 255, 0.05);
+  }
+
+  /* inset the global focus ring so the rounded border doesn't clip it */
+  &:focus-visible {
+    outline-offset: -2px;
+  }
+
+  &.active {
+    background: hsl(from var(--accent) h s calc(l - 25) / 0.18);
+
+    &::before {
+      background: var(--accent);
+    }
+
+    &:hover {
+      background: hsl(from var(--accent) h s calc(l - 25) / 0.24);
+    }
+
+    .name {
+      color: var(--base-text);
+    }
+  }
+}
+
+.name {
+  flex: 1;
+  font-weight: bold;
+  color: var(--secondary-text);
+}
+
+.meta {
+  color: var(--secondary-text);
+  font-size: 90%;
+}
+
+.newChannel {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  padding: 8px 12px;
+  border-top: 1px solid var(--input-border);
+}
+
+.newChannelInput {
+  flex: 1;
+  font-family: monospace;
+  width: 100%;
+}
+
+.empty {
+  padding: 16px;
+  text-align: center;
+  color: var(--secondary-text);
+}

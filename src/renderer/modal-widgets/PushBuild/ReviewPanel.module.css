@@ -1,0 +1,84 @@
+.panel {
+  margin-top: 20px;
+  border: 1px solid var(--input-border);
+  border-radius: 4px;
+  background: var(--item-background);
+  padding: 18px 20px;
+  min-height: 72px;
+  display: flex;
+  flex-direction: column;
+}
+
+.header {
+  color: var(--secondary-text);
+  text-transform: uppercase;
+  font-size: 75%;
+  letter-spacing: 0.05em;
+  margin-bottom: 14px;
+}
+
+.placeholder {
+  color: var(--secondary-text);
+  font-size: 95%;
+}
+
+.progress {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+}
+
+.progressText {
+  flex: 1;
+  color: var(--base-text);
+}
+
+.banner {
+  padding: 10px 14px;
+  border-radius: 3px;
+  line-height: 1.4;
+
+  &.bad {
+    background: rgba(180, 80, 80, 0.18);
+    color: var(--base-text);
+  }
+
+  &.muted {
+    background: rgba(255, 255, 255, 0.04);
+    color: var(--secondary-text);
+  }
+
+  pre {
+    margin: 8px 0 0;
+    padding: 8px 10px;
+    max-height: 240px;
+    overflow: auto;
+    background: rgba(0, 0, 0, 0.3);
+    border-radius: 3px;
+    font-family: monospace;
+    font-size: 90%;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+}
+
+.callout {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 4px;
+  background: rgb(from var(--caution) r g b / 0.12);
+  border: 1px solid rgb(from var(--caution) r g b / 0.35);
+  color: var(--base-text);
+  line-height: 1.45;
+}
+
+.calloutIcon {
+  color: hsl(from var(--caution) h s calc(l + 8));
+  /* nudge the icon to sit on the cap line of the first text line */
+  margin-top: 2px;
+  font-size: 110%;
+}

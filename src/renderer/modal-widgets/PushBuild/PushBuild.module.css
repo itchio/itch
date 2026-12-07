@@ -1,0 +1,41 @@
+.dialog {
+  box-sizing: border-box;
+  width: clamp(760px, 88vw, 1200px);
+}
+
+.subtitle {
+  color: var(--secondary-text);
+  margin: 0 0 16px 0;
+}
+
+.options {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 20px;
+  margin: 8px 0 0;
+  flex-wrap: wrap;
+}
+
+.versionLabel {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  color: var(--secondary-text);
+  font-size: var(--font-size-base-text);
+}
+
+.versionInput {
+  font-family: monospace;
+  width: 100%;
+}
+
+.hiddenLabel {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+  color: var(--secondary-text);
+  cursor: pointer;
+}

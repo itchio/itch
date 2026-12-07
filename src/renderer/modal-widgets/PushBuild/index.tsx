@@ -22,50 +22,8 @@ import RecentFolders from "renderer/modal-widgets/PushBuild/RecentFolders";
 import ReviewPanel from "renderer/modal-widgets/PushBuild/ReviewPanel";
 import SourcePicker from "renderer/modal-widgets/PushBuild/SourcePicker";
 import { targetForGame } from "renderer/modal-widgets/PushBuild/target";
-import styled from "renderer/styles";
 import { T, TString, _ } from "renderer/t";
-
-const Sub = styled.p`
-  color: ${(props) => props.theme.secondaryText};
-  margin: 0 0 16px 0;
-`;
-
-const PushBuildDialog = styled(ModalWidgetDiv)`
-  box-sizing: border-box;
-  width: clamp(760px, 88vw, 1200px);
-`;
-
-const OptionsRow = styled.div`
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  gap: 20px;
-  margin: 8px 0 0;
-  flex-wrap: wrap;
-`;
-
-const UserVersionLabel = styled.label`
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  gap: 8px;
-  color: ${(props) => props.theme.secondaryText};
-  font-size: ${(props) => props.theme.fontSizes.baseText};
-`;
-
-const UserVersionInput = styled(Input)`
-  font-family: monospace;
-  width: 100%;
-`;
-
-const HiddenLabel = styled.label`
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  gap: 6px;
-  color: ${(props) => props.theme.secondaryText};
-  cursor: pointer;
-`;
+import styles from "./PushBuild.module.css";
 
 type Props = ModalWidgetProps<PushBuildParams, PushBuildResponse>;
 
@@ -212,8 +170,8 @@ const PushBuild = ({ modal }: Props) => {
     !!channel && existingChannels !== null && !existingChannels.has(channel);
 
   return (
-    <PushBuildDialog>
-      <Sub>{T(_("upload.subtitle_modal"))}</Sub>
+    <ModalWidgetDiv className={styles.dialog}>
+      <p className={styles.subtitle}>{T(_("upload.subtitle_modal"))}</p>
 
       <GamePicker
         profile={profile}
@@ -234,18 +192,20 @@ const PushBuild = ({ modal }: Props) => {
 
       <RecentFolders selectedPath={src} onPick={onSrcChange} />
 
-      <OptionsRow>
-        <UserVersionLabel>
+      <div className={styles.options}>
+        <label className={styles.versionLabel}>
           <span>{T(_("upload.user_version"))}</span>
-          <UserVersionInput
+          <Input
+            className={styles.versionInput}
             type="text"
             placeholder={TString(intl, _("upload.user_version_placeholder"))}
             value={userVersion}
             onChange={(ev) => setUserVersion(ev.target.value)}
           />
-        </UserVersionLabel>
+        </label>
         {isNewChannel ? (
-          <HiddenLabel
+          <label
+            className={styles.hiddenLabel}
             title={TString(intl, _("upload.hidden_on_creation_hint"))}
           >
             <Checkbox
@@ -253,9 +213,9 @@ const PushBuild = ({ modal }: Props) => {
               onChange={(ev) => setHidden(ev.target.checked)}
             />
             <span>{T(_("upload.hidden_on_creation"))}</span>
-          </HiddenLabel>
+          </label>
         ) : null}
-      </OptionsRow>
+      </div>
 
       <ReviewPanel pendingPushConfirm={pendingPushConfirm} />
 
@@ -273,7 +233,7 @@ const PushBuild = ({ modal }: Props) => {
         onSetPendingPushConfirm={setPendingPushConfirm}
         onPushStarted={onPushStarted}
       />
-    </PushBuildDialog>
+    </ModalWidgetDiv>
   );
 };
 

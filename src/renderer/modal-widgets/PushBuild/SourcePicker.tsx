@@ -4,43 +4,9 @@ import Button from "renderer/basics/Button";
 import Icon from "renderer/basics/Icon";
 import Link from "renderer/basics/Link";
 import { electron } from "renderer/bridge";
-import styled from "renderer/styles";
 import { T, TString, _ } from "renderer/t";
-
-const Wrapper = styled.div`
-  margin: 16px 0;
-  padding: 24px;
-  border: 2px dashed ${(props) => props.theme.inputBorder};
-  border-radius: 4px;
-  background: ${(props) => props.theme.itemBackground};
-  text-align: center;
-  transition: border-color 0.15s, background 0.15s;
-
-  &.dragover {
-    border-color: ${(props) => props.theme.accent};
-    background: rgba(255, 255, 255, 0.04);
-  }
-`;
-
-const PathLine = styled.div`
-  margin: 12px 0;
-  font-family: monospace;
-  font-size: 90%;
-  color: ${(props) => props.theme.secondaryText};
-  word-break: break-all;
-`;
-
-const Hint = styled.div`
-  color: ${(props) => props.theme.secondaryText};
-  margin-bottom: 12px;
-`;
-
-const Actions = styled.div`
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-`;
+import classNames from "classnames";
+import styles from "./SourcePicker.module.css";
 
 interface Props {
   src: string | null;
@@ -91,8 +57,8 @@ const SourcePicker = ({ src, onChange }: Props) => {
   };
 
   return (
-    <Wrapper
-      className={hover ? "dragover" : ""}
+    <div
+      className={classNames(styles.picker, hover && styles.dragover)}
       onDragOver={(ev) => {
         ev.preventDefault();
         setHover(true);
@@ -112,17 +78,17 @@ const SourcePicker = ({ src, onChange }: Props) => {
       }}
       onDrop={onDrop}
     >
-      <Hint>
+      <div className={styles.hint}>
         <Icon icon="upload" /> {T(_("upload.pick_source_hint"))}
-      </Hint>
-      <Actions>
+      </div>
+      <div className={styles.actions}>
         <Button primary icon="folder-open" onClick={onBrowseFolder}>
           {T(_("upload.select_folder"))}
         </Button>
         <Link onClick={onBrowseZip}>{T(_("upload.select_zip"))}</Link>
-      </Actions>
-      {src ? <PathLine>{src}</PathLine> : null}
-    </Wrapper>
+      </div>
+      {src ? <div className={styles.path}>{src}</div> : null}
+    </div>
   );
 };
 

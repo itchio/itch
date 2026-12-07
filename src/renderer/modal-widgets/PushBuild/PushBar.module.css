@@ -1,0 +1,22 @@
+.bar {
+  margin-top: 16px;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+}
+
+.push {
+  margin-left: auto;
+
+  /* amber wash, so the second click reads as confirming a non-default
+     action instead of the primary push */
+  &.confirming {
+    background-image: linear-gradient(
+      10deg,
+      hsl(from var(--caution) h s calc(l - 18)),
+      var(--caution)
+    );
+    border-color: hsl(from var(--caution) h s calc(l + 8));
+  }
+}

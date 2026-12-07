@@ -1,115 +1,13 @@
-import { darken, transparentize } from "polished";
 import { actions } from "common/actions";
 import { RecentPushFolder } from "common/types";
 import React from "react";
 import IconButton from "renderer/basics/IconButton";
 import TimeAgo from "renderer/basics/TimeAgo";
 import { useAppDispatch, useAppSelector } from "renderer/hooks/redux";
-import styled, * as styles from "renderer/styles";
 import { T, _ } from "renderer/t";
-
-const Wrapper = styled.div`
-  margin: 16px 0;
-`;
-
-const Header = styled.div`
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  gap: 8px;
-  color: ${(props) => props.theme.secondaryText};
-  text-transform: uppercase;
-  font-size: 75%;
-  letter-spacing: 0.05em;
-  margin-bottom: 8px;
-`;
-
-const HeaderTitle = styled.div`
-  flex: 1;
-`;
-
-const ClearButton = styled(IconButton)`
-  width: 22px;
-  height: 22px;
-  font-size: ${(props) => props.theme.fontSizes.sidebar};
-`;
-
-const List = styled.div`
-  border: 1px solid ${(props) => props.theme.inputBorder};
-  border-radius: 4px;
-  overflow: hidden;
-`;
-
-const Row = styled.button`
-  ${styles.resetButton};
-  text-align: left;
-  width: 100%;
-  position: relative;
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  /* Match ChannelRow padding so the accent bar can sit at left edge. */
-  padding: 8px 12px 8px 16px;
-  background: ${(props) => props.theme.itemBackground};
-  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
-  transition: background 0.12s;
-
-  &::before {
-    content: "";
-    position: absolute;
-    left: 0;
-    top: 0;
-    bottom: 0;
-    width: 3px;
-    background: transparent;
-    transition: background 0.12s;
-  }
-
-  &:last-child {
-    border-bottom: 0;
-  }
-
-  &:hover {
-    background: rgba(255, 255, 255, 0.04);
-  }
-
-  /* List wrapper has overflow:hidden + rounded corners; inset the ring so
-   *  it stays visible. (Color/width come from the global focus style.) */
-  &:focus-visible {
-    outline-offset: -2px;
-  }
-
-  &.active {
-    background: ${(props) =>
-      transparentize(0.82, darken(0.25, props.theme.accent))};
-
-    &::before {
-      background: ${(props) => props.theme.accent};
-    }
-  }
-
-  &.active:hover {
-    background: ${(props) =>
-      transparentize(0.76, darken(0.25, props.theme.accent))};
-  }
-`;
-
-const Path = styled.div`
-  flex: 1;
-  font-family: monospace;
-  font-size: 90%;
-  color: ${(props) => props.theme.baseText};
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  margin-right: 12px;
-`;
-
-const When = styled.div`
-  color: ${(props) => props.theme.secondaryText};
-  font-size: 85%;
-  white-space: nowrap;
-`;
+import classNames from "classnames";
+import shared from "renderer/shared.module.css";
+import styles from "./RecentFolders.module.css";
 
 interface Props {
   selectedPath: string | null;
@@ -128,34 +26,41 @@ const RecentFolders = ({ selectedPath, onPick }: Props) => {
   }
 
   return (
-    <Wrapper>
-      <Header>
-        <HeaderTitle>{T(_("upload.recent_folders"))}</HeaderTitle>
-        <ClearButton
+    <div className={styles.recent}>
+      <div className={styles.header}>
+        <div className={styles.title}>{T(_("upload.recent_folders"))}</div>
+        <IconButton
+          className={styles.clear}
           icon="delete"
           hint={_("upload.recent_folders.clear")}
           onClick={() =>
             dispatch(actions.updatePreferences({ recentPushFolders: [] }))
           }
         />
-      </Header>
-      <List>
+      </div>
+      <div className={styles.list}>
         {recentPushFolders.map((f) => (
-          <Row
+          <button
             key={f.path}
             type="button"
-            className={selectedPath === f.path ? "active" : ""}
+            className={classNames(
+              shared.resetButton,
+              styles.row,
+              selectedPath === f.path && styles.active
+            )}
             aria-pressed={selectedPath === f.path}
             onClick={() => onPick(f.path)}
           >
-            <Path>{f.path}</Path>
-            <When>
+            <div className={classNames(shared.singleLine, styles.path)}>
+              {f.path}
+            </div>
+            <div className={styles.when}>
               <TimeAgo date={new Date(f.lastUsedAt)} />
-            </When>
-          </Row>
+            </div>
+          </button>
         ))}
-      </List>
-    </Wrapper>
+      </div>
+    </div>
   );
 };
 

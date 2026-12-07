@@ -5,197 +5,10 @@ import {
 } from "common/butlerd/messages";
 import { fileSize } from "common/format/filesize";
 import React, { useState } from "react";
-import styled from "renderer/styles";
 import { T, _ } from "renderer/t";
-
-const Wrapper = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-`;
-
-const Header = styled.div`
-  color: ${(props) => props.theme.secondaryText};
-  font-size: 95%;
-  display: flex;
-  flex-direction: row;
-  align-items: baseline;
-  gap: 12px;
-
-  .source-size {
-    margin-left: auto;
-    font-variant-numeric: tabular-nums;
-  }
-`;
-
-const Stats = styled.div`
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
-`;
-
-const Stat = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 14px 16px;
-  border-radius: 4px;
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid rgba(255, 255, 255, 0.05);
-  font: inherit;
-  color: inherit;
-  text-align: left;
-
-  &.new {
-    background: rgba(80, 180, 80, 0.12);
-    border-color: rgba(80, 180, 80, 0.3);
-  }
-  &.modified {
-    background: rgba(80, 140, 220, 0.12);
-    border-color: rgba(80, 140, 220, 0.3);
-  }
-  &.deleted {
-    background: rgba(200, 80, 80, 0.12);
-    border-color: rgba(200, 80, 80, 0.3);
-  }
-
-  &.clickable {
-    cursor: pointer;
-    transition: border-color 0.1s ease, background 0.1s ease;
-
-    &:not(.disabled):hover {
-      border-color: rgba(255, 255, 255, 0.25);
-    }
-  }
-
-  &.disabled {
-    cursor: default;
-    opacity: 0.5;
-  }
-
-  &.active {
-    border-color: rgba(255, 255, 255, 0.6);
-    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.35) inset;
-  }
-`;
-
-const StatLine = styled.div`
-  display: flex;
-  flex-direction: row;
-  align-items: baseline;
-  gap: 10px;
-`;
-
-const Count = styled.div`
-  font-size: 140%;
-  font-weight: 600;
-  color: ${(props) => props.theme.baseText};
-  font-variant-numeric: tabular-nums;
-  line-height: 1;
-`;
-
-const Label = styled.div`
-  color: ${(props) => props.theme.secondaryText};
-  font-size: 95%;
-`;
-
-const Bytes = styled.div`
-  color: ${(props) => props.theme.secondaryText};
-  font-size: 90%;
-  font-variant-numeric: tabular-nums;
-`;
-
-const FreshNote = styled.div`
-  color: ${(props) => props.theme.baseText};
-  font-size: 95%;
-`;
-
-const ChangedFilesSection = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  margin-top: 4px;
-`;
-
-const ChangedFilesHeader = styled.div`
-  color: ${(props) => props.theme.secondaryText};
-  text-transform: uppercase;
-  font-size: 75%;
-  letter-spacing: 0.05em;
-`;
-
-const ChangedFilesList = styled.div`
-  display: flex;
-  flex-direction: column;
-  border: 1px solid ${(props) => props.theme.inputBorder};
-  border-radius: 4px;
-  overflow: hidden;
-`;
-
-const ChangedFileRow = styled.div`
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  gap: 12px;
-  padding: 8px 12px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.04);
-  font-size: 92%;
-  line-height: 1.3;
-
-  &:last-child {
-    border-bottom: 0;
-  }
-
-  &:nth-child(even) {
-    background: rgba(255, 255, 255, 0.02);
-  }
-`;
-
-const StatusBadge = styled.span`
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 80px;
-  padding: 3px 8px;
-  border-radius: 3px;
-  font-size: 78%;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  flex-shrink: 0;
-
-  &.new {
-    background: rgba(80, 180, 80, 0.18);
-    color: rgba(180, 255, 180, 0.95);
-  }
-  &.modified {
-    background: rgba(80, 140, 220, 0.18);
-    color: rgba(180, 210, 255, 0.95);
-  }
-  &.deleted {
-    background: rgba(200, 80, 80, 0.18);
-    color: rgba(255, 180, 180, 0.95);
-  }
-`;
-
-const ChangedPath = styled.span`
-  flex: 1;
-  min-width: 0;
-  font-family: monospace;
-  color: ${(props) => props.theme.baseText};
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  direction: rtl; /* keep filename visible when path is long */
-  text-align: left;
-`;
-
-const ChangedSize = styled.span`
-  color: ${(props) => props.theme.secondaryText};
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-  flex-shrink: 0;
-`;
+import classNames from "classnames";
+import shared from "renderer/shared.module.css";
+import styles from "./PreviewSummary.module.css";
 
 type ChangedFilter = "new" | "modified" | "deleted";
 
@@ -232,31 +45,28 @@ const FilterStat = ({
   onToggle,
 }: FilterStatProps) => {
   const empty = count === 0;
-  const classes = [category, "clickable"];
-  if (empty) {
-    classes.push("disabled");
-  }
-  if (active) {
-    classes.push("active");
-  }
   return (
-    <Stat
-      as="button"
+    <button
       type="button"
-      className={classes.join(" ")}
+      className={classNames(
+        styles.stat,
+        styles[category],
+        styles.clickable,
+        active && styles.active
+      )}
       disabled={empty}
       aria-pressed={active}
       onClick={empty ? undefined : onToggle}
     >
-      <StatLine>
-        <Count>
+      <div className={styles.statLine}>
+        <div className={styles.count}>
           {countPrefix}
           {count}
-        </Count>
-        <Label>{T(_(labelKey))}</Label>
-      </StatLine>
-      <Bytes>{fileSize(bytes)}</Bytes>
-    </Stat>
+        </div>
+        <div className={styles.label}>{T(_(labelKey))}</div>
+      </div>
+      <div className={styles.bytes}>{fileSize(bytes)}</div>
+    </button>
   );
 };
 
@@ -287,20 +97,25 @@ const ChangedFiles = ({ topChangedFiles, filter }: ChangedFilesProps) => {
   }
 
   return (
-    <ChangedFilesSection>
-      <ChangedFilesHeader>{T(_(headerKey(filter)))}</ChangedFilesHeader>
-      <ChangedFilesList>
+    <div className={styles.changedFiles}>
+      <div className={styles.changedHeader}>{T(_(headerKey(filter)))}</div>
+      <div className={styles.changedList}>
         {list.map((e) => (
-          <ChangedFileRow key={`${e.status}:${e.path}`}>
-            <StatusBadge className={e.status}>
+          <div className={styles.changedRow} key={`${e.status}:${e.path}`}>
+            <span className={classNames(styles.status, styles[e.status])}>
               {T(_(`upload.preview.${e.status}`))}
-            </StatusBadge>
-            <ChangedPath title={e.path}>{e.path}</ChangedPath>
-            <ChangedSize>{fileSize(e.size)}</ChangedSize>
-          </ChangedFileRow>
+            </span>
+            <span
+              className={classNames(shared.singleLine, styles.changedPath)}
+              title={e.path}
+            >
+              {e.path}
+            </span>
+            <span className={styles.changedSize}>{fileSize(e.size)}</span>
+          </div>
         ))}
-      </ChangedFilesList>
-    </ChangedFilesSection>
+      </div>
+    </div>
   );
 };
 
@@ -324,21 +139,21 @@ const PreviewSummary = ({
   if (!hasParent) {
     const totalFiles = comparison.new + comparison.same;
     return (
-      <Wrapper>
-        <Header>
+      <div className={styles.summary}>
+        <div className={styles.header}>
           <span>{T(_("upload.preview.first_build"))}</span>
-          <span className="source-size">
+          <span className={styles.sourceSize}>
             {T(["upload.preview.source_size", { size: fileSize(sourceSize) }])}
           </span>
-        </Header>
-        <FreshNote>
+        </div>
+        <div className={styles.freshNote}>
           {T([
             "upload.preview.files_to_upload",
             { count: totalFiles, size: fileSize(comparison.newBytes) },
           ])}
-        </FreshNote>
+        </div>
         <ChangedFiles topChangedFiles={topChangedFiles} filter={null} />
-      </Wrapper>
+      </div>
     );
   }
 
@@ -351,14 +166,14 @@ const PreviewSummary = ({
     setFilter((filter) => (filter === category ? null : category));
 
   return (
-    <Wrapper>
-      <Header>
+    <div className={styles.summary}>
+      <div className={styles.header}>
         <span>{T(["upload.preview.compared_to", { parentBuildId }])}</span>
-        <span className="source-size">
+        <span className={styles.sourceSize}>
           {T(["upload.preview.source_size", { size: fileSize(sourceSize) }])}
         </span>
-      </Header>
-      <Stats>
+      </div>
+      <div className={styles.stats}>
         <FilterStat
           category="new"
           count={comparison.new}
@@ -386,19 +201,19 @@ const PreviewSummary = ({
           active={effectiveFilter === "deleted"}
           onToggle={toggle("deleted")}
         />
-        <Stat>
-          <StatLine>
-            <Count>·{comparison.same}</Count>
-            <Label>{T(_("upload.preview.same"))}</Label>
-          </StatLine>
-          <Bytes>{fileSize(comparison.sameBytes)}</Bytes>
-        </Stat>
-      </Stats>
+        <div className={styles.stat}>
+          <div className={styles.statLine}>
+            <div className={styles.count}>·{comparison.same}</div>
+            <div className={styles.label}>{T(_("upload.preview.same"))}</div>
+          </div>
+          <div className={styles.bytes}>{fileSize(comparison.sameBytes)}</div>
+        </div>
+      </div>
       <ChangedFiles
         topChangedFiles={topChangedFiles}
         filter={effectiveFilter}
       />
-    </Wrapper>
+    </div>
   );
 };
 

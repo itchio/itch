@@ -1,0 +1,21 @@
+.picker {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+  margin: 8px 0;
+}
+
+.label {
+  color: var(--secondary-text);
+}
+
+.select {
+  flex: 1;
+  padding: 6px 8px;
+  background: var(--input-background);
+  color: var(--base-text);
+  border: 1px solid var(--input-border);
+  border-radius: 2px;
+  font-size: var(--font-size-base-text);
+}

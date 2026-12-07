@@ -1,34 +1,11 @@
-import { darken, lighten } from "polished";
 import React from "react";
 import { actions } from "common/actions";
 import uuid from "common/util/uuid";
 import Button from "renderer/basics/Button";
 import { useAppDispatch, useAppSelector } from "renderer/hooks/redux";
-import styled from "renderer/styles";
 import { T, _ } from "renderer/t";
-
-const Wrapper = styled.div`
-  margin-top: 16px;
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  gap: 12px;
-
-  > .push-button {
-    margin-left: auto;
-  }
-
-  /* Confirm-needed state on the Push button: amber wash so it reads as
-   *  "you're confirming a non-default action" instead of "primary push". */
-  > .push-button.confirming {
-    background-image: linear-gradient(
-      10deg,
-      ${(props) => darken(0.18, props.theme.caution)},
-      ${(props) => props.theme.caution}
-    );
-    border-color: ${(props) => lighten(0.08, props.theme.caution)};
-  }
-`;
+import classNames from "classnames";
+import styles from "./PushBar.module.css";
 
 interface Props {
   gameId: number | null;
@@ -130,17 +107,12 @@ const PushBar = ({
   };
 
   return (
-    <Wrapper>
-      <Button
-        className="preview-button"
-        icon="visibility"
-        disabled={disabled}
-        onClick={onPreview}
-      >
+    <div className={styles.bar}>
+      <Button icon="visibility" disabled={disabled} onClick={onPreview}>
         {T(_("upload.preview"))}
       </Button>
       <Button
-        className={confirming ? "push-button confirming" : "push-button"}
+        className={classNames(styles.push, confirming && styles.confirming)}
         primary={!confirming}
         icon={confirming ? "warning" : "upload"}
         disabled={disabled}
@@ -148,7 +120,7 @@ const PushBar = ({
       >
         {T(_(confirming ? "upload.push_without_preview" : "upload.push"))}
       </Button>
-    </Wrapper>
+    </div>
   );
 };
 

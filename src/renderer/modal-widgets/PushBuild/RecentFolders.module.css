@@ -1,0 +1,95 @@
+.recent {
+  margin: 16px 0;
+}
+
+.header {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  color: var(--secondary-text);
+  text-transform: uppercase;
+  font-size: 75%;
+  letter-spacing: 0.05em;
+  margin-bottom: 8px;
+}
+
+.title {
+  flex: 1;
+}
+
+.clear {
+  width: 22px;
+  height: 22px;
+  font-size: var(--font-size-sidebar);
+}
+
+.list {
+  border: 1px solid var(--input-border);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.row {
+  text-align: left;
+  width: 100%;
+  position: relative;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+  /* same padding as the channel rows, the accent bar sits at the left edge */
+  padding: 8px 12px 8px 16px;
+  background: var(--item-background);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  transition: background 0.12s;
+
+  &::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 3px;
+    background: transparent;
+    transition: background 0.12s;
+  }
+
+  &:last-child {
+    border-bottom: 0;
+  }
+
+  &:hover {
+    background: rgba(255, 255, 255, 0.04);
+  }
+
+  /* the list clips its rounded corners, inset the ring so it stays visible */
+  &:focus-visible {
+    outline-offset: -2px;
+  }
+
+  &.active {
+    background: hsl(from var(--accent) h s calc(l - 25) / 0.18);
+
+    &::before {
+      background: var(--accent);
+    }
+
+    &:hover {
+      background: hsl(from var(--accent) h s calc(l - 25) / 0.24);
+    }
+  }
+}
+
+.path {
+  flex: 1;
+  font-family: monospace;
+  font-size: 90%;
+  color: var(--base-text);
+}
+
+.when {
+  color: var(--secondary-text);
+  font-size: 85%;
+  white-space: nowrap;
+}
