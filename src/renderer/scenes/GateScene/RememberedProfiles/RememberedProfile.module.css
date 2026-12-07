@@ -1,0 +1,64 @@
+.profile {
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  background: var(--item-background);
+  overflow: hidden;
+  position: relative;
+  flex-shrink: 0;
+  min-width: 380px;
+  corner-shape: squircle;
+  border-radius: 16px;
+  box-shadow: 0 0 4px var(--sidebar-background);
+  display: flex;
+  align-items: center;
+
+  &:hover {
+    box-shadow: 0 0 8px var(--sidebar-background);
+  }
+
+  &:hover .avatar {
+    filter: grayscale(0%);
+  }
+}
+
+.use {
+  text-align: left;
+  width: 100%;
+
+  display: flex;
+  gap: 12px;
+  flex-direction: row;
+  align-items: center;
+
+  p {
+    padding: 2px 0;
+  }
+
+  &:active {
+    filter: brightness(70%);
+  }
+}
+
+.avatar {
+  display: block;
+  filter: grayscale(100%);
+  width: 64px;
+  height: 64px;
+  border-radius: 2px;
+}
+
+.text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.username {
+  color: var(--base-text);
+  font-size: var(--font-size-huge);
+  font-weight: bold;
+}
+
+.lastConnected {
+  color: var(--secondary-text);
+  font-size: 14px;
+}

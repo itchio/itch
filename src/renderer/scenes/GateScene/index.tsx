@@ -5,23 +5,7 @@ import { useAppSelector } from "renderer/hooks/redux";
 import BlockingOperation from "renderer/scenes/GateScene/BlockingOperation";
 import LoginScreen from "renderer/scenes/GateScene/LoginScreen";
 import LogoIndicator from "renderer/scenes/GateScene/LogoIndicator";
-import styled from "renderer/styles";
-
-const GateSceneDiv = styled.div`
-  display: flex;
-  flex-direction: column;
-  justify-content: space-around;
-  align-items: center;
-  height: 100%;
-
-  .crux {
-    flex-grow: 1;
-    display: flex;
-    flex-direction: column;
-    align-self: stretch;
-    align-items: center;
-  }
-`;
+import styles from "renderer/scenes/GateScene/GateScene.module.css";
 
 const GateScene = () => {
   // setup (butler install) comes first, then whatever login is waiting on
@@ -34,11 +18,11 @@ const GateScene = () => {
   const [showLegacy, setShowLegacy] = useState(false);
 
   return (
-    <GateSceneDiv>
+    <div className={styles.gate}>
       <TitleBar tab="login" />
       <LogoIndicator />
       <Filler />
-      <section className="crux">
+      <section className={styles.crux}>
         {blockingOperation ? (
           <BlockingOperation blockingOperation={blockingOperation} />
         ) : (
@@ -46,7 +30,7 @@ const GateScene = () => {
         )}
       </section>
       <Filler />
-    </GateSceneDiv>
+    </div>
   );
 };
 

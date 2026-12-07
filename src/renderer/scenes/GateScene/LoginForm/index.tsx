@@ -8,7 +8,7 @@ import Icon from "renderer/basics/Icon";
 import IconButton from "renderer/basics/IconButton";
 import Link from "renderer/basics/Link";
 import { useAppDispatch, useAppSelector } from "renderer/hooks/redux";
-import { Links } from "renderer/scenes/GateScene/styles";
+import Links from "renderer/scenes/GateScene/Links";
 import shared from "renderer/shared.module.css";
 import { T } from "renderer/t";
 import styles from "./LoginForm.module.css";

@@ -1,0 +1,40 @@
+.operation {
+  font-size: var(--font-size-large);
+}
+
+.message {
+  padding: 1em;
+  display: flex;
+  flex-direction: row;
+  justify-content: center;
+  gap: 8px;
+  white-space: pre-wrap;
+  max-height: 150px;
+  overflow-y: auto;
+  user-select: initial;
+}
+
+.progress {
+  padding: 1em;
+  font-size: var(--font-size-smaller);
+  color: var(--secondary-text);
+  text-align: center;
+}
+
+.errorActions {
+  padding: 1em;
+  display: flex;
+  flex-direction: row;
+  justify-content: center;
+  gap: 8px;
+}
+
+.antivirus {
+  background: rgba(0, 0, 0, 0.3);
+  margin: 1em 0;
+  padding: 1em;
+
+  :global(.icon) {
+    margin-right: 8px;
+  }
+}

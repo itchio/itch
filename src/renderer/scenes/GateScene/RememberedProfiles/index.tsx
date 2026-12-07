@@ -5,22 +5,10 @@ import React from "react";
 import Link from "renderer/basics/Link";
 import { rcall } from "renderer/butlerd/rcall";
 import { useWatcher } from "renderer/hooks/useWatcher";
-import { Links } from "renderer/scenes/GateScene/styles";
-import styled from "renderer/styles";
+import Links from "renderer/scenes/GateScene/Links";
 import { T } from "renderer/t";
 import RememberedProfile from "renderer/scenes/GateScene/RememberedProfiles/RememberedProfile";
-
-const RememberedProfilesDiv = styled.div.withConfig({
-  displayName: "RememberedProfilesDiv",
-})`
-  animation: fade-in 0.2s;
-
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  align-items: center;
-  overflow-y: auto;
-`;
+import styles from "renderer/scenes/GateScene/RememberedProfiles/RememberedProfiles.module.css";
 
 interface Props {
   profiles: Profile[];
@@ -37,7 +25,7 @@ const RememberedProfiles = ({ profiles, showForm }: Props) => {
   });
 
   return (
-    <RememberedProfilesDiv>
+    <div className={styles.profiles}>
       {profiles.map((profile) => (
         <RememberedProfile key={profile.user.id} profile={profile} />
       ))}
@@ -45,7 +33,7 @@ const RememberedProfiles = ({ profiles, showForm }: Props) => {
       <Links>
         <Link label={T(["login.action.show_form"])} onClick={showForm} />
       </Links>
-    </RememberedProfilesDiv>
+    </div>
   );
 };
 

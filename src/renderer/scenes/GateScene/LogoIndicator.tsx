@@ -1,30 +1,9 @@
 import React, { useEffect, useLayoutEffect, useRef } from "react";
 import { useAppSelector } from "renderer/hooks/redux";
-import styled from "renderer/styles";
 import Vivus from "vivus";
+import styles from "renderer/scenes/GateScene/LogoIndicator.module.css";
 
 import appWhiteContour from "static/images/logos/app-white-contour.svg";
-
-const LogoIndicatorDiv = styled.div`
-  pointer-events: none;
-
-  margin-top: 50px;
-
-  &,
-  svg {
-    height: 170px;
-    width: 430px;
-  }
-
-  svg {
-    display: block;
-    overflow: hidden;
-
-    path {
-      transition: stroke-dashoffset 2s ease-out;
-    }
-  }
-`;
 
 const LogoIndicator = () => {
   const progress = useAppSelector((rs) => {
@@ -61,7 +40,7 @@ const LogoIndicator = () => {
     });
   }, []);
 
-  return <LogoIndicatorDiv id="logo-indicator-div" ref={el} />;
+  return <div className={styles.logo} ref={el} />;
 };
 
 export default LogoIndicator;

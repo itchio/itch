@@ -1,0 +1,20 @@
+.logo {
+  pointer-events: none;
+
+  margin-top: 50px;
+
+  &,
+  svg {
+    height: 170px;
+    width: 430px;
+  }
+
+  svg {
+    display: block;
+    overflow: hidden;
+
+    path {
+      transition: stroke-dashoffset 2s ease-out;
+    }
+  }
+}

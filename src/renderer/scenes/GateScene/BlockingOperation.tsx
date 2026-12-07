@@ -8,52 +8,11 @@ import Icon from "renderer/basics/Icon";
 import Link from "renderer/basics/Link";
 import LoadingCircle from "renderer/basics/LoadingCircle";
 import { useAppDispatch, useAppSelector } from "renderer/hooks/redux";
-import styled from "renderer/styles";
 import { T } from "renderer/t";
 import DownloadProgressSpan from "renderer/basics/DownloadProgressSpan";
 import modals from "renderer/modals";
 import { ambientWind } from "common/util/navigation";
-
-const BlockingOperationDiv = styled.div`
-  font-size: ${(props) => props.theme.fontSizes.large};
-
-  .message {
-    padding: 1em;
-    display: flex;
-    flex-direction: row;
-    justify-content: center;
-    white-space: pre-wrap;
-    max-height: 150px;
-    overflow-y: auto;
-    user-select: initial;
-  }
-
-  .antivirus-message {
-    background: rgba(0, 0, 0, 0.3);
-    margin: 1em 0;
-    padding: 1em;
-  }
-
-  .progress {
-    padding: 1em;
-    font-size: ${(props) => props.theme.fontSizes.smaller};
-    color: ${(props) => props.theme.secondaryText};
-    text-align: center;
-  }
-
-  .error-actions {
-    padding: 1em;
-    display: flex;
-    flex-direction: row;
-    justify-content: center;
-  }
-`;
-
-const Spacer = styled.div`
-  display: inline-block;
-  height: 1px;
-  min-width: 8px;
-`;
+import styles from "renderer/scenes/GateScene/BlockingOperation.module.css";
 
 interface Props {
   blockingOperation: SetupOperation;
@@ -92,8 +51,8 @@ const BlockingOperation = ({ blockingOperation }: Props) => {
   };
 
   return (
-    <BlockingOperationDiv>
-      <div className="message">
+    <div className={styles.operation}>
+      <div className={styles.message}>
         {hasError ? (
           <Icon icon={icon} />
         ) : (
@@ -102,11 +61,10 @@ const BlockingOperation = ({ blockingOperation }: Props) => {
             progress={progressInfo ? progressInfo.progress : -1}
           />
         )}
-        <Spacer />
         {T(message)}
       </div>
       {doneBytes > 0 ? (
-        <div className="progress">
+        <div className={styles.progress}>
           {fileSize(doneBytes)} / {fileSize(totalBytes)}
           {bps !== 0 || eta !== 0 ? (
             <>
@@ -122,13 +80,12 @@ const BlockingOperation = ({ blockingOperation }: Props) => {
       ) : null}
       {hasError ? (
         <>
-          <div className="error-actions">
+          <div className={styles.errorActions}>
             <Button
               icon="repeat"
               label={T(["login.action.retry_setup"])}
               onClick={() => dispatch(actions.retrySetup({}))}
             />
-            <Spacer />
             <Button
               icon="bug"
               label={T(["grid.item.open_debug_log"])}
@@ -136,11 +93,9 @@ const BlockingOperation = ({ blockingOperation }: Props) => {
             />
           </div>
           {windows ? (
-            <p className="antivirus-message">
+            <p className={styles.antivirus}>
               <Icon icon="lifebuoy" />
-              <Spacer />
-              {T(["login.status.antivirus_warning"])}
-              <Spacer />
+              {T(["login.status.antivirus_warning"])}{" "}
               <Link
                 label={T(["toast.actions.learn_more"])}
                 onClick={() =>
@@ -155,7 +110,7 @@ const BlockingOperation = ({ blockingOperation }: Props) => {
           ) : null}
         </>
       ) : null}
-    </BlockingOperationDiv>
+    </div>
   );
 };
 
