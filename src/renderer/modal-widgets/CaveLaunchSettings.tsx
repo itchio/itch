@@ -21,215 +21,13 @@ import SimpleSelect, { BaseOptionType } from "renderer/basics/SimpleSelect";
 import Input from "renderer/basics/Input";
 import { OptionComponentProps } from "renderer/basics/SimpleSelect/DefaultOptionComponent";
 import { useAppSelector } from "renderer/hooks/redux";
-import styled, { singleLine } from "renderer/styles";
 import { T, TString } from "renderer/t";
 import { rendererLogger } from "renderer/logger";
+import classNames from "classnames";
+import shared from "renderer/shared.module.css";
+import styles from "./CaveLaunchSettings.module.css";
 
 const logger = rendererLogger.childWithName("cave-launch-settings");
-
-const LaunchSettingsDiv = styled.div`
-  width: 100%;
-`;
-
-const SectionHeading = styled.div`
-  font-size: ${(props) => props.theme.fontSizes.smaller};
-  font-weight: bold;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: ${(props) => props.theme.secondaryText};
-  margin-bottom: 12px;
-`;
-
-const Group = styled.div`
-  border: 1px solid rgba(255, 255, 255, 0.07);
-  border-radius: ${(props) => props.theme.borderRadii.explanation};
-  background: rgba(255, 255, 255, 0.012);
-`;
-
-/* rounds its own corners rather than letting the group clip them with
-   overflow:hidden — that would also clip the focus outline and the select
-   menus, which can overhang the group's bottom edge */
-const GroupHeader = styled.div`
-  width: 100%;
-  display: flex;
-  align-items: center;
-  gap: 11px;
-  padding: 11px 13px;
-  background: ${(props) => props.theme.itemBackground};
-  border-radius: 3px 3px 0 0;
-  color: ${(props) => props.theme.baseText};
-`;
-
-const GroupIcon = styled.div`
-  flex-shrink: 0;
-  display: grid;
-  place-items: center;
-  width: 26px;
-  height: 26px;
-  border-radius: 3px;
-  background: rgba(255, 255, 255, 0.05);
-  color: ${(props) => props.theme.secondaryText};
-`;
-
-const GroupTitle = styled.div`
-  flex: 1;
-  min-width: 0;
-`;
-
-/* the app's reset leaves line-height at 1, which sits the hint's ascenders
-   right on the label's descenders — these need actual leading */
-const Label = styled.div`
-  font-weight: bold;
-  font-size: ${(props) => props.theme.fontSizes.smaller};
-  line-height: 1.35;
-  color: ${(props) => props.theme.baseText};
-`;
-
-const Hint = styled.div`
-  color: ${(props) => props.theme.secondaryText};
-  font-size: ${(props) => props.theme.fontSizes.small};
-  line-height: 1.35;
-  margin-top: 3px;
-`;
-
-const SettingRow = styled.div`
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  padding: 12px 0;
-  border-top: 1px solid rgba(255, 255, 255, 0.05);
-`;
-
-const GroupRows = styled.div`
-  padding: 2px 13px 10px;
-
-  /* the rules separate one row from the next — the first row is bounded by the
-     group header, not by another row, so it doesn't get one. direct children
-     only: rows nested in SandboxOnly still need their top rule */
-  > ${SettingRow}:first-child {
-    border-top: none;
-  }
-`;
-
-/* dimmed, not disabled, when no sandbox is expected: these still take effect if
-   the game's own manifest opts into a sandbox, and dimming keeps them
-   focusable and pre-configurable in a way `disabled` would not */
-const SandboxOnly = styled.div`
-  &.inactive {
-    opacity: 0.55;
-  }
-`;
-
-const InactiveNote = styled.div`
-  display: flex;
-  align-items: flex-start;
-  gap: 7px;
-  padding: 10px 0 2px;
-
-  color: ${(props) => props.theme.secondaryText};
-  font-size: ${(props) => props.theme.fontSizes.small};
-  line-height: 1.35;
-`;
-
-const SettingLabel = styled.div`
-  flex: 1;
-  min-width: 0;
-`;
-
-const SettingControl = styled.div`
-  flex-shrink: 0;
-  width: 230px;
-`;
-
-/* a "Default" value is an inherited one, not a chosen one: it reads as
-   secondary text so overridden rows stand out at a glance */
-const SettingSelect = styled(SimpleSelect)`
-  width: 100%;
-
-  button[role="combobox"] {
-    height: 44px;
-  }
-
-  &.is-default {
-    color: ${(props) => props.theme.secondaryText};
-  }
-`;
-
-const SettingInput = styled(Input)`
-  width: 100%;
-  height: 44px;
-  margin: 0;
-  padding: 8px 10px;
-  box-shadow: inset 0 1px 3px #000;
-  font-family: monospace;
-
-  &::placeholder {
-    opacity: 0.7;
-  }
-
-  &:focus {
-    box-shadow: inset 0 1px 3px #000,
-      0 0 8px ${(props) => props.theme.inputBoxShadow};
-  }
-`;
-
-const StandaloneRow = styled(SettingRow)`
-  padding: 14px 13px;
-  margin-top: 8px;
-  border: 1px solid rgba(255, 255, 255, 0.07);
-  border-radius: ${(props) => props.theme.borderRadii.explanation};
-  background: rgba(255, 255, 255, 0.012);
-`;
-
-const CommandRow = styled(StandaloneRow)`
-  flex-direction: column;
-  align-items: stretch;
-  gap: 10px;
-  margin-top: 0;
-  margin-bottom: 8px;
-`;
-
-/* target names and paths run long, so the select gets the full width and
-   its popup is capped at the control instead of spilling out of the modal */
-const TargetRow = styled(StandaloneRow)`
-  flex-direction: column;
-  align-items: stretch;
-  gap: 10px;
-  margin-top: 0;
-  margin-bottom: 8px;
-
-  ${SettingControl} {
-    width: 100%;
-  }
-
-  [role="listbox"] {
-    width: 100%;
-    max-width: 100%;
-  }
-`;
-
-const StaleNote = styled(InactiveNote)`
-  width: 100%;
-  padding-bottom: 0;
-`;
-
-const TargetOptionDiv = styled.div`
-  display: flex;
-  flex-flow: row;
-  align-items: baseline;
-  gap: 8px;
-  min-width: 0;
-
-  > span {
-    ${singleLine};
-  }
-
-  .detail {
-    flex-shrink: 10;
-    color: ${(props) => props.theme.secondaryText};
-    font-size: ${(props) => props.theme.fontSizes.small};
-  }
-`;
 
 interface TargetOption extends BaseOptionType {
   detail?: LocalizedString;
@@ -237,67 +35,16 @@ interface TargetOption extends BaseOptionType {
 
 const TargetOptionComponent = React.memo(
   ({ option }: OptionComponentProps<TargetOption>) => (
-    <TargetOptionDiv>
-      <span>{T(option.label)}</span>
+    <div className={styles.targetOption}>
+      <span className={shared.singleLine}>{T(option.label)}</span>
       {option.detail ? (
-        <span className="detail">{T(option.detail)}</span>
+        <span className={classNames(shared.singleLine, styles.targetDetail)}>
+          {T(option.detail)}
+        </span>
       ) : null}
-    </TargetOptionDiv>
+    </div>
   )
 );
-
-const CommandInput = styled.textarea`
-  &&& {
-    width: 100%;
-    min-height: 76px;
-    margin: 0;
-    padding: 9px 10px;
-    resize: vertical;
-  }
-
-  background: #0d0d0d;
-  border: 1px solid ${(props) => props.theme.inputBorder};
-  border-radius: 3px;
-  box-shadow: inset 0 1px 3px #000;
-  color: ${(props) => props.theme.inputText};
-  font-family: monospace;
-  font-size: 13px;
-  line-height: 1.4;
-  transition: border-color 0.4s ease, box-shadow 0.4s ease;
-
-  &::placeholder {
-    color: ${(props) => props.theme.inputPlaceholder};
-    opacity: 0.7;
-  }
-
-  &:hover {
-    border-color: ${(props) => props.theme.inputBorderFocused};
-  }
-
-  &:focus {
-    outline: none;
-    border-color: ${(props) => props.theme.inputBorderFocused};
-    box-shadow: inset 0 1px 3px #000,
-      0 0 8px ${(props) => props.theme.inputBoxShadow};
-  }
-`;
-
-/* the %command% escape hatch is the minority case: it reads a step quieter than
-   the plain "pass some arguments" line above it, so nobody mistakes the token
-   for required syntax */
-const AdvancedHint = styled(Hint)`
-  opacity: 0.75;
-`;
-
-const SaveError = styled.div`
-  color: ${(props) => props.theme.error};
-  font-size: ${(props) => props.theme.fontSizes.small};
-  line-height: 1.35;
-`;
-
-const GeneralError = styled(SaveError)`
-  margin-bottom: 12px;
-`;
 
 type TriState = "inherit" | "on" | "off";
 
@@ -429,16 +176,21 @@ const TargetSelect = ({
   };
 
   return (
-    <TargetRow>
-      <SettingLabel>
-        <Label id={labelId}>
+    <div className={styles.stackedRow}>
+      <div className={styles.rowLabel}>
+        <div className={styles.label} id={labelId}>
           {T(["manage_cave.launch_settings.launch_target"])}
-        </Label>
-        <Hint>{T(["manage_cave.launch_settings.launch_target.hint"])}</Hint>
-      </SettingLabel>
-      <SettingControl>
-        <SettingSelect
-          className={saved === NO_TARGET ? "is-default" : undefined}
+        </div>
+        <div className={styles.hint}>
+          {T(["manage_cave.launch_settings.launch_target.hint"])}
+        </div>
+      </div>
+      <div className={styles.control}>
+        <SimpleSelect
+          className={classNames(
+            styles.select,
+            saved === NO_TARGET && styles.isDefault
+          )}
           ariaLabelledBy={labelId}
           options={options}
           value={options.find((o) => o.value === saved)}
@@ -446,13 +198,13 @@ const TargetSelect = ({
           isLoading={targetsLoading}
           OptionComponent={TargetOptionComponent}
         />
-      </SettingControl>
+      </div>
       {stale ? (
-        <StaleNote>
+        <div className={classNames(styles.note, styles.stale)}>
           {T(["manage_cave.launch_settings.launch_target.stale"])}
-        </StaleNote>
+        </div>
       ) : null}
-    </TargetRow>
+    </div>
   );
 };
 
@@ -471,20 +223,25 @@ const SelectRow = ({
   value,
   onChange,
 }: SelectRowProps) => (
-  <SettingRow>
-    <SettingLabel>
-      <Label id={labelId}>{T(label)}</Label>
-    </SettingLabel>
-    <SettingControl>
-      <SettingSelect
+  <div className={styles.row}>
+    <div className={styles.rowLabel}>
+      <div className={styles.label} id={labelId}>
+        {T(label)}
+      </div>
+    </div>
+    <div className={styles.control}>
+      <SimpleSelect
         ariaLabelledBy={labelId}
-        className={value === INHERIT ? "is-default" : undefined}
+        className={classNames(
+          styles.select,
+          value === INHERIT && styles.isDefault
+        )}
         options={options}
         value={options.find((o) => o.value === value)}
         onChange={onChange}
       />
-    </SettingControl>
-  </SettingRow>
+    </div>
+  </div>
 );
 
 interface SandboxRowsProps {
@@ -540,15 +297,20 @@ const SandboxRows = ({
       {linux ? (
         <>
           {sandboxExpected ? null : (
-            <InactiveNote>
+            <div className={styles.note}>
               {T([
                 settings.sandbox === false
                   ? "manage_cave.launch_settings.sandbox.off"
                   : "manage_cave.launch_settings.sandbox.inactive",
               ])}
-            </InactiveNote>
+            </div>
           )}
-          <SandboxOnly className={sandboxExpected ? undefined : "inactive"}>
+          <div
+            className={classNames(
+              styles.sandboxOnly,
+              !sandboxExpected && styles.inactive
+            )}
+          >
             <SelectRow
               labelId={fieldId(caveId, "sandbox-type")}
               label={["preferences.security.sandbox.type.label"]}
@@ -570,17 +332,21 @@ const SandboxRows = ({
               value={networkValue}
               onChange={onNetworkChange}
             />
-            <SettingRow>
-              <SettingLabel>
-                <Label as="label" htmlFor={fieldId(caveId, "allow-env")}>
+            <div className={styles.row}>
+              <div className={styles.rowLabel}>
+                <label
+                  className={styles.label}
+                  htmlFor={fieldId(caveId, "allow-env")}
+                >
                   {T(["manage_cave.launch_settings.allow_env.label"])}
-                </Label>
-                <Hint id={hintId(caveId, "allow-env")}>
+                </label>
+                <div className={styles.hint} id={hintId(caveId, "allow-env")}>
                   {T(["manage_cave.launch_settings.allow_env.hint"])}
-                </Hint>
-              </SettingLabel>
-              <SettingControl>
-                <SettingInput
+                </div>
+              </div>
+              <div className={styles.control}>
+                <Input
+                  className={styles.input}
                   type="text"
                   id={fieldId(caveId, "allow-env")}
                   aria-describedby={hintId(caveId, "allow-env")}
@@ -591,9 +357,9 @@ const SandboxRows = ({
                   onChange={(e) => onAllowEnvChange(e.currentTarget.value)}
                   onBlur={onAllowEnvCommit}
                 />
-              </SettingControl>
-            </SettingRow>
-          </SandboxOnly>
+              </div>
+            </div>
+          </div>
         </>
       ) : null}
     </>
@@ -740,11 +506,13 @@ const CaveLaunchSettings = ({ caveId }: Props) => {
   };
 
   return (
-    <LaunchSettingsDiv>
-      <SectionHeading>{T(["manage_cave.launch_settings"])}</SectionHeading>
+    <div className={styles.launchSettings}>
+      <div className={styles.heading}>{T(["manage_cave.launch_settings"])}</div>
 
       {otherError ? (
-        <GeneralError role="alert">{otherError.message}</GeneralError>
+        <div className={classNames(styles.error, styles.general)} role="alert">
+          {otherError.message}
+        </div>
       ) : null}
 
       <TargetSelect
@@ -755,19 +523,26 @@ const CaveLaunchSettings = ({ caveId }: Props) => {
         save={save}
       />
 
-      <CommandRow>
-        <SettingLabel>
-          <Label as="label" htmlFor={fieldId(caveId, "command-template")}>
+      <div className={styles.stackedRow}>
+        <div className={styles.rowLabel}>
+          <label
+            className={styles.label}
+            htmlFor={fieldId(caveId, "command-template")}
+          >
             {T(["manage_cave.launch_settings.command_template"])}
-          </Label>
-          <Hint id={hintId(caveId, "command-template")}>
+          </label>
+          <div className={styles.hint} id={hintId(caveId, "command-template")}>
             {T(["manage_cave.launch_settings.command_template.hint"])}
-          </Hint>
-          <AdvancedHint id={hintId(caveId, "command-template-advanced")}>
+          </div>
+          <div
+            className={classNames(styles.hint, styles.advanced)}
+            id={hintId(caveId, "command-template-advanced")}
+          >
             {T(["manage_cave.launch_settings.command_template.hint_advanced"])}
-          </AdvancedHint>
-        </SettingLabel>
-        <CommandInput
+          </div>
+        </div>
+        <textarea
+          className={styles.command}
           id={fieldId(caveId, "command-template")}
           aria-describedby={[
             hintId(caveId, "command-template"),
@@ -784,22 +559,28 @@ const CaveLaunchSettings = ({ caveId }: Props) => {
           onBlur={onCommandTemplateCommit}
         />
         {commandError ? (
-          <SaveError id={fieldId(caveId, "save-error")} role="alert">
+          <div
+            className={styles.error}
+            id={fieldId(caveId, "save-error")}
+            role="alert"
+          >
             {commandError.message}
-          </SaveError>
+          </div>
         ) : null}
-      </CommandRow>
+      </div>
 
-      <Group>
-        <GroupHeader>
-          <GroupIcon aria-hidden="true">
+      <div className={styles.group}>
+        <div className={styles.groupHeader}>
+          <div className={styles.groupIcon} aria-hidden="true">
             <span className="icon icon-security" />
-          </GroupIcon>
-          <GroupTitle>
-            <Label>{T(["manage_cave.launch_settings.sandbox"])}</Label>
-          </GroupTitle>
-        </GroupHeader>
-        <GroupRows>
+          </div>
+          <div className={styles.groupTitle}>
+            <div className={styles.label}>
+              {T(["manage_cave.launch_settings.sandbox"])}
+            </div>
+          </div>
+        </div>
+        <div className={styles.groupRows}>
           <SandboxRows
             caveId={caveId}
             settings={settings}
@@ -807,9 +588,9 @@ const CaveLaunchSettings = ({ caveId }: Props) => {
             onAllowEnvChange={onAllowEnvChange}
             save={save}
           />
-        </GroupRows>
-      </Group>
-    </LaunchSettingsDiv>
+        </div>
+      </div>
+    </div>
   );
 };
 
