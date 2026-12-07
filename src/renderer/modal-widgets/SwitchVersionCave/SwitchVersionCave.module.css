@@ -1,0 +1,49 @@
+.builds {
+  width: 100%;
+  max-height: 400px;
+
+  padding-right: 15px;
+
+  overflow-y: scroll;
+}
+
+.month {
+  width: 100%;
+  border-left: 2px solid var(--accent);
+  margin-top: 24px;
+  padding-left: 12px;
+  padding-top: 8px;
+  padding-bottom: 8px;
+  font-size: var(--font-size-larger);
+  font-weight: bold;
+}
+
+.build {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 16px;
+
+  width: 100%;
+  margin: 8px 0;
+  background: var(--sidebar-background);
+  padding: 12px 16px;
+  text-align: left;
+
+  &:hover {
+    background: hsl(from var(--sidebar-background) h s calc(l + 5));
+  }
+}
+
+.version {
+  font-weight: bold;
+  font-size: var(--font-size-large);
+}
+
+.id {
+  color: var(--secondary-text);
+}
+
+.date {
+  margin-left: auto;
+}

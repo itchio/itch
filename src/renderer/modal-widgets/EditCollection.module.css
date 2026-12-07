@@ -1,0 +1,64 @@
+.container {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  width: 600px;
+  padding: 20px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.label {
+  color: var(--secondary-text);
+  font-size: var(--font-size-smaller);
+}
+
+.title {
+  width: 100%;
+  margin: 0;
+}
+
+.checkRow {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+}
+
+.checkText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.hint {
+  color: var(--secondary-text);
+  font-size: var(--font-size-small);
+}
+
+.saveError {
+  padding: 10px 14px;
+  border-radius: 4px;
+  background: rgb(from var(--error) r g b / 0.12);
+  border: 1px solid rgb(from var(--error) r g b / 0.35);
+  line-height: 1.45;
+}
+
+.footer {
+  gap: 8px;
+}
+
+.delete {
+  min-width: 0;
+  padding-left: 0;
+  color: var(--secondary-text);
+
+  &:hover:not(:disabled) {
+    color: var(--error);
+  }
+}

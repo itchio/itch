@@ -7,86 +7,15 @@ import {
   SwitchVersionCaveResponse,
 } from "common/modals/types";
 import { ambientWind } from "common/util/navigation";
-import { lighten } from "polished";
 import React from "react";
 import Icon from "renderer/basics/Icon";
 import { useAppDispatch } from "renderer/hooks/redux";
 import { ModalWidgetDiv } from "renderer/modal-widgets/styles";
 import CustomDate from "renderer/modal-widgets/SwitchVersionCave/CustomDate";
-import styled from "renderer/styles";
 import { T } from "renderer/t";
-
-const SwitchVersionCaveDialog = styled(ModalWidgetDiv).withConfig({
-  displayName: "SwitchVersionCave-Dialog",
-})``;
-
-const BuildListDiv = styled.div.withConfig({
-  displayName: "SwitchVersionCave-BuildList",
-})`
-  width: 100%;
-  max-height: 400px;
-
-  padding-right: 15px;
-
-  overflow-y: scroll;
-
-  .builds--month {
-    width: 100%;
-    border-left: 2px solid ${(props) => props.theme.accent};
-    margin-top: 24px;
-    padding-left: 12px;
-    padding-top: 8px;
-    padding-bottom: 8px;
-    font-size: ${(props) => props.theme.fontSizes.larger};
-    font-weight: bold;
-  }
-
-  .builds--item {
-    display: flex;
-    flex-direction: row;
-
-    width: 100%;
-    margin: 8px 0;
-    background: ${(props) => props.theme.sidebarBackground};
-    padding: 12px 16px;
-    align-items: center;
-    border: none;
-    text-align: left;
-    font: inherit;
-    color: inherit;
-
-    &:hover {
-      cursor: pointer;
-      background: ${(props) => lighten(0.05, props.theme.sidebarBackground)};
-    }
-
-    .item--version {
-      display: flex;
-      flex-direction: column;
-      flex-shrink: 0;
-    }
-
-    .filler {
-      flex-grow: 1;
-    }
-
-    .spacer {
-      flex-shrink: 0;
-      width: 16px;
-    }
-  }
-
-  .version--user {
-    font-weight: bold;
-    font-size: ${(props) => props.theme.fontSizes.large};
-    margin-right: 16px;
-  }
-
-  .version--raw,
-  .version--timeago {
-    color: ${(props) => props.theme.secondaryText};
-  }
-`;
+import classNames from "classnames";
+import shared from "renderer/shared.module.css";
+import styles from "./SwitchVersionCave.module.css";
 
 function monthFor(b: Build): number {
   if (!b.updatedAt) {
@@ -106,19 +35,20 @@ const BuildRow = ({ build, onClick }: BuildRowProps) => {
   const updatedAt = build.updatedAt;
 
   return (
-    <button type="button" className="builds--item" onClick={onClick}>
+    <button
+      type="button"
+      className={classNames(shared.resetButton, styles.build)}
+      onClick={onClick}
+    >
       <Icon icon="history" />
-      <div className="spacer" />
       {version ? (
-        <div className="version--user">
+        <div className={styles.version}>
           {T(["prompt.revert.version", { version }])}
         </div>
       ) : null}
-      <div className="version--raw">{`#${build.id}`}</div>
-      <div className="filler" />
-      <div className="spacer" />
+      <div className={styles.id}>{`#${build.id}`}</div>
       <div
-        className="timeago"
+        className={styles.date}
         data-rh={updatedAt ? JSON.stringify({ date: updatedAt }) : undefined}
       >
         {updatedAt ? (
@@ -165,7 +95,7 @@ const SwitchVersionCave = ({ modal }: Props) => {
         const monthDate = build.updatedAt;
         if (monthDate) {
           buildElements.push(
-            <div key={`month-${month}`} className="builds--month">
+            <div key={`month-${month}`} className={styles.month}>
               <CustomDate
                 date={new Date(monthDate)}
                 format={MONTH_YEAR_FORMAT}
@@ -182,9 +112,9 @@ const SwitchVersionCave = ({ modal }: Props) => {
   }
 
   return (
-    <SwitchVersionCaveDialog>
-      <BuildListDiv>{buildElements}</BuildListDiv>
-    </SwitchVersionCaveDialog>
+    <ModalWidgetDiv>
+      <div className={styles.builds}>{buildElements}</div>
+    </ModalWidgetDiv>
   );
 };
 

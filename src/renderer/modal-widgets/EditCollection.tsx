@@ -7,7 +7,6 @@ import {
   EditCollectionResponse,
 } from "common/modals/types";
 import { ambientWind } from "common/util/navigation";
-import { transparentize } from "polished";
 import React, { useState } from "react";
 import Button from "renderer/basics/Button";
 import Input from "renderer/basics/Input";
@@ -20,73 +19,8 @@ import { useAppDispatch, useAppSelector } from "renderer/hooks/redux";
 import { closeModal, setModalUnclosable } from "renderer/helpers/modal";
 import { ModalButtons } from "renderer/basics/modal-styles";
 import { ModalWidgetDiv } from "renderer/modal-widgets/styles";
-import styled from "renderer/styles";
 import { T } from "renderer/t";
-
-const Container = styled(ModalWidgetDiv)`
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-  width: 600px;
-  padding: 20px;
-
-  input[type="text"] {
-    width: 100%;
-    margin: 0;
-  }
-`;
-
-const Field = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-
-  .label {
-    color: ${(props) => props.theme.secondaryText};
-    font-size: ${(props) => props.theme.fontSizes.smaller};
-  }
-`;
-
-const CheckRow = styled.label`
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  gap: 10px;
-  cursor: pointer;
-
-  .text {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-  }
-
-  .hint {
-    color: ${(props) => props.theme.secondaryText};
-    font-size: ${(props) => props.theme.fontSizes.small};
-  }
-`;
-
-const SaveError = styled.div`
-  padding: 10px 14px;
-  border-radius: 4px;
-  background: ${(props) => transparentize(0.88, props.theme.error)};
-  border: 1px solid ${(props) => transparentize(0.65, props.theme.error)};
-  line-height: 1.45;
-`;
-
-const Footer = styled(ModalButtons)`
-  gap: 8px;
-
-  .delete {
-    min-width: 0;
-    padding-left: 0;
-    color: ${(props) => props.theme.secondaryText};
-
-    &:hover:not(:disabled) {
-      color: ${(props) => props.theme.error};
-    }
-  }
-`;
+import styles from "./EditCollection.module.css";
 
 type Props = ModalWidgetProps<EditCollectionParams, EditCollectionResponse>;
 
@@ -164,10 +98,13 @@ const EditCollection = ({ modal }: Props) => {
   };
 
   return (
-    <Container>
-      <Field>
-        <span className="label">{T(["collection.edit.title_label"])}</span>
+    <ModalWidgetDiv className={styles.container}>
+      <div className={styles.field}>
+        <span className={styles.label}>
+          {T(["collection.edit.title_label"])}
+        </span>
         <Input
+          className={styles.title}
           type="text"
           value={title}
           onChange={(ev) => setTitle(ev.target.value)}
@@ -180,30 +117,32 @@ const EditCollection = ({ modal }: Props) => {
           disabled={saving}
           autoFocus
         />
-      </Field>
+      </div>
 
-      <CheckRow>
+      <label className={styles.checkRow}>
         <Checkbox
           checked={isPrivate}
           onChange={(ev) => setIsPrivate(ev.target.checked)}
           disabled={saving}
         />
-        <span className="text">
+        <span className={styles.checkText}>
           <span>{T(["collection.dialog.private"])}</span>
-          <span className="hint">{T(["collection.edit.private_hint"])}</span>
+          <span className={styles.hint}>
+            {T(["collection.edit.private_hint"])}
+          </span>
         </span>
-      </CheckRow>
+      </label>
 
       {saveError ? (
-        <SaveError>
+        <div className={styles.saveError}>
           {T(["collection.edit.save_failed", { message: saveError }])}
-        </SaveError>
+        </div>
       ) : null}
 
-      <Footer>
+      <ModalButtons className={styles.footer}>
         {collection ? (
           <Button
-            className="delete"
+            className={styles.delete}
             translucent
             onClick={onDelete}
             disabled={saving}
@@ -219,8 +158,8 @@ const EditCollection = ({ modal }: Props) => {
           {saving ? <LoadingCircle progress={-1} /> : null}
           {T(["prompt.action.save"])}
         </Button>
-      </Footer>
-    </Container>
+      </ModalButtons>
+    </ModalWidgetDiv>
   );
 };
 

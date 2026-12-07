@@ -1,0 +1,57 @@
+.manageGame {
+  min-width: 600px;
+  min-height: 300px;
+}
+
+.caves {
+  margin: 8px 0;
+}
+
+.cave {
+  margin: 12px 4px;
+  padding: 4px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: var(--item-background);
+  border-radius: 2px;
+
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+}
+
+.details {
+  display: flex;
+  flex-direction: column;
+}
+
+.row {
+  padding: 6px 0 6px 8px;
+
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+
+  &.smaller {
+    font-size: 90%;
+  }
+}
+
+.title {
+  font-weight: bold;
+
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+}
+
+.fileSize {
+  color: var(--secondary-text);
+}
+
+.actions {
+  display: flex;
+  flex-direction: row;
+  margin-right: 8px;
+}
