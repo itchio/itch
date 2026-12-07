@@ -12,6 +12,7 @@ import React, {
   useState,
 } from "react";
 import Checkbox from "renderer/basics/Checkbox";
+import Input from "renderer/basics/Input";
 import { useAppDispatch, useAppSelector } from "renderer/hooks/redux";
 import { ModalWidgetDiv } from "renderer/modal-widgets/styles";
 import ChannelList from "renderer/modal-widgets/PushBuild/ChannelList";
@@ -52,14 +53,9 @@ const UserVersionLabel = styled.label`
   font-size: ${(props) => props.theme.fontSizes.baseText};
 `;
 
-const UserVersionInput = styled.input`
-  padding: 6px 8px;
-  background: ${(props) => props.theme.inputBackground};
-  color: ${(props) => props.theme.baseText};
-  border: 1px solid ${(props) => props.theme.inputBorder};
-  border-radius: 2px;
+const UserVersionInput = styled(Input)`
   font-family: monospace;
-  width: 240px;
+  width: 100%;
 `;
 
 const HiddenLabel = styled.label`

@@ -1,5 +1,6 @@
 import classNames from "classnames";
 import React, { useEffect, useMemo, useState } from "react";
+import Input from "renderer/basics/Input";
 import shared from "renderer/shared.module.css";
 import styles from "./JsonInspector.module.css";
 
@@ -181,8 +182,8 @@ const JsonInspector = ({ data }: { data: any }) => {
 
   return (
     <div className={styles.inspector}>
-      <input
-        className={classNames(shared.heavyInput, styles.searchInput)}
+      <Input
+        className={styles.searchInput}
         type="search"
         placeholder="Search"
         value={input}

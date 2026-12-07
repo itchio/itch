@@ -10,6 +10,7 @@ import {
 import { transparentize } from "polished";
 import React, { useEffect, useRef, useState } from "react";
 import Button from "renderer/basics/Button";
+import Input from "renderer/basics/Input";
 import Checkbox from "renderer/basics/Checkbox";
 import { GameCover } from "renderer/basics/Cover";
 import ErrorState from "renderer/basics/ErrorState";
@@ -34,6 +35,7 @@ const Container = styled(ModalWidgetDiv)`
   overflow: hidden;
 
   input[type="text"] {
+    width: 100%;
     margin: 0;
     padding-left: 36px;
   }
@@ -528,7 +530,7 @@ const GameCollections = ({ modal }: Props) => {
 
       <FilterRow>
         <Icon icon="search" />
-        <input
+        <Input
           type="text"
           ref={filterRef}
           value={filter}

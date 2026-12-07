@@ -12,11 +12,12 @@ import { useAppDispatch } from "renderer/hooks/redux";
 import { actions } from "common/actions";
 import { ambientWind } from "common/util/navigation";
 import { ModalButtons } from "renderer/basics/modal-styles";
+import Input from "renderer/basics/Input";
 import Button from "renderer/basics/Button";
 
-const CodeInput = styled.input`
-  font-size: 36px !important;
-  width: 6em !important;
+const CodeInput = styled(Input)`
+  font-size: 36px;
+  width: 6em;
   font-weight: bold;
   text-align: center;
   letter-spacing: 0.2em;

@@ -18,6 +18,7 @@ import {
 import { rcall } from "renderer/butlerd/rcall";
 import { doAsync } from "renderer/helpers/doAsync";
 import SimpleSelect, { BaseOptionType } from "renderer/basics/SimpleSelect";
+import Input from "renderer/basics/Input";
 import { OptionComponentProps } from "renderer/basics/SimpleSelect/DefaultOptionComponent";
 import { useAppSelector } from "renderer/hooks/redux";
 import styled, { singleLine } from "renderer/styles";
@@ -154,35 +155,19 @@ const SettingSelect = styled(SimpleSelect)`
   }
 `;
 
-const SettingInput = styled.input`
-  &&& {
-    width: 100%;
-    height: 44px;
-    margin: 0;
-    padding: 8px 10px;
-  }
-
-  background: #0d0d0d;
-  border: 1px solid ${(props) => props.theme.inputBorder};
-  border-radius: 3px;
+const SettingInput = styled(Input)`
+  width: 100%;
+  height: 44px;
+  margin: 0;
+  padding: 8px 10px;
   box-shadow: inset 0 1px 3px #000;
-  color: ${(props) => props.theme.inputText};
   font-family: monospace;
-  font-size: 13px;
-  transition: border-color 0.4s ease, box-shadow 0.4s ease;
 
   &::placeholder {
-    color: ${(props) => props.theme.inputPlaceholder};
     opacity: 0.7;
   }
 
-  &:hover {
-    border-color: ${(props) => props.theme.inputBorderFocused};
-  }
-
   &:focus {
-    outline: none;
-    border-color: ${(props) => props.theme.inputBorderFocused};
     box-shadow: inset 0 1px 3px #000,
       0 0 8px ${(props) => props.theme.inputBoxShadow};
   }

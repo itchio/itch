@@ -10,6 +10,7 @@ import { ambientWind } from "common/util/navigation";
 import { transparentize } from "polished";
 import React, { useState } from "react";
 import Button from "renderer/basics/Button";
+import Input from "renderer/basics/Input";
 import Checkbox from "renderer/basics/Checkbox";
 import Filler from "renderer/basics/Filler";
 import LoadingCircle from "renderer/basics/LoadingCircle";
@@ -30,6 +31,7 @@ const Container = styled(ModalWidgetDiv)`
   padding: 20px;
 
   input[type="text"] {
+    width: 100%;
     margin: 0;
   }
 `;
@@ -165,7 +167,7 @@ const EditCollection = ({ modal }: Props) => {
     <Container>
       <Field>
         <span className="label">{T(["collection.edit.title_label"])}</span>
-        <input
+        <Input
           type="text"
           value={title}
           onChange={(ev) => setTitle(ev.target.value)}

@@ -4,6 +4,7 @@ import urls from "common/constants/urls";
 import { formatError } from "common/format/errors";
 import React, { useRef, useState } from "react";
 import Button from "renderer/basics/Button";
+import Input from "renderer/basics/Input";
 import Icon from "renderer/basics/Icon";
 import IconButton from "renderer/basics/IconButton";
 import Link from "renderer/basics/Link";
@@ -73,8 +74,7 @@ const OAuthForm = ({ showSaved, onSwitch }: FormProps) => {
                 <details>
                   <summary>{T(["login.oauth.browser_not_opened"])}</summary>
                   <div className={styles.urlRow}>
-                    <input
-                      className={shared.heavyInput}
+                    <Input
                       id="oauth-url"
                       type="text"
                       value={oauthURL}
@@ -93,8 +93,7 @@ const OAuthForm = ({ showSaved, onSwitch }: FormProps) => {
               </div>
             ) : null}
             <p className={styles.hint}>{T(["login.oauth.paste_code"])}</p>
-            <input
-              className={shared.heavyInput}
+            <Input
               id="manual-code"
               type="text"
               value={manualCode}
@@ -175,8 +174,7 @@ const PasswordForm = ({ showSaved, onSwitch }: FormProps) => {
         <LoginError />
         <label>
           {T(["login.field.username"])}
-          <input
-            className={shared.heavyInput}
+          <Input
             id="login-username"
             ref={username}
             type="text"
@@ -187,8 +185,7 @@ const PasswordForm = ({ showSaved, onSwitch }: FormProps) => {
         <label>
           {T(["login.field.password"])}
           <div className={styles.passwordContainer}>
-            <input
-              className={shared.heavyInput}
+            <Input
               id="login-password"
               ref={password}
               type={passwordShown ? "text" : "password"}

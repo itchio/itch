@@ -4,6 +4,7 @@ import { useIntl } from "react-intl";
 import * as messages from "common/butlerd/messages";
 import { PublishChannel } from "common/butlerd/messages";
 import ErrorState from "renderer/basics/ErrorState";
+import Input from "renderer/basics/Input";
 import LoadingState from "renderer/basics/LoadingState";
 import { useButlerd } from "renderer/hooks/useButlerd";
 import styled, * as styles from "renderer/styles";
@@ -100,14 +101,10 @@ const NewChannelRow = styled.div`
   border-top: 1px solid ${(props) => props.theme.inputBorder};
 `;
 
-const NewChannelInput = styled.input`
+const NewChannelInput = styled(Input)`
   flex: 1;
-  padding: 6px 8px;
-  background: ${(props) => props.theme.inputBackground};
-  color: ${(props) => props.theme.baseText};
-  border: 1px solid ${(props) => props.theme.inputBorder};
-  border-radius: 2px;
   font-family: monospace;
+  width: 100%;
 `;
 
 const Empty = styled.div`
