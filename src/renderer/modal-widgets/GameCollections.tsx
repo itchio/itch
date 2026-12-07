@@ -7,7 +7,6 @@ import {
   GameCollectionsParams,
   GameCollectionsResponse,
 } from "common/modals/types";
-import { transparentize } from "polished";
 import React, { useEffect, useRef, useState } from "react";
 import Button from "renderer/basics/Button";
 import Input from "renderer/basics/Input";
@@ -23,165 +22,11 @@ import { useAppDispatch, useAppSelector } from "renderer/hooks/redux";
 import { closeModal, setModalUnclosable } from "renderer/helpers/modal";
 import { ModalButtons } from "renderer/basics/modal-styles";
 import { ModalWidgetDiv } from "renderer/modal-widgets/styles";
-import styled from "renderer/styles";
 import { T, TString } from "renderer/t";
 import { useIntl } from "react-intl";
-
-const Container = styled(ModalWidgetDiv)`
-  display: flex;
-  flex-direction: column;
-  width: 600px;
-  padding: 0;
-  overflow: hidden;
-
-  input[type="text"] {
-    width: 100%;
-    margin: 0;
-    padding-left: 36px;
-  }
-`;
-
-const GameRow = styled.div`
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  gap: 14px;
-  padding: 20px 20px 0 20px;
-
-  .cover {
-    width: 84px;
-    flex-shrink: 0;
-  }
-`;
-
-const GameInfo = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 0;
-
-  .title {
-    font-size: ${(props) => props.theme.fontSizes.larger};
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  .intro {
-    font-size: ${(props) => props.theme.fontSizes.smaller};
-    color: ${(props) => props.theme.secondaryText};
-  }
-`;
-
-const FilterRow = styled.div`
-  position: relative;
-  display: flex;
-  align-items: center;
-  margin: 16px 20px 0 20px;
-
-  .icon {
-    position: absolute;
-    left: 12px;
-    color: ${(props) => props.theme.inputPlaceholder};
-    pointer-events: none;
-  }
-`;
-
-const List = styled.div`
-  height: 300px;
-  overflow-y: auto;
-  margin: 12px 8px 0 8px;
-  padding-right: 4px;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-`;
-
-const Row = styled.label`
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  gap: 12px;
-  padding: 10px 12px;
-  border-radius: 12px;
-  cursor: pointer;
-
-  &:hover {
-    background: rgba(255, 255, 255, 0.045);
-  }
-
-  &.disabled {
-    cursor: default;
-    opacity: 0.6;
-  }
-`;
-
-const RowText = styled.span`
-  flex-grow: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-
-  .title {
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  .meta {
-    font-size: ${(props) => props.theme.fontSizes.small};
-    color: ${(props) => props.theme.secondaryText};
-  }
-`;
-
-const NewGroup = styled.div`
-  display: flex;
-  flex-direction: column;
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.045);
-
-  ${Row}:hover {
-    background: none;
-  }
-`;
-
-const PrivateRow = styled.label`
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  gap: 10px;
-  padding: 0 12px 10px 40px;
-  cursor: pointer;
-  color: ${(props) => props.theme.secondaryText};
-  font-size: ${(props) => props.theme.fontSizes.smaller};
-`;
-
-const Empty = styled.div`
-  padding: 20px 12px;
-  color: ${(props) => props.theme.secondaryText};
-  text-align: center;
-`;
-
-const Footer = styled(ModalButtons)`
-  align-items: center;
-  gap: 8px;
-  padding: 20px;
-
-  .summary {
-    color: ${(props) => props.theme.secondaryText};
-    font-size: ${(props) => props.theme.fontSizes.smaller};
-  }
-`;
-
-const SaveError = styled.div`
-  margin: 12px 20px 0 20px;
-  padding: 10px 14px;
-  border-radius: 4px;
-  background: ${(props) => transparentize(0.88, props.theme.error)};
-  border: 1px solid ${(props) => transparentize(0.65, props.theme.error)};
-  line-height: 1.45;
-`;
+import classNames from "classnames";
+import shared from "renderer/shared.module.css";
+import styles from "./GameCollections.module.css";
 
 interface NewCollection {
   key: number;
@@ -260,64 +105,72 @@ const Rows = ({
 
   if (!canCreate && visibleNew.length === 0 && visible.length === 0) {
     return (
-      <Empty>
+      <div className={styles.empty}>
         {collections.length === 0 && newCollections.length === 0
           ? T(["collection.dialog.empty"])
           : T(["collection.dialog.no_match"])}
-      </Empty>
+      </div>
     );
   }
 
   return (
     <>
       {canCreate ? (
-        <Row className={saving ? "disabled" : ""} onClick={onCreate}>
+        <label
+          className={classNames(styles.row, saving && styles.disabled)}
+          onClick={onCreate}
+        >
           <Checkbox checked={false} onChange={noop} disabled={saving} />
-          <RowText>
-            <span className="title">
+          <span className={styles.text}>
+            <span className={shared.singleLine}>
               <Icon icon="plus" /> {T(["collection.dialog.create", { title }])}
             </span>
-          </RowText>
-        </Row>
+          </span>
+        </label>
       ) : null}
       {visibleNew.map((nc) => (
-        <NewGroup key={`new-${nc.key}`}>
-          <Row className={saving ? "disabled" : ""}>
+        <div className={styles.newGroup} key={`new-${nc.key}`}>
+          <label className={classNames(styles.row, saving && styles.disabled)}>
             <Checkbox
               checked={true}
               onChange={() => onRemoveNew(nc.key)}
               disabled={saving}
             />
-            <RowText>
-              <span className="title">{nc.title}</span>
-              <span className="meta">{T(["collection.dialog.new"])}</span>
-            </RowText>
-          </Row>
-          <PrivateRow>
+            <span className={styles.text}>
+              <span className={shared.singleLine}>{nc.title}</span>
+              <span className={styles.meta}>
+                {T(["collection.dialog.new"])}
+              </span>
+            </span>
+          </label>
+          <label className={styles.privateRow}>
             <Checkbox
               checked={nc.private}
               onChange={(ev) => onSetNewPrivate(nc.key, ev.target.checked)}
               disabled={saving}
             />
             <span>{T(["collection.dialog.private"])}</span>
-          </PrivateRow>
-        </NewGroup>
+          </label>
+        </div>
       ))}
       {visible.map((c) => (
-        <Row key={c.id} className={saving ? "disabled" : ""}>
+        <label
+          key={c.id}
+          className={classNames(styles.row, saving && styles.disabled)}
+        >
           <Checkbox
             checked={!!checked[c.id]}
             onChange={(ev) => onSetChecked(c.id, ev.target.checked)}
             disabled={saving}
           />
-          <RowText>
-            <span className="title">{c.title}</span>
-            <span className="meta">
+          <span className={styles.text}>
+            <span className={shared.singleLine}>{c.title}</span>
+            <span className={styles.meta}>
               {T(["collection.item_count", { itemCount: c.gamesCount }])}
               {c.private ? <> · {T(["collection.info.private"])}</> : null}
             </span>
-          </RowText>
-        </Row>
+          </span>
+        </label>
       ))}
     </>
   );
@@ -344,7 +197,7 @@ const Summary = ({ adds, removes, creates }: SummaryProps) => {
     return null;
   }
   return (
-    <span className="summary">
+    <span className={styles.summary}>
       {parts.map((p, i) => (
         <React.Fragment key={i}>
           {i > 0 ? ", " : null}
@@ -517,20 +370,23 @@ const GameCollections = ({ modal }: Props) => {
   };
 
   return (
-    <Container>
-      <GameRow>
-        <div className="cover">
+    <ModalWidgetDiv className={styles.container}>
+      <div className={styles.game}>
+        <div className={styles.cover}>
           <GameCover game={game} />
         </div>
-        <GameInfo>
-          <span className="title">{game.title}</span>
-          <span className="intro">{T(["collection.dialog.intro"])}</span>
-        </GameInfo>
-      </GameRow>
+        <div className={styles.gameInfo}>
+          <span className={classNames(shared.singleLine, styles.gameTitle)}>
+            {game.title}
+          </span>
+          <span className={styles.intro}>{T(["collection.dialog.intro"])}</span>
+        </div>
+      </div>
 
-      <FilterRow>
-        <Icon icon="search" />
+      <div className={styles.filter}>
+        <Icon className={styles.filterIcon} icon="search" />
         <Input
+          className={styles.filterInput}
           type="text"
           ref={filterRef}
           value={filter}
@@ -541,19 +397,19 @@ const GameCollections = ({ modal }: Props) => {
           onKeyDown={onFilterKeyDown}
           autoFocus
         />
-      </FilterRow>
+      </div>
 
       {saveError ? (
-        <SaveError>
+        <div className={styles.saveError}>
           {T(["collection.dialog.save_failed", { message: saveError }])}
-        </SaveError>
+        </div>
       ) : null}
 
-      <List>
+      <div className={styles.list}>
         {loading ? (
-          <Empty>
+          <div className={styles.empty}>
             <LoadingCircle progress={-1} />
-          </Empty>
+          </div>
         ) : error ? (
           <ErrorState error={error} />
         ) : (
@@ -571,9 +427,9 @@ const GameCollections = ({ modal }: Props) => {
             }
           />
         )}
-      </List>
+      </div>
 
-      <Footer>
+      <ModalButtons className={styles.footer}>
         <Summary
           adds={adds.length}
           removes={removes.length}
@@ -592,8 +448,8 @@ const GameCollections = ({ modal }: Props) => {
           {saving ? <LoadingCircle progress={-1} /> : null}
           {T(["prompt.action.save"])}
         </Button>
-      </Footer>
-    </Container>
+      </ModalButtons>
+    </ModalWidgetDiv>
   );
 };
 

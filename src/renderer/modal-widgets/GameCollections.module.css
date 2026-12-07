@@ -1,0 +1,146 @@
+.container {
+  display: flex;
+  flex-direction: column;
+  width: 600px;
+  padding: 0;
+  overflow: hidden;
+}
+
+.game {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 14px;
+  padding: 20px 20px 0 20px;
+}
+
+.cover {
+  width: 84px;
+  flex-shrink: 0;
+}
+
+.gameInfo {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.gameTitle {
+  font-size: var(--font-size-larger);
+}
+
+.intro {
+  font-size: var(--font-size-smaller);
+  color: var(--secondary-text);
+}
+
+.filter {
+  position: relative;
+  display: flex;
+  align-items: center;
+  margin: 16px 20px 0 20px;
+}
+
+.filterIcon {
+  position: absolute;
+  left: 12px;
+  color: var(--input-placeholder);
+  pointer-events: none;
+}
+
+.filterInput {
+  width: 100%;
+  margin: 0;
+  padding-left: 36px;
+}
+
+.list {
+  height: 300px;
+  overflow-y: auto;
+  margin: 12px 8px 0 8px;
+  padding-right: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.row {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  cursor: pointer;
+
+  &:hover {
+    background: rgba(255, 255, 255, 0.045);
+  }
+
+  &.disabled {
+    cursor: default;
+    opacity: 0.6;
+  }
+}
+
+.text {
+  flex-grow: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.meta {
+  font-size: var(--font-size-small);
+  color: var(--secondary-text);
+}
+
+.newGroup {
+  display: flex;
+  flex-direction: column;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.045);
+
+  .row:hover {
+    background: none;
+  }
+}
+
+.privateRow {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+  padding: 0 12px 10px 40px;
+  cursor: pointer;
+  color: var(--secondary-text);
+  font-size: var(--font-size-smaller);
+}
+
+.empty {
+  padding: 20px 12px;
+  color: var(--secondary-text);
+  text-align: center;
+}
+
+.saveError {
+  margin: 12px 20px 0 20px;
+  padding: 10px 14px;
+  border-radius: 4px;
+  background: rgb(from var(--error) r g b / 0.12);
+  border: 1px solid rgb(from var(--error) r g b / 0.35);
+  line-height: 1.45;
+}
+
+.footer {
+  align-items: center;
+  gap: 8px;
+  padding: 20px;
+}
+
+.summary {
+  color: var(--secondary-text);
+  font-size: var(--font-size-smaller);
+}

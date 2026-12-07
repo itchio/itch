@@ -8,8 +8,6 @@ import {
   OrderCollectionGamesResponse,
 } from "common/modals/types";
 import classNames from "classnames";
-import * as colors from "common/constants/colors";
-import { transparentize } from "polished";
 import React, { useEffect, useState } from "react";
 import { flushSync } from "react-dom";
 import Button from "renderer/basics/Button";
@@ -27,172 +25,18 @@ import { closeModal, setModalUnclosable } from "renderer/helpers/modal";
 import { arrayMove } from "common/util/array-move";
 import { ModalButtons } from "renderer/basics/modal-styles";
 import { ModalWidgetDiv } from "renderer/modal-widgets/styles";
-import styled, * as styles from "renderer/styles";
 import { T } from "renderer/t";
+import shared from "renderer/shared.module.css";
+import styles from "./OrderCollectionGames.module.css";
 
 /** matches the site's edit order lightbox and Collections.OrderGames */
 const maxOrderableGames = 500;
 
-const Container = styled(ModalWidgetDiv)`
-  display: flex;
-  flex-direction: column;
-  width: 600px;
-  padding: 0;
-  overflow: hidden;
-`;
-
-const Header = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 20px 20px 0 20px;
-
-  .title {
-    font-size: ${(props) => props.theme.fontSizes.larger};
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  .intro {
-    font-size: ${(props) => props.theme.fontSizes.smaller};
-    color: ${(props) => props.theme.secondaryText};
-    line-height: 1.45;
-  }
-`;
-
-const List = styled.div`
-  margin: 14px 8px 0 8px;
-`;
-
 // one row plus its gap. close enough to the rendered size that the dialog
 // opens at about its final height instead of growing once the list loads
 const estimatedRowHeight = 65;
+// same as the max-height of .rows in the stylesheet
 const maxRowsHeight = 380;
-
-const Rows = styled(SortableList)`
-  max-height: ${maxRowsHeight}px;
-  padding-right: 4px;
-
-  [data-sortable-row] + [data-sortable-row] {
-    margin-top: 2px;
-  }
-` as typeof SortableList;
-
-const Row = styled.div`
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  gap: 12px;
-  padding: 8px 10px 8px 6px;
-  border-radius: 12px;
-  border: 1px solid transparent;
-  box-sizing: border-box;
-
-  [data-dragging] > & {
-    /* solid so the rows sliding underneath don't show through */
-    background: linear-gradient(
-        rgba(255, 255, 255, 0.045),
-        rgba(255, 255, 255, 0.045)
-      ),
-      ${colors.codGray};
-    border-color: ${(props) => props.theme.inputBorder};
-    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.6);
-  }
-
-  .cover {
-    width: 58px;
-    flex-shrink: 0;
-    border-radius: 4px;
-    overflow: hidden;
-  }
-
-  &.removed .handle,
-  &.removed .cover,
-  &.removed .text {
-    opacity: 0.45;
-  }
-
-  &.removed .title {
-    text-decoration: line-through;
-  }
-`;
-
-const Handle = styled.button`
-  ${styles.resetButton};
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  flex-shrink: 0;
-  color: ${(props) => props.theme.secondaryText};
-  cursor: grab;
-  touch-action: none;
-
-  &:focus-visible {
-    outline: 1px solid ${(props) => props.theme.accent};
-    border-radius: 16px;
-  }
-
-  &:disabled {
-    cursor: default;
-  }
-`;
-
-const RowText = styled.span`
-  flex-grow: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-
-  .title {
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-`;
-
-const UndoButton = styled(Button)`
-  min-width: 0;
-  min-height: 28px;
-  padding: 2px 10px;
-  font-size: ${(props) => props.theme.fontSizes.smaller};
-`;
-
-const Loading = styled.div`
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 80px;
-`;
-
-const Empty = styled.div`
-  padding: 20px 12px;
-  color: ${(props) => props.theme.secondaryText};
-  text-align: center;
-`;
-
-const Notice = styled.div`
-  margin: 14px 20px 0 20px;
-  padding: 10px 14px;
-  border-radius: 4px;
-  background: ${(props) => transparentize(0.88, props.theme.error)};
-  border: 1px solid ${(props) => transparentize(0.65, props.theme.error)};
-  line-height: 1.45;
-`;
-
-const Footer = styled(ModalButtons)`
-  align-items: center;
-  gap: 8px;
-  padding: 20px;
-
-  .summary {
-    color: ${(props) => props.theme.secondaryText};
-    font-size: ${(props) => props.theme.fontSizes.smaller};
-  }
-`;
 
 const getGameId = (cg: CollectionGame) => cg.gameId;
 
@@ -214,17 +58,18 @@ const GameRow = ({
   const game = cg.game;
 
   return (
-    <Row className={classNames({ removed })}>
-      <Handle
-        className="handle"
+    <div className={classNames(styles.row, removed && styles.removed)}>
+      <button
+        className={classNames(shared.resetButton, styles.handle)}
+        data-sort-handle
         type="button"
         disabled={saving}
         aria-label={game.title}
         onKeyDown={onHandleKeyDown}
       >
         <Icon icon="menu" />
-      </Handle>
-      <div className="cover">
+      </button>
+      <div className={styles.cover}>
         <Cover
           gameId={game.id}
           coverUrl={game.stillCoverUrl || game.coverUrl}
@@ -233,13 +78,19 @@ const GameRow = ({
           alt={game.title}
         />
       </div>
-      <RowText className="text">
-        <span className="title">{game.title}</span>
-      </RowText>
+      <span className={styles.text}>
+        <span className={classNames(shared.singleLine, styles.title)}>
+          {game.title}
+        </span>
+      </span>
       {removed ? (
-        <UndoButton disabled={saving} onClick={onToggleRemoved}>
+        <Button
+          className={styles.undo}
+          disabled={saving}
+          onClick={onToggleRemoved}
+        >
           {T(["collection.order.undo"])}
-        </UndoButton>
+        </Button>
       ) : (
         <IconButton
           icon="cross"
@@ -248,7 +99,7 @@ const GameRow = ({
           onClick={onToggleRemoved}
         />
       )}
-    </Row>
+    </div>
   );
 };
 
@@ -407,21 +258,24 @@ const OrderCollectionGames = ({ modal }: Props) => {
   );
 
   return (
-    <Container>
-      <Header>
-        <span className="title">{collection.title}</span>
-        <span className="intro">{T(["collection.order.intro"])}</span>
-      </Header>
+    <ModalWidgetDiv className={styles.container}>
+      <div className={styles.header}>
+        <span className={classNames(shared.singleLine, styles.collectionTitle)}>
+          {collection.title}
+        </span>
+        <span className={styles.intro}>{T(["collection.order.intro"])}</span>
+      </div>
 
       {saveError ? (
-        <Notice>
+        <div className={styles.notice}>
           {T(["collection.order.save_failed", { message: saveError }])}
-        </Notice>
+        </div>
       ) : null}
 
-      <List>
+      <div className={styles.list}>
         {loading ? (
-          <Loading
+          <div
+            className={styles.loading}
             style={{
               height: Math.min(
                 maxRowsHeight,
@@ -433,32 +287,33 @@ const OrderCollectionGames = ({ modal }: Props) => {
             }}
           >
             <LoadingCircle progress={-1} />
-          </Loading>
+          </div>
         ) : error ? (
           <ErrorState error={error} />
         ) : games.length === 0 ? (
-          <Empty>{T(["collection.order.empty"])}</Empty>
+          <div className={styles.empty}>{T(["collection.order.empty"])}</div>
         ) : (
-          <Rows
+          <SortableList
+            className={styles.rows}
             items={games}
             getKey={getGameId}
             renderItem={renderRow}
             onSortEnd={move}
-            handleSelector=".handle"
+            handleSelector="[data-sort-handle]"
             disabled={saving}
           />
         )}
-      </List>
+      </div>
 
       {truncated ? (
-        <Notice>
+        <div className={styles.notice}>
           {T(["collection.order.truncated", { count: maxOrderableGames }])}
-        </Notice>
+        </div>
       ) : null}
 
-      <Footer>
+      <ModalButtons className={styles.footer}>
         {removedIds.length > 0 ? (
-          <span className="summary">
+          <span className={styles.summary}>
             {T([
               "collection.dialog.summary_remove",
               { count: removedIds.length },
@@ -477,8 +332,8 @@ const OrderCollectionGames = ({ modal }: Props) => {
           {saving ? <LoadingCircle progress={-1} /> : null}
           {T(["collection.order.save"])}
         </Button>
-      </Footer>
-    </Container>
+      </ModalButtons>
+    </ModalWidgetDiv>
   );
 };
 
