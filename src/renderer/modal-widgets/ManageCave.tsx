@@ -20,137 +20,16 @@ import UploadIcon from "renderer/basics/UploadIcon";
 import { useAppDispatch } from "renderer/hooks/redux";
 import CaveLaunchSettings from "renderer/modal-widgets/CaveLaunchSettings";
 import { ModalWidgetDiv } from "renderer/modal-widgets/styles";
-import styled, * as styles from "renderer/styles";
 import { T } from "renderer/t";
 import { ModalWidgetProps } from "common/modals";
 import { ModalButtons, ModalButtonSpacer } from "renderer/basics/modal-styles";
 import Filler from "renderer/basics/Filler";
 import { getCaveSummary } from "common/butlerd/utils";
-
-const CaveItem = styled.div`
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 20px;
-`;
-
-const CaveDetails = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-`;
-
-const CaveDetailsRow = styled.div`
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-
-  &.smaller {
-    font-size: 90%;
-  }
-`;
-
-/* label reads as secondary, the value it introduces reads as primary —
-   so the block scans as four facts, not four sentences */
-const MetaGrid = styled.div`
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px 20px;
-  max-width: 420px;
-
-  color: ${(props) => props.theme.secondaryText};
-  font-size: ${(props) => props.theme.fontSizes.smaller};
-
-  .time-ago,
-  .total-playtime {
-    color: ${(props) => props.theme.baseText};
-    font-weight: bold;
-  }
-`;
-
-const MetaItem = styled.div`
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  gap: 7px;
-  min-width: 0;
-
-  label {
-    font-weight: normal;
-  }
-`;
-
-const Spacer = styled.div`
-  height: 1px;
-  width: 8px;
-`;
-
-const SpacerLarge = styled.div`
-  height: 1px;
-  width: 16px;
-`;
-
-const CaveItemBigActions = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  align-self: stretch;
-`;
-
-const QuickAction = styled.button`
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  text-align: left;
-
-  padding: 11px 14px;
-  border: 1px solid;
-  ${styles.squircle("12px")};
-  ${styles.secondaryButtonSurface};
-  font-family: inherit;
-  cursor: pointer;
-  transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
-`;
-
-const QuickActionIcon = styled(Icon)`
-  flex-shrink: 0;
-  font-size: 19px;
-  color: ${(props) => props.theme.secondaryText};
-`;
-
-const QuickActionLabel = styled.div`
-  min-width: 0;
-`;
-
-const QuickActionTitle = styled.div`
-  font-weight: bold;
-  font-size: ${(props) => props.theme.fontSizes.baseText};
-`;
-
-const QuickActionSubtitle = styled.div`
-  margin-top: 4px;
-  color: ${(props) => props.theme.secondaryText};
-  font-size: ${(props) => props.theme.fontSizes.small};
-`;
-
-const Title = styled.div`
-  font-weight: bold;
-
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-`;
-
-const ManageCaveDiv = styled(ModalWidgetDiv)`
-  min-width: 600px;
-  width: 820px;
-  max-width: 90vw;
-`;
+import styles from "./ManageCave.module.css";
 
 const UploadTitle = ({ upload }: { upload: Upload }) => (
   <>
     <UploadIcon upload={upload} />
-    <Spacer />
     {formatUploadTitle(upload)}
   </>
 );
@@ -206,74 +85,64 @@ const ManageCave = ({ modal }: Props) => {
     (caveSummary.interaction?.secondsRun ?? 0) > 0 &&
     actionForGame(game, caveSummary) === "launch";
   return (
-    <ManageCaveDiv>
+    <ModalWidgetDiv className={styles.manageCave}>
       {/* the dialog host reuses this widget when another install's dialog
           takes over, the key gives its launch settings a fresh start */}
-      <CaveItem key={cave.id}>
-        <div
-          style={{
-            width: "100%",
-            display: "flex",
-            flexDirection: "row",
-            justifyContent: "space-between",
-            alignItems: "center",
-          }}
-        >
-          <CaveDetails>
-            <CaveDetailsRow>
-              <Title>
-                <UploadTitle upload={u} />
-              </Title>
-            </CaveDetailsRow>
+      <div className={styles.cave} key={cave.id}>
+        <div className={styles.header}>
+          <div className={styles.details}>
+            <div className={styles.title}>
+              <UploadTitle upload={u} />
+            </div>
             {cave.build ? (
-              <>
-                <CaveDetailsRow className="smaller">
+              <div className={styles.build}>
+                <div className={styles.buildFact}>
                   <Icon icon="pin" />
-                  <Spacer />
                   {formatBuildVersionInfo(cave.build)}
-                  <Spacer />
                   <TimeAgo date={cave.build.createdAt} />
-                  <SpacerLarge />
+                </div>
+                <div className={styles.buildFact}>
                   <Icon icon="checkmark" />
-                  <Spacer />
-                  {T(["table.column.powered_by"])}
-                  &nbsp;
-                  <a target="_popout" href="https://itch.io/docs/butler/">
-                    butler
-                  </a>
-                </CaveDetailsRow>
-              </>
+                  <span>
+                    {T(["table.column.powered_by"])}
+                    &nbsp;
+                    <a target="_popout" href="https://itch.io/docs/butler/">
+                      butler
+                    </a>
+                  </span>
+                </div>
+              </div>
             ) : null}
-            <MetaGrid>
-              <MetaItem>
+            <div className={styles.meta}>
+              <div className={styles.metaItem}>
                 <Icon icon="tag" />
                 <span>
                   {T(["table.column.published"])}{" "}
                   {u ? <TimeAgo date={u.createdAt} /> : null}
                 </span>
-              </MetaItem>
-              <MetaItem>
+              </div>
+              <div className={styles.metaItem}>
                 <Icon icon="install" />
                 <span>
                   {T(["table.column.installed"])}{" "}
                   <TimeAgo date={cave.stats.installedAt} />
                 </span>
-              </MetaItem>
+              </div>
               {hasLastPlayed ? (
-                <MetaItem>
+                <div className={styles.metaItem}>
                   <Icon icon="history" />
                   <LastPlayed game={game} cave={caveSummary} />
-                </MetaItem>
+                </div>
               ) : null}
               {hasPlaytime ? (
-                <MetaItem>
+                <div className={styles.metaItem}>
                   <Icon icon="stopwatch" />
                   <TotalPlaytime game={game} cave={caveSummary} />
-                </MetaItem>
+                </div>
               ) : null}
-            </MetaGrid>
-          </CaveDetails>
-          <div style={{ width: "80px" }}>
+            </div>
+          </div>
+          <div className={styles.cover}>
             <Cover
               hover={false}
               gameId={game.id}
@@ -282,12 +151,18 @@ const ManageCave = ({ modal }: Props) => {
             />
           </div>
         </div>
-        <CaveItemBigActions>
-          <QuickAction type="button" onClick={onExplore}>
-            <QuickActionIcon icon="folder-open" />
-            <QuickActionLabel>
-              <QuickActionTitle>{T(showInExplorerString())}</QuickActionTitle>
-              <QuickActionSubtitle>
+        <div className={styles.quickActions}>
+          <button
+            className={styles.quickAction}
+            type="button"
+            onClick={onExplore}
+          >
+            <Icon className={styles.quickActionIcon} icon="folder-open" />
+            <div className={styles.quickActionLabel}>
+              <div className={styles.quickActionTitle}>
+                {T(showInExplorerString())}
+              </div>
+              <div className={styles.quickActionSubtitle}>
                 {cave.installInfo.installFolder}
                 {cave.installInfo.installedSize ? (
                   <>
@@ -295,29 +170,37 @@ const ManageCave = ({ modal }: Props) => {
                     {fileSize(cave.installInfo.installedSize)}
                   </>
                 ) : null}
-              </QuickActionSubtitle>
-            </QuickActionLabel>
-          </QuickAction>
-          <QuickAction type="button" onClick={onUpdateCheck}>
-            <QuickActionIcon icon="repeat" />
-            <QuickActionLabel>
-              <QuickActionTitle>
+              </div>
+            </div>
+          </button>
+          <button
+            className={styles.quickAction}
+            type="button"
+            onClick={onUpdateCheck}
+          >
+            <Icon className={styles.quickActionIcon} icon="repeat" />
+            <div className={styles.quickActionLabel}>
+              <div className={styles.quickActionTitle}>
                 {T(["grid.item.check_for_update"])}
-              </QuickActionTitle>
-            </QuickActionLabel>
-          </QuickAction>
+              </div>
+            </div>
+          </button>
 
           {u && u.channelName !== "" ? (
-            <QuickAction type="button" onClick={onSwitchVersion}>
-              <QuickActionIcon icon="shuffle" />
-              <QuickActionLabel>
-                <QuickActionTitle>
+            <button
+              className={styles.quickAction}
+              type="button"
+              onClick={onSwitchVersion}
+            >
+              <Icon className={styles.quickActionIcon} icon="shuffle" />
+              <div className={styles.quickActionLabel}>
+                <div className={styles.quickActionTitle}>
                   {T(["grid.item.revert_to_version"])}
-                </QuickActionTitle>
-              </QuickActionLabel>
-            </QuickAction>
+                </div>
+              </div>
+            </button>
           ) : null}
-        </CaveItemBigActions>
+        </div>
         <CaveLaunchSettings caveId={cave.id} />
         <ModalButtons>
           {fromManageGame ? (
@@ -344,8 +227,8 @@ const ManageCave = ({ modal }: Props) => {
             {T(["prompt.uninstall.uninstall"])}
           </Button>
         </ModalButtons>
-      </CaveItem>
-    </ManageCaveDiv>
+      </div>
+    </ModalWidgetDiv>
   );
 };
 

@@ -1,0 +1,135 @@
+.manageCave {
+  min-width: 600px;
+  width: 820px;
+  max-width: 90vw;
+}
+
+.cave {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+}
+
+.header {
+  width: 100%;
+  display: flex;
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.cover {
+  width: 80px;
+}
+
+.details {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.title {
+  font-weight: bold;
+
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+}
+
+.build {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 16px;
+  font-size: 90%;
+}
+
+.buildFact {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+}
+
+/* label reads as secondary, the value it introduces reads as primary,
+   so the block scans as four facts, not four sentences */
+.meta {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px 20px;
+  max-width: 420px;
+
+  color: var(--secondary-text);
+  font-size: var(--font-size-smaller);
+
+  :global(.time-ago),
+  :global(.total-playtime) {
+    color: var(--base-text);
+    font-weight: bold;
+  }
+}
+
+.metaItem {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+
+  label {
+    font-weight: normal;
+  }
+}
+
+.quickActions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-self: stretch;
+}
+
+.quickAction {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  text-align: left;
+
+  padding: 11px 14px;
+  border: 1px solid var(--secondary-button-border);
+  corner-shape: squircle;
+  border-radius: 12px;
+  background-color: var(--secondary-button-background);
+  color: var(--secondary-button-text);
+  font-family: inherit;
+  cursor: pointer;
+  transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+
+  &:hover:not(:disabled) {
+    background-color: var(--secondary-button-hover-background);
+    border-color: var(--secondary-button-hover-border);
+    color: var(--base-text);
+  }
+}
+
+.quickActionIcon {
+  flex-shrink: 0;
+  font-size: 19px;
+  color: var(--secondary-text);
+}
+
+.quickActionLabel {
+  min-width: 0;
+}
+
+.quickActionTitle {
+  font-weight: bold;
+  font-size: var(--font-size-base-text);
+}
+
+.quickActionSubtitle {
+  margin-top: 4px;
+  color: var(--secondary-text);
+  font-size: var(--font-size-small);
+}

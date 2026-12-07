@@ -230,18 +230,6 @@ export const boxy = css`
   overflow: hidden;
 `;
 
-export const secondaryButtonSurface = css`
-  background-color: ${(props) => props.theme.secondaryButtonBackground};
-  border-color: ${(props) => props.theme.secondaryButtonBorder};
-  color: ${(props) => props.theme.secondaryButtonText};
-
-  &:hover:not(:disabled) {
-    background-color: ${(props) => props.theme.secondaryButtonHoverBackground};
-    border-color: ${(props) => props.theme.secondaryButtonHoverBorder};
-    color: ${(props) => props.theme.baseText};
-  }
-`;
-
 export const resetButton = css`
   background: none;
   border: none;

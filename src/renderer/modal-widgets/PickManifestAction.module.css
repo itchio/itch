@@ -1,0 +1,123 @@
+.picker {
+  display: flex;
+  flex-direction: column;
+  padding: 20px;
+  gap: 20px;
+}
+
+.body {
+  display: flex;
+  flex-direction: row;
+  gap: 20px;
+}
+
+.cover {
+  width: 120px;
+  flex-shrink: 0;
+  align-self: flex-start;
+}
+
+.targetsColumn {
+  flex-grow: 1;
+  min-width: 420px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.targets {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+/* same look as the clear browsing data list: item background, accent on the
+   left edge of the chosen row. the native radio is hidden and redrawn to
+   match the Checkbox component */
+.target {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  background: var(--explanation);
+  border-left: 3px solid var(--pref-border);
+  cursor: pointer;
+  transition: 0.2s border ease-in-out;
+
+  &.selected {
+    border-color: var(--accent);
+  }
+
+  input {
+    position: absolute;
+    opacity: 0;
+    width: 0;
+    height: 0;
+  }
+
+  input:checked ~ .radio {
+    background: var(--accent);
+    border-color: var(--accent);
+
+    &::after {
+      content: "";
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--base-background);
+    }
+  }
+
+  input:focus-visible ~ .radio {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+}
+
+.radio {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+  border: 1px solid var(--input-border-focused);
+  border-radius: 50%;
+  background: var(--input-background);
+}
+
+.targetIcon {
+  font-size: 20px;
+  flex-shrink: 0;
+}
+
+.targetText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.name {
+  font-weight: bold;
+}
+
+.detail {
+  color: var(--secondary-text);
+  font-size: var(--font-size-small);
+}
+
+.remember {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 4px;
+  cursor: pointer;
+}
+
+.rememberHint {
+  /* line up with the label text: 16px box + 10px gap */
+  margin-left: 26px;
+  color: var(--secondary-text);
+  font-size: var(--font-size-small);
+}

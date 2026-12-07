@@ -27,135 +27,10 @@ import Icon from "renderer/basics/Icon";
 import { ModalButtons, ModalButtonSpacer } from "renderer/basics/modal-styles";
 import { useAppDispatch } from "renderer/hooks/redux";
 import modals from "renderer/modals";
-import styled, * as styles from "renderer/styles";
 import { T, TString } from "renderer/t";
 import { useIntl } from "react-intl";
-
-const PickerDiv = styled.div`
-  display: flex;
-  flex-direction: column;
-  padding: 20px;
-  gap: 20px;
-`;
-
-const BodyRow = styled.div`
-  display: flex;
-  flex-direction: row;
-  gap: 20px;
-`;
-
-const CoverColumn = styled.div`
-  width: 120px;
-  flex-shrink: 0;
-  align-self: flex-start;
-`;
-
-const TargetsColumn = styled.div`
-  flex-grow: 1;
-  min-width: 420px;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-`;
-
-const TargetList = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-`;
-
-/* same look as the clear browsing data list: item background, accent on the
-   left edge of the chosen row. the native radio is hidden and redrawn to
-   match the Checkbox component */
-const TargetRow = styled.label`
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 10px 14px;
-  background: ${(props) => props.theme.explanation};
-  border-left: 3px solid ${(props) => props.theme.prefBorder};
-  cursor: pointer;
-  transition: 0.2s border ease-in-out;
-
-  &.selected {
-    border-color: ${(props) => props.theme.accent};
-  }
-
-  input {
-    position: absolute;
-    opacity: 0;
-    width: 0;
-    height: 0;
-  }
-
-  .radio {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-    width: 16px;
-    height: 16px;
-    border: 1px solid ${(props) => props.theme.inputBorderFocused};
-    border-radius: 50%;
-    background: ${(props) => props.theme.inputBackground};
-  }
-
-  input:checked ~ .radio {
-    background: ${(props) => props.theme.accent};
-    border-color: ${(props) => props.theme.accent};
-  }
-
-  input:checked ~ .radio::after {
-    content: "";
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background: ${(props) => props.theme.baseBackground};
-  }
-
-  input:focus-visible ~ .radio {
-    outline: 2px solid ${(props) => props.theme.accent};
-    outline-offset: 2px;
-  }
-
-  .icon {
-    font-size: 20px;
-    flex-shrink: 0;
-  }
-`;
-
-const TargetText = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-
-  .name {
-    ${styles.singleLine};
-    font-weight: bold;
-  }
-
-  .detail {
-    ${styles.singleLine};
-    color: ${(props) => props.theme.secondaryText};
-    font-size: ${(props) => props.theme.fontSizes.small};
-  }
-`;
-
-const RememberLabel = styled.label`
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-top: 4px;
-  cursor: pointer;
-`;
-
-const RememberHint = styled.div`
-  /* line up with the label text: 16px box + 10px gap */
-  margin-left: 26px;
-  color: ${(props) => props.theme.secondaryText};
-  font-size: ${(props) => props.theme.fontSizes.small};
-`;
+import shared from "renderer/shared.module.css";
+import styles from "./PickManifestAction.module.css";
 
 // implicit targets are told apart by what kind of file they are, so their
 // icon says the platform. anything else runnable falls back to play.
@@ -255,8 +130,8 @@ const Target = ({
   }
 
   return (
-    <TargetRow
-      className={classNames(`action-${action.name}`, { selected })}
+    <label
+      className={classNames(styles.target, selected && styles.selected)}
       onDoubleClick={onPick}
     >
       <input
@@ -265,17 +140,17 @@ const Target = ({
         checked={selected}
         onChange={onSelect}
       />
-      <span className="radio" aria-hidden />
-      <Icon icon={targetIcon(action, target)} />
-      <TargetText>
-        <div className="name">
+      <span className={styles.radio} aria-hidden />
+      <Icon className={styles.targetIcon} icon={targetIcon(action, target)} />
+      <div className={styles.targetText}>
+        <div className={classNames(shared.singleLine, styles.name)}>
           {T([
             `action.name.${action.name}`,
             { defaultValue: launchTargetDisplayName(action) },
           ])}
         </div>
         {detail.length > 0 ? (
-          <div className="detail">
+          <div className={classNames(shared.singleLine, styles.detail)}>
             {detail.map((part, i) => (
               <React.Fragment key={i}>
                 {i > 0 ? " · " : null}
@@ -284,8 +159,8 @@ const Target = ({
             ))}
           </div>
         ) : null}
-      </TargetText>
-    </TargetRow>
+      </div>
+    </label>
   );
 };
 
@@ -314,18 +189,19 @@ const PickManifestAction = ({ modal }: Props) => {
   };
 
   return (
-    <PickerDiv>
-      <BodyRow>
-        <CoverColumn>
+    <div className={styles.picker}>
+      <div className={styles.body}>
+        <div className={styles.cover}>
           <Cover
             hover={false}
             gameId={game.id}
             coverUrl={game.coverUrl}
             stillCoverUrl={game.stillCoverUrl}
           />
-        </CoverColumn>
-        <TargetsColumn>
-          <TargetList
+        </div>
+        <div className={styles.targetsColumn}>
+          <div
+            className={styles.targets}
             role="radiogroup"
             aria-label={TString(intl, [
               "manage_cave.launch_settings.launch_target",
@@ -348,20 +224,20 @@ const PickManifestAction = ({ modal }: Props) => {
                 onPick={() => pick(index)}
               />
             ))}
-          </TargetList>
-          <RememberLabel htmlFor={`${idPrefix}-remember`}>
+          </div>
+          <label className={styles.remember} htmlFor={`${idPrefix}-remember`}>
             <Checkbox
               id={`${idPrefix}-remember`}
               checked={remember}
               onChange={(e) => setRemember(e.currentTarget.checked)}
             />
             {T(["prompt.manifest_action.remember"])}
-          </RememberLabel>
-          <RememberHint>
+          </label>
+          <div className={styles.rememberHint}>
             {T(["prompt.manifest_action.remember_hint"])}
-          </RememberHint>
-        </TargetsColumn>
-      </BodyRow>
+          </div>
+        </div>
+      </div>
       <ModalButtons>
         <Button
           onClick={() =>
@@ -380,7 +256,7 @@ const PickManifestAction = ({ modal }: Props) => {
           {T(["grid.item.launch"])}
         </Button>
       </ModalButtons>
-    </PickerDiv>
+    </div>
   );
 };
 
