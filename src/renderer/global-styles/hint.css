@@ -1,0 +1,23 @@
+.react-hint__content {
+  padding: 5px;
+  border-radius: 2px;
+  background: var(--tooltip-background);
+  color: var(--tooltip-text);
+  font-size: 90%;
+}
+
+.react-hint--top:after {
+  border-top-color: var(--tooltip-background);
+}
+
+.react-hint--left:after {
+  border-left-color: var(--tooltip-background);
+}
+
+.react-hint--right:after {
+  border-right-color: var(--tooltip-background);
+}
+
+.react-hint--bottom:after {
+  border-bottom-color: var(--tooltip-background);
+}

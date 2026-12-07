@@ -2,6 +2,8 @@ import "../fonts/icomoon/style.css";
 import "../fonts/lato/latofonts-custom.css";
 import "react-hint/css/index.css";
 import "react-tabs/style/react-tabs.css";
+// after the libraries it restyles, before the modules that build on it
+import "renderer/global-styles/index.css";
 // first, so a component's own module can override the shared classes
 import "renderer/shared.module.css";
 import React from "react";
@@ -10,7 +12,7 @@ import Modals from "renderer/App/Modals";
 import { doesEventMeanBackground } from "renderer/helpers/whenClickNavigates";
 import { actions } from "common/actions";
 import { useAppDispatch } from "renderer/hooks/redux";
-import GlobalStyles from "renderer/global-styles";
+import ThemeVars from "renderer/global-styles";
 
 // the <a> the click landed in, if any
 function findLink(target: HTMLElement | null): HTMLLinkElement | null {
@@ -56,7 +58,7 @@ const AppContents = () => {
 
   return (
     <div onClickCapture={onClickCapture}>
-      <GlobalStyles />
+      <ThemeVars />
       <Layout />
       <Modals />
     </div>

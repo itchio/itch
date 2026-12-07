@@ -25,6 +25,10 @@ let appRoot: Root | null;
 
 function render(RealApp: typeof App) {
   document.querySelector("body")!.classList.remove("loading");
+  document.documentElement.classList.toggle(
+    "integration-tests",
+    env.integrationTests
+  );
   const appNode = document.querySelector("#app")!;
 
   appRoot = createRoot(appNode);

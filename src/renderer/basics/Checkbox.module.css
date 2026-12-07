@@ -20,7 +20,7 @@
     border-color: var(--accent);
   }
 
-  /* the global focus-visible outline (global-styles/focus.ts) can't reach
+  /* the global focus-visible outline (global-styles/focus.css) can't reach
      the invisible input, so draw the same ring on the styled box */
   input:focus-visible + .box {
     outline: 2px solid var(--accent);

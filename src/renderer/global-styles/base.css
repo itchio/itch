@@ -1,0 +1,34 @@
+html,
+body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  overflow: hidden;
+  user-select: none;
+
+  font-family: LatoWeb, sans-serif;
+  color: var(--base-text);
+}
+
+a {
+  color: var(--accent);
+
+  &[href^="itch:"] {
+    color: var(--base-text);
+    text-decoration: none;
+
+    &:hover {
+      cursor: pointer;
+    }
+
+    &:active {
+      transform: translateY(1px);
+    }
+  }
+}
+
+/* set by renderer/index.tsx, so tests never wait on or race with motion */
+.integration-tests * {
+  transition-property: none !important;
+  animation: none !important;
+}
