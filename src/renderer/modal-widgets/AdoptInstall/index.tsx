@@ -1,5 +1,4 @@
 import { asError, getErrorStack } from "common/butlerd/errors";
-import { lighten, transparentize } from "polished";
 import { actions } from "common/actions";
 import * as messages from "common/butlerd/messages";
 import {
@@ -38,195 +37,11 @@ import UploadOptionComponent, {
 } from "renderer/modal-widgets/PlanInstall/UploadOptionComponent";
 import { ModalWidgetDiv } from "renderer/modal-widgets/styles";
 import { FilterSpacer } from "renderer/pages/common/SortsAndFilters";
-import styled from "renderer/styles";
 import { T, TString, _ } from "renderer/t";
+import classNames from "classnames";
+import styles from "./AdoptInstall.module.css";
 
 const logger = rendererLogger.child("AdoptInstall");
-
-const AdoptInstallDiv = styled(ModalWidgetDiv)`
-  min-width: 640px;
-  max-width: 640px;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-`;
-
-const IntroDiv = styled.div`
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  gap: 14px;
-`;
-
-const CoverImg = styled.img`
-  width: 76px;
-  height: 60px;
-  object-fit: cover;
-  flex-shrink: 0;
-`;
-
-const IntroText = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  min-width: 0;
-
-  .title {
-    font-size: ${(props) => props.theme.fontSizes.larger};
-    font-weight: bold;
-  }
-
-  .explainer {
-    color: ${(props) => props.theme.secondaryText};
-    line-height: 1.4;
-  }
-`;
-
-const DropZone = styled.div`
-  border: 2px dashed ${(props) => props.theme.inputBorder};
-  border-radius: 4px;
-  background: ${(props) => props.theme.itemBackground};
-  padding: 28px 24px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 12px;
-  transition: border-color 0.15s, background 0.15s;
-
-  &.dragover {
-    border-color: ${(props) => props.theme.accent};
-    background: rgba(255, 255, 255, 0.04);
-  }
-
-  .drop-icon {
-    font-size: 32px;
-    color: ${(props) => props.theme.secondaryText};
-  }
-
-  .drop-hint {
-    color: ${(props) => props.theme.secondaryText};
-  }
-`;
-
-const RequirementDiv = styled.div`
-  color: ${(props) => props.theme.secondaryText};
-  font-size: ${(props) => props.theme.fontSizes.smaller};
-  line-height: 1.5;
-
-  code {
-    font-family: monospace;
-    color: ${(props) => props.theme.inputText};
-  }
-`;
-
-const RequirementLink = styled(Link)`
-  margin-left: 8px;
-  font-size: ${(props) => props.theme.fontSizes.smaller};
-`;
-
-const FolderRow = styled.div`
-  border: 1px solid ${(props) => props.theme.inputBorder};
-  border-radius: 2px;
-  background: ${(props) => props.theme.inputBackground};
-  padding: 10px 12px;
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  gap: 10px;
-
-  &.invalid {
-    border-color: ${(props) => transparentize(0.4, props.theme.error)};
-  }
-
-  .path {
-    font-family: monospace;
-    font-size: ${(props) => props.theme.fontSizes.small};
-    color: ${(props) => props.theme.inputText};
-    word-break: break-all;
-  }
-
-  .ok {
-    color: ${(props) => props.theme.success};
-  }
-
-  .invalid-icon {
-    color: ${(props) => props.theme.error};
-  }
-`;
-
-const UploadQuestionDiv = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-`;
-
-const ProblemBox = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: 12px 14px;
-  border-radius: 4px;
-  background: ${(props) => transparentize(0.9, props.theme.error)};
-  border: 1px solid ${(props) => transparentize(0.65, props.theme.error)};
-  line-height: 1.45;
-
-  .problem {
-    color: ${(props) => lighten(0.1, props.theme.error)};
-  }
-
-  .fix {
-    color: ${(props) => props.theme.secondaryText};
-
-    code {
-      font-family: monospace;
-      font-size: ${(props) => props.theme.fontSizes.small};
-      color: ${(props) => props.theme.inputText};
-    }
-  }
-`;
-
-const CautionCallout = styled.div`
-  display: flex;
-  flex-direction: row;
-  align-items: flex-start;
-  gap: 12px;
-  padding: 12px 14px;
-  border-radius: 4px;
-  background: ${(props) => transparentize(0.88, props.theme.caution)};
-  border: 1px solid ${(props) => transparentize(0.65, props.theme.caution)};
-  color: ${(props) => props.theme.baseText};
-  line-height: 1.45;
-
-  .icon {
-    color: ${(props) => lighten(0.08, props.theme.caution)};
-    margin-top: 2px;
-    font-size: 110%;
-  }
-`;
-
-const HintParagraph = styled.div`
-  line-height: 1.4;
-  color: ${(props) => props.theme.secondaryText};
-  font-size: ${(props) => props.theme.fontSizes.baseText};
-`;
-
-const ErrorContainer = styled.div`
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-`;
-
-const ErrorButtons = styled.div`
-  flex-shrink: 0;
-`;
-
-const ErrorParagraph = styled.div`
-  flex-grow: 1;
-  line-height: 1.4;
-  margin-right: 1em;
-  color: ${(props) => props.theme.error};
-  font-size: ${(props) => props.theme.fontSizes.baseText};
-`;
 
 /** the folder butler stores pending downloads in, refused by Install.Adopt */
 const ReservedFolderNames = ["downloads", ".prefixes"];
@@ -340,28 +155,29 @@ const PickFolder = ({
 
   return (
     <>
-      <DropZone
-        className={dragHover ? "dragover" : ""}
+      <div
+        className={classNames(styles.dropZone, dragHover && styles.dragover)}
         onDragOver={onDragOver}
         onDragLeave={() => setDragHover(false)}
         onDrop={onDrop}
       >
-        <Icon icon="folder-open" className="drop-icon" />
-        <div className="drop-hint">{T(_("adopt_install.drop_hint"))}</div>
+        <Icon icon="folder-open" className={styles.dropIcon} />
+        <div className={styles.dropHint}>{T(_("adopt_install.drop_hint"))}</div>
         <Button primary icon="folder-open" onClick={onChooseFolder}>
           {T(_("adopt_install.choose_folder"))}
         </Button>
-      </DropZone>
-      <RequirementDiv>
+      </div>
+      <div className={styles.requirement}>
         {T(_("adopt_install.folder_requirement"))}
         <div>
           {location ? <code>{location.path}</code> : null}
-          <RequirementLink
+          <Link
+            className={styles.requirementLink}
             label={T(_("adopt_install.open_location"))}
             onClick={onBrowseLocation}
           />
         </div>
-      </RequirementDiv>
+      </div>
     </>
   );
 };
@@ -394,7 +210,7 @@ const Confirm = ({
 
   return (
     <>
-      <UploadQuestionDiv>
+      <div className={styles.uploadQuestion}>
         <div>{T(_("adopt_install.which_download"))}</div>
         <SimpleSelect
           onChange={onUploadChange}
@@ -402,11 +218,11 @@ const Confirm = ({
           options={uploadOptions}
           OptionComponent={UploadOptionComponent}
         />
-      </UploadQuestionDiv>
-      <CautionCallout>
-        <Icon icon="warning" />
+      </div>
+      <div className={styles.caution}>
+        <Icon className={styles.cautionIcon} icon="warning" />
         <span>{T(_("adopt_install.caution", { title: game.title }))}</span>
-      </CautionCallout>
+      </div>
     </>
   );
 };
@@ -438,25 +254,27 @@ const Problem = ({
 }: ProblemProps) => {
   if (kind && kind !== "directory") {
     return (
-      <ProblemBox>
-        <div className="problem">{T(_(kindProblems[kind]))}</div>
-      </ProblemBox>
+      <div className={styles.problemBox}>
+        <div className={styles.problem}>{T(_(kindProblems[kind]))}</div>
+      </div>
     );
   }
   if (reserved) {
     return (
-      <ProblemBox>
-        <div className="problem">{T(_("adopt_install.reserved_folder"))}</div>
-      </ProblemBox>
+      <div className={styles.problemBox}>
+        <div className={styles.problem}>
+          {T(_("adopt_install.reserved_folder"))}
+        </div>
+      </div>
     );
   }
   if (hasReceipt) {
     return (
-      <ProblemBox>
-        <div className="problem">
+      <div className={styles.problemBox}>
+        <div className={styles.problem}>
           {T(_("adopt_install.folder_has_receipt"))}
         </div>
-        <div className="fix">
+        <div className={styles.fix}>
           {T(_("adopt_install.folder_has_receipt_hint"))}
         </div>
         <div>
@@ -466,16 +284,16 @@ const Problem = ({
             onClick={onScanLocations}
           />
         </div>
-      </ProblemBox>
+      </div>
     );
   }
   return (
-    <ProblemBox>
-      <div className="problem">
+    <div className={styles.problemBox}>
+      <div className={styles.problem}>
         {T(_("adopt_install.folder_outside_location"))}
       </div>
       {location ? (
-        <div className="fix">
+        <div className={styles.fix}>
           {T(_("adopt_install.move_folder_hint", { location: location.path }))}
         </div>
       ) : null}
@@ -486,7 +304,7 @@ const Problem = ({
           onClick={onBrowseLocation}
         />
       </div>
-    </ProblemBox>
+    </div>
   );
 };
 
@@ -497,14 +315,14 @@ const AdoptError = ({
   error: Error;
   onShowError: () => void;
 }) => (
-  <ErrorContainer>
-    <ErrorParagraph>
+  <div className={styles.error}>
+    <div className={styles.errorMessage}>
       <Icon icon="error" /> {T(formatError(error))}
-    </ErrorParagraph>
-    <ErrorButtons>
+    </div>
+    <div className={styles.errorButtons}>
       <Button label={T(["grid.item.view_details"])} onClick={onShowError} />
-    </ErrorButtons>
-  </ErrorContainer>
+    </div>
+  </div>
 );
 
 type Props = ModalWidgetProps<AdoptInstallParams, AdoptInstallResponse>;
@@ -758,7 +576,9 @@ const AdoptInstall = ({ modal }: Props) => {
     uploads &&
     uploads.length + (incompatibleUploads?.length ?? 0) === 0
   ) {
-    main = <HintParagraph>{T(_("adopt_install.no_uploads"))}</HintParagraph>;
+    main = (
+      <div className={styles.hint}>{T(_("adopt_install.no_uploads"))}</div>
+    );
   } else if (!pickedFolderPath) {
     main = (
       <PickFolder
@@ -776,20 +596,22 @@ const AdoptInstall = ({ modal }: Props) => {
       !hasReceipt;
     main = (
       <>
-        <FolderRow className={valid ? "" : "invalid"}>
+        <div className={classNames(styles.folder, !valid && styles.invalid)}>
           {valid ? (
             <Icon icon="folder-open" />
           ) : (
-            <Icon icon="warning" className="invalid-icon" />
+            <Icon icon="warning" className={styles.invalidIcon} />
           )}
-          <span className="path">{pickedFolderPath}</span>
-          {valid ? <Icon icon="checkmark" className="ok" /> : null}
+          <span className={styles.folderPath}>{pickedFolderPath}</span>
+          {valid ? (
+            <Icon icon="checkmark" className={styles.validIcon} />
+          ) : null}
           <Filler />
           <Link
             label={T(_("adopt_install.change_folder"))}
             onClick={onChooseFolder}
           />
-        </FolderRow>
+        </div>
         {!valid ? (
           <Problem
             kind={folderKind}
@@ -823,14 +645,14 @@ const AdoptInstall = ({ modal }: Props) => {
   const coverUrl = game.stillCoverUrl || game.coverUrl;
 
   return (
-    <AdoptInstallDiv>
-      <IntroDiv>
-        {coverUrl ? <CoverImg src={coverUrl} /> : null}
-        <IntroText>
-          <div className="title">{T(_("adopt_install.title"))}</div>
-          <div className="explainer">{T(_("adopt_install.intro"))}</div>
-        </IntroText>
-      </IntroDiv>
+    <ModalWidgetDiv className={styles.adoptInstall}>
+      <div className={styles.intro}>
+        {coverUrl ? <img className={styles.cover} src={coverUrl} /> : null}
+        <div className={styles.introText}>
+          <div className={styles.title}>{T(_("adopt_install.title"))}</div>
+          <div className={styles.explainer}>{T(_("adopt_install.intro"))}</div>
+        </div>
+      </div>
       {main}
       <ModalButtons>
         <Button onClick={close} disabled={adopting}>
@@ -841,7 +663,7 @@ const AdoptInstall = ({ modal }: Props) => {
           {T(_("adopt_install.link_button"))}
         </Button>
       </ModalButtons>
-    </AdoptInstallDiv>
+    </ModalWidgetDiv>
   );
 };
 

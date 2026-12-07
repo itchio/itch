@@ -1,0 +1,184 @@
+.adoptInstall {
+  min-width: 640px;
+  max-width: 640px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.intro {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 14px;
+}
+
+.cover {
+  width: 76px;
+  height: 60px;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.introText {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.title {
+  font-size: var(--font-size-larger);
+  font-weight: bold;
+}
+
+.explainer {
+  color: var(--secondary-text);
+  line-height: 1.4;
+}
+
+.dropZone {
+  border: 2px dashed var(--input-border);
+  border-radius: 4px;
+  background: var(--item-background);
+  padding: 28px 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  transition: border-color 0.15s, background 0.15s;
+
+  &.dragover {
+    border-color: var(--accent);
+    background: rgba(255, 255, 255, 0.04);
+  }
+}
+
+.dropIcon {
+  font-size: 32px;
+  color: var(--secondary-text);
+}
+
+.dropHint {
+  color: var(--secondary-text);
+}
+
+.requirement {
+  color: var(--secondary-text);
+  font-size: var(--font-size-smaller);
+  line-height: 1.5;
+
+  code {
+    font-family: monospace;
+    color: var(--input-text);
+  }
+}
+
+.requirementLink {
+  margin-left: 8px;
+  font-size: var(--font-size-smaller);
+}
+
+.folder {
+  border: 1px solid var(--input-border);
+  border-radius: 2px;
+  background: var(--input-background);
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+
+  &.invalid {
+    border-color: rgb(from var(--error) r g b / 0.6);
+  }
+}
+
+.folderPath {
+  font-family: monospace;
+  font-size: var(--font-size-small);
+  color: var(--input-text);
+  word-break: break-all;
+}
+
+.validIcon {
+  color: var(--success);
+}
+
+.invalidIcon {
+  color: var(--error);
+}
+
+.uploadQuestion {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.problemBox {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 4px;
+  background: rgb(from var(--error) r g b / 0.1);
+  border: 1px solid rgb(from var(--error) r g b / 0.35);
+  line-height: 1.45;
+}
+
+.problem {
+  color: hsl(from var(--error) h s calc(l + 10));
+}
+
+.fix {
+  color: var(--secondary-text);
+
+  code {
+    font-family: monospace;
+    font-size: var(--font-size-small);
+    color: var(--input-text);
+  }
+}
+
+.caution {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 4px;
+  background: rgb(from var(--caution) r g b / 0.12);
+  border: 1px solid rgb(from var(--caution) r g b / 0.35);
+  color: var(--base-text);
+  line-height: 1.45;
+}
+
+.cautionIcon {
+  color: hsl(from var(--caution) h s calc(l + 8));
+  margin-top: 2px;
+  font-size: 110%;
+}
+
+.hint {
+  line-height: 1.4;
+  color: var(--secondary-text);
+  font-size: var(--font-size-base-text);
+}
+
+.error {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 1em;
+}
+
+.errorMessage {
+  flex-grow: 1;
+  line-height: 1.4;
+  color: var(--error);
+  font-size: var(--font-size-base-text);
+}
+
+.errorButtons {
+  flex-shrink: 0;
+}
