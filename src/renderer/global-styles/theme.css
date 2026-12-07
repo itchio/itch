@@ -1,0 +1,70 @@
+:root {
+  --accent: #fa5c5c;
+  --light-accent: #ff8080;
+
+  --error: #d14343;
+  --caution: #dca03c;
+  --success: #b9e8a1;
+  --buy: #24c091;
+  --sale: #34a0f2;
+
+  --base-background: #151515;
+  --base-text: #fffff0;
+  --secondary-text: #bababa;
+  --secondary-text-hover: #fffff0;
+  --ternary-text: #5d5757;
+
+  --bread-background: #141414;
+  --meat-background: #141414;
+  --sidebar-background: #141414;
+  --sidebar-entry-focused-background: #212121;
+  --item-background: #1e1e1e;
+  --explanation: #1e1e1e;
+  --pref-border: #5d5757;
+  --window-border: #383434;
+
+  --input-background: #1d1d1d;
+  --input-focused-background: #373737;
+  --input-selected-background: #505050;
+  --input-text: #d4cece;
+  --input-placeholder: #a0a0a0;
+  --input-border: #404040;
+  --input-border-focused: #676767;
+  --input-text-shadow: #000000;
+  --input-box-shadow: #1b1919;
+
+  --secondary-button-background: rgba(255, 255, 255, 0.045);
+  --secondary-button-border: rgba(255, 255, 255, 0.11);
+  --secondary-button-text: #e8e2df;
+  --secondary-button-hover-background: rgba(255, 255, 255, 0.09);
+  --secondary-button-hover-border: rgba(255, 255, 255, 0.2);
+
+  --tooltip-background: #dad2d2;
+  --tooltip-text: #151515;
+
+  --base-color-cod-gray: #151515;
+  --base-color-ivory: #fffff0;
+  --base-color-amber: #ffc200;
+  --base-color-carnation: #fa5c5c;
+
+  --font-size-small: 12px;
+  --font-size-sidebar: 14px;
+  --font-size-smaller: 14px;
+  --font-size-base-text: 15px;
+  --font-size-large: 16px;
+  --font-size-modal: 18px;
+  --font-size-larger: 18px;
+  --font-size-huge: 19px;
+  --font-size-huger: 23px;
+  --font-size-enormous: 30px;
+
+  --border-radius-explanation: 4px;
+
+  /* shared by the controls sitting in the filters bar, so they line up */
+  --control-height: 30px;
+
+  /* StandardGameCover, and what is sized or scaled to match it */
+  --standard-cover-width: 193.5px;
+  --standard-cover-height: 153px;
+  --standard-cover-ratio: calc(193.5 / 153);
+}

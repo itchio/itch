@@ -12,7 +12,6 @@ import Modals from "renderer/App/Modals";
 import { doesEventMeanBackground } from "renderer/helpers/whenClickNavigates";
 import { actions } from "common/actions";
 import { useAppDispatch } from "renderer/hooks/redux";
-import ThemeVars from "renderer/global-styles";
 
 // the <a> the click landed in, if any
 function findLink(target: HTMLElement | null): HTMLLinkElement | null {
@@ -58,7 +57,6 @@ const AppContents = () => {
 
   return (
     <div onClickCapture={onClickCapture}>
-      <ThemeVars />
       <Layout />
       <Modals />
     </div>

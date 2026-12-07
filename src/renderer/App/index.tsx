@@ -1,7 +1,6 @@
 import React, { useState } from "react";
 import { IntlProvider } from "react-intl";
 import { useAppSelector } from "renderer/hooks/redux";
-import { theme, ThemeProvider, StyleSheetManager } from "renderer/styles";
 import AppContents from "renderer/App/AppContents";
 import equal from "react-fast-compare";
 
@@ -100,11 +99,7 @@ const App = () => {
       messages={intl.messages}
       defaultRichTextElements={defaultRichTextElements}
     >
-      <StyleSheetManager disableVendorPrefixes>
-        <ThemeProvider theme={theme}>
-          <AppContents />
-        </ThemeProvider>
-      </StyleSheetManager>
+      <AppContents />
     </IntlProvider>
   );
 
