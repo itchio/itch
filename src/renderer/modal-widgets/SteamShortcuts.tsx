@@ -12,7 +12,6 @@ import {
   SteamUserSummary,
 } from "common/types/steam";
 import { ambientWind } from "common/util/navigation";
-import { lighten, transparentize } from "polished";
 import React, { useState } from "react";
 import Button from "renderer/basics/Button";
 import Checkbox from "renderer/basics/Checkbox";
@@ -23,326 +22,14 @@ import { useAppDispatch } from "renderer/hooks/redux";
 import { ModalButtons } from "renderer/basics/modal-styles";
 import Filler from "renderer/basics/Filler";
 import { ModalWidgetDiv } from "renderer/modal-widgets/styles";
-import styled, { squircle } from "renderer/styles";
 import { T, TString } from "renderer/t";
 import { useIntl } from "react-intl";
-
-const Container = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  min-width: 540px;
-  max-width: 640px;
-`;
-
-const Intro = styled.div`
-  font-size: ${(props) => props.theme.fontSizes.smaller};
-  color: ${(props) => props.theme.secondaryText};
-  line-height: 1.5;
-`;
+import classNames from "classnames";
+import styles from "./SteamShortcuts.module.css";
 
 // same recipe as PushBuild ReviewPanel's ConfirmCallout
-const Callout = styled.div`
-  display: flex;
-  flex-direction: row;
-  align-items: flex-start;
-  gap: 12px;
-  padding: 12px 14px;
-  border-radius: 4px;
-  background: ${(props) => transparentize(0.88, props.theme.caution)};
-  border: 1px solid ${(props) => transparentize(0.65, props.theme.caution)};
-  color: ${(props) => props.theme.baseText};
-  line-height: 1.45;
-
-  .icon {
-    color: ${(props) => lighten(0.08, props.theme.caution)};
-    margin-top: 2px;
-    font-size: 110%;
-  }
-
-  &.error {
-    background: ${(props) => transparentize(0.88, props.theme.error)};
-    border-color: ${(props) => transparentize(0.65, props.theme.error)};
-
-    .icon {
-      color: ${(props) => lighten(0.08, props.theme.error)};
-    }
-  }
-`;
-
-const AccountRow = styled.div`
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  gap: 10px;
-  font-size: ${(props) => props.theme.fontSizes.smaller};
-  color: ${(props) => props.theme.secondaryText};
-
-  .filler {
-    flex-grow: 1;
-  }
-
-  select {
-    min-width: 260px;
-    padding: 6px 8px;
-    background: ${(props) => props.theme.itemBackground};
-    border: 1px solid ${(props) => props.theme.inputBorder};
-    border-radius: 2px;
-    color: ${(props) => props.theme.baseText};
-    cursor: pointer;
-    font-family: inherit;
-    font-size: inherit;
-
-    &:hover:not(:disabled) {
-      border-color: ${(props) => props.theme.inputBorderFocused};
-    }
-
-    &:disabled {
-      cursor: default;
-      opacity: 0.5;
-    }
-  }
-`;
-
 // dims the account-specific parts while another account's file loads;
 // the controls disable separately so keyboard focus can't reach them
-const Body = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  transition: opacity 0.15s;
-
-  &.loading {
-    opacity: 0.45;
-    pointer-events: none;
-  }
-`;
-
-const List = styled.div`
-  display: flex;
-  flex-direction: column;
-  border: 1px solid ${(props) => props.theme.inputBorder};
-  border-radius: 4px;
-  overflow: hidden;
-`;
-
-const ListHeader = styled.div`
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  gap: 8px;
-  background: ${(props) => props.theme.breadBackground};
-  padding: 8px 14px;
-  border-bottom: 1px solid #2a2a2a;
-
-  .label {
-    font-size: ${(props) => props.theme.fontSizes.small};
-    color: ${(props) => props.theme.secondaryText};
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    flex-grow: 1;
-  }
-`;
-
-const MiniButton = styled.button`
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 5px 10px;
-  font-family: inherit;
-  font-size: 13px;
-  color: ${(props) => props.theme.baseText};
-  border: 1px solid ${(props) => props.theme.inputBorder};
-  ${squircle("12px")};
-  background: #242020;
-  cursor: pointer;
-
-  &:hover:not(:disabled) {
-    border-color: ${(props) => props.theme.inputBorderFocused};
-  }
-
-  &:disabled {
-    cursor: default;
-    opacity: 0.5;
-  }
-`;
-
-const Rows = styled.div`
-  display: flex;
-  flex-direction: column;
-  max-height: 300px;
-  overflow-y: auto;
-`;
-
-const Row = styled.label`
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  gap: 12px;
-  padding: 10px 14px;
-  cursor: pointer;
-
-  & + & {
-    border-top: 1px solid #2a2a2a;
-  }
-
-  &.pending {
-    background: #1d1a17;
-  }
-
-  &.disabled {
-    cursor: default;
-  }
-
-  .title {
-    font-weight: bold;
-    /* long titles wrap; unbroken ones would overflow the row */
-    min-width: 0;
-    overflow-wrap: anywhere;
-  }
-
-  &.removing .title {
-    color: ${(props) => props.theme.secondaryText};
-    text-decoration: line-through;
-  }
-
-  .hint {
-    font-size: ${(props) => props.theme.fontSizes.small};
-    color: ${(props) => props.theme.ternaryText};
-  }
-
-  .filler {
-    flex-grow: 1;
-  }
-`;
-
-const ModeButton = styled.button`
-  flex-shrink: 0;
-  font-family: inherit;
-  font-size: 11px;
-  letter-spacing: 0.05em;
-  padding: 3px 8px;
-  border-radius: 2px;
-  border: 1px solid ${(props) => props.theme.inputBorder};
-  background: none;
-  color: ${(props) => props.theme.secondaryText};
-  cursor: pointer;
-
-  &:hover:not(:disabled) {
-    border-color: ${(props) => props.theme.inputBorderFocused};
-    color: ${(props) => props.theme.baseText};
-  }
-
-  &:disabled {
-    cursor: default;
-    opacity: 0.5;
-  }
-`;
-
-const TagSpan = styled.span`
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  flex-shrink: 0;
-  font-size: 11px;
-  letter-spacing: 0.05em;
-  padding: 3px 8px;
-  border-radius: 2px;
-  border: 1px solid ${(props) => transparentize(0.65, props.theme.success)};
-  color: ${(props) => props.theme.success};
-
-  &.will-add {
-    background: ${(props) => transparentize(0.92, props.theme.success)};
-  }
-
-  &.caution {
-    border-color: ${(props) => transparentize(0.65, props.theme.caution)};
-    color: ${(props) => props.theme.caution};
-  }
-
-  &.will-remove {
-    border-color: ${(props) => transparentize(0.65, props.theme.error)};
-    color: ${(props) => props.theme.error};
-    background: ${(props) => transparentize(0.92, props.theme.error)};
-  }
-`;
-
-const DetailsBox = styled.details`
-  font-size: ${(props) => props.theme.fontSizes.small};
-
-  summary {
-    display: flex;
-    flex-direction: row;
-    align-items: center;
-    gap: 8px;
-    cursor: pointer;
-    list-style: none;
-    color: ${(props) => props.theme.secondaryText};
-
-    &::-webkit-details-marker {
-      display: none;
-    }
-
-    .icon {
-      font-size: 9px;
-      transition: transform 0.1s;
-    }
-
-    .filler {
-      flex-grow: 1;
-    }
-
-    .changes {
-      &.clean {
-        color: ${(props) => props.theme.ternaryText};
-      }
-
-      .add {
-        color: ${(props) => props.theme.success};
-      }
-
-      .remove {
-        color: ${(props) => props.theme.error};
-      }
-    }
-  }
-
-  &[open] summary .icon {
-    transform: rotate(90deg);
-  }
-
-  .grid {
-    margin-top: 8px;
-    display: grid;
-    grid-template-columns: max-content minmax(0, 1fr) max-content minmax(0, 1fr);
-    gap: 8px 18px;
-    padding: 12px 14px;
-    background: ${(props) => props.theme.itemBackground};
-    border: 1px solid ${(props) => props.theme.inputBorder};
-    border-radius: 4px;
-
-    .label {
-      color: ${(props) => props.theme.ternaryText};
-    }
-
-    .value {
-      color: ${(props) => props.theme.baseText};
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-      user-select: text;
-
-      &.mono {
-        font-family: monospace;
-      }
-
-      &.caution {
-        color: ${(props) => props.theme.caution};
-      }
-    }
-  }
-`;
-
 interface RowData {
   gameId: number;
   title: string;
@@ -545,7 +232,8 @@ const ModeControl = ({
       : ["steam.dialog.mode_direct_hint"],
   };
   return (
-    <ModeButton
+    <button
+      className={styles.modeButton}
       type="button"
       disabled={disabled || stuck}
       onClick={(e) => {
@@ -560,7 +248,7 @@ const ModeControl = ({
       data-rh-at="top"
     >
       {T([modeLabels[mode]])}
-    </ModeButton>
+    </button>
   );
 };
 
@@ -589,42 +277,50 @@ const ShortcutRow = ({
   let tag: JSX.Element | null = null;
   if (willAdd) {
     tag = (
-      <TagSpan className="will-add">{T(["steam.dialog.will_add"])}</TagSpan>
+      <span className={classNames(styles.tag, styles.willAdd)}>
+        {T(["steam.dialog.will_add"])}
+      </span>
     );
   } else if (willRemove) {
     tag = (
-      <TagSpan className="will-remove">
+      <span className={classNames(styles.tag, styles.willRemove)}>
         {T(["steam.dialog.will_remove"])}
-      </TagSpan>
+      </span>
     );
   } else if (willUpdate) {
     tag = (
-      <TagSpan className="caution">{T(["steam.dialog.will_update"])}</TagSpan>
+      <span className={classNames(styles.tag, styles.caution)}>
+        {T(["steam.dialog.will_update"])}
+      </span>
     );
   } else if (row.inSteam && !row.installed) {
     tag = (
-      <TagSpan className="caution">
+      <span className={classNames(styles.tag, styles.caution)}>
         <Icon icon="warning" />
         {T(["steam.dialog.not_installed"])}
-      </TagSpan>
+      </span>
     );
   } else if (row.inSteam) {
-    tag = <TagSpan>{T(["steam.dialog.in_steam"])}</TagSpan>;
+    tag = <span className={styles.tag}>{T(["steam.dialog.in_steam"])}</span>;
   }
 
-  const classNames = [
-    pending ? "pending" : "",
-    willRemove ? "removing" : "",
-    disabled ? "disabled" : "",
-  ].join(" ");
   return (
-    <Row className={classNames}>
+    <label
+      className={classNames(
+        styles.row,
+        pending && styles.pending,
+        willRemove && styles.removing,
+        disabled && styles.disabled
+      )}
+    >
       <Checkbox checked={checked} disabled={disabled} onChange={onToggle} />
-      <span className="title">{row.title}</span>
+      <span className={styles.title}>{row.title}</span>
       {willRemove && !row.installed ? (
-        <span className="hint">{T(["steam.dialog.not_installed_hint"])}</span>
+        <span className={styles.rowHint}>
+          {T(["steam.dialog.not_installed_hint"])}
+        </span>
       ) : null}
-      <span className="filler" />
+      <span className={styles.filler} />
       {row.installed && checked ? (
         <ModeControl
           row={row}
@@ -634,7 +330,7 @@ const ShortcutRow = ({
         />
       ) : null}
       {tag}
-    </Row>
+    </label>
   );
 };
 
@@ -647,7 +343,7 @@ const DirectCallout = ({ staged }: { staged: RowData[] }) => {
   const stagedTool = staged.find((r) => r.directTarget?.compatTool)
     ?.directTarget?.compatTool;
   return (
-    <Callout>
+    <div className={styles.callout}>
       <Icon icon="warning" />
       <span>
         {T(["steam.dialog.direct_warning"])}
@@ -655,7 +351,7 @@ const DirectCallout = ({ staged }: { staged: RowData[] }) => {
           <> {T(["steam.dialog.direct_proton_note", { tool: stagedTool }])}</>
         ) : null}
       </span>
-    </Callout>
+    </div>
   );
 };
 
@@ -672,12 +368,13 @@ const AccountSelect = ({ snapshot, loading, busy }: AccountSelectProps) => {
     return null;
   }
   return (
-    <AccountRow>
+    <div className={styles.account}>
       <Icon icon="steam" />
       <span>{T(["steam.dialog.account"])}</span>
-      <span className="filler" />
+      <span className={styles.filler} />
       {loading ? <LoadingCircle progress={-1} /> : null}
       <select
+        className={styles.accountSelect}
         value={snapshot.userId}
         disabled={busy}
         onChange={(e) =>
@@ -698,7 +395,7 @@ const AccountSelect = ({ snapshot, loading, busy }: AccountSelectProps) => {
           </option>
         ))}
       </select>
-    </AccountRow>
+    </div>
   );
 };
 
@@ -710,10 +407,10 @@ const Unavailable = ({
   onClose: () => void;
 }) => (
   <>
-    <Callout className="error">
+    <div className={classNames(styles.callout, styles.error)}>
       <Icon icon="error" />
       <span>{T(message)}</span>
-    </Callout>
+    </div>
     <ModalButtons>
       <Button label={T(["prompt.action.close"])} onClick={onClose} />
       <Filler />
@@ -734,7 +431,7 @@ const ChangesStatus = ({
 }: ChangesStatusProps) => {
   if (saving) {
     return (
-      <span className="changes">
+      <span className={styles.changes}>
         {saveProgress && saveProgress.total > 0
           ? T([
               "steam.dialog.saving_progress",
@@ -752,14 +449,14 @@ const ChangesStatus = ({
   const parts: JSX.Element[] = [];
   if (toAdd.length > 0) {
     parts.push(
-      <span className="add" key="add">
+      <span className={styles.add} key="add">
         {T(["steam.dialog.summary_add", { count: toAdd.length }])}
       </span>
     );
   }
   if (toRemove.length > 0) {
     parts.push(
-      <span className="remove" key="remove">
+      <span className={styles.remove} key="remove">
         {T(["steam.dialog.summary_remove", { count: toRemove.length }])}
       </span>
     );
@@ -774,11 +471,13 @@ const ChangesStatus = ({
 
   if (parts.length === 0) {
     return (
-      <span className="changes clean">{T(["steam.dialog.no_changes"])}</span>
+      <span className={classNames(styles.changes, styles.clean)}>
+        {T(["steam.dialog.no_changes"])}
+      </span>
     );
   }
   return (
-    <span className="changes">
+    <span className={styles.changes}>
       {parts.map((part, i) => (
         <React.Fragment key={part.key}>
           {i > 0 ? " · " : null}
@@ -808,28 +507,38 @@ const DetailsLine = ({
   const user = snapshot.users.find((u) => u.id === snapshot.userId);
 
   return (
-    <DetailsBox>
+    <details className={styles.details}>
       <summary>
         <Icon icon="triangle-right" />
         <span>shortcuts.vdf</span>
-        <span className="filler" />
+        <span className={styles.filler} />
         {children}
       </summary>
-      <div className="grid">
-        <div className="label">{T(["steam.dialog.details.steam_root"])}</div>
-        <div className="value mono" title={snapshot.steamRoot}>
+      <div className={styles.grid}>
+        <div className={styles.label}>
+          {T(["steam.dialog.details.steam_root"])}
+        </div>
+        <div
+          className={classNames(styles.value, styles.mono)}
+          title={snapshot.steamRoot}
+        >
           {snapshot.steamRoot}
         </div>
-        <div className="label">{T(["steam.dialog.details.user"])}</div>
-        <div className="value mono">
+        <div className={styles.label}>{T(["steam.dialog.details.user"])}</div>
+        <div className={classNames(styles.value, styles.mono)}>
           {user ? userLabel(user) : snapshot.userId}
         </div>
-        <div className="label">{T(["steam.dialog.details.file"])}</div>
-        <div className="value mono" title={snapshot.shortcutsPath ?? ""}>
+        <div className={styles.label}>{T(["steam.dialog.details.file"])}</div>
+        <div
+          className={classNames(styles.value, styles.mono)}
+          title={snapshot.shortcutsPath ?? ""}
+        >
           {snapshot.fileExists ? file : T(["steam.dialog.details.missing"])}
         </div>
-        <div className="label">{T(["steam.dialog.details.entries"])}</div>
-        <div className="value">
+        <div className={styles.label}>
+          {T(["steam.dialog.details.entries"])}
+        </div>
+        <div className={styles.value}>
           {snapshot.totalEntries !== null
             ? T([
                 "steam.dialog.details.entries_value",
@@ -840,14 +549,19 @@ const DetailsLine = ({
               ])
             : "—"}
         </div>
-        <div className="label">{T(["steam.dialog.details.backup"])}</div>
-        <div className="value mono">
+        <div className={styles.label}>{T(["steam.dialog.details.backup"])}</div>
+        <div className={classNames(styles.value, styles.mono)}>
           {snapshot.backupExists
             ? "shortcuts.vdf.itch-bak"
             : T(["steam.dialog.details.none"])}
         </div>
-        <div className="label">{T(["steam.dialog.details.steam"])}</div>
-        <div className={`value ${snapshot.steamRunning ? "caution" : ""}`}>
+        <div className={styles.label}>{T(["steam.dialog.details.steam"])}</div>
+        <div
+          className={classNames(
+            styles.value,
+            snapshot.steamRunning && styles.caution
+          )}
+        >
           {T([
             snapshot.steamRunning
               ? "steam.dialog.details.running"
@@ -856,20 +570,24 @@ const DetailsLine = ({
         </div>
         {snapshot.fileSize !== null ? (
           <>
-            <div className="label">{T(["steam.dialog.details.size"])}</div>
-            <div className="value">{fileSize(snapshot.fileSize)}</div>
+            <div className={styles.label}>
+              {T(["steam.dialog.details.size"])}
+            </div>
+            <div className={styles.value}>{fileSize(snapshot.fileSize)}</div>
           </>
         ) : null}
         {snapshot.fileMtimeMs !== null ? (
           <>
-            <div className="label">{T(["steam.dialog.details.modified"])}</div>
-            <div className="value">
+            <div className={styles.label}>
+              {T(["steam.dialog.details.modified"])}
+            </div>
+            <div className={styles.value}>
               <TimeAgo date={new Date(snapshot.fileMtimeMs)} />
             </div>
           </>
         ) : null}
       </div>
-    </DetailsBox>
+    </details>
   );
 };
 
@@ -1008,13 +726,16 @@ const SteamShortcuts = ({ modal }: Props) => {
   } else {
     body = (
       <>
-        <Intro>{T(["steam.dialog.intro"])}</Intro>
+        <div className={styles.intro}>{T(["steam.dialog.intro"])}</div>
         <AccountSelect snapshot={snapshot} loading={loading} busy={busy} />
-        <Body className={loading ? "loading" : ""}>
-          <List>
-            <ListHeader>
-              <div className="label">{T(["steam.dialog.list_header"])}</div>
-              <MiniButton
+        <div className={classNames(styles.body, loading && styles.loading)}>
+          <div className={styles.list}>
+            <div className={styles.listHeader}>
+              <div className={styles.listLabel}>
+                {T(["steam.dialog.list_header"])}
+              </div>
+              <button
+                className={styles.bulkButton}
                 disabled={busy}
                 onClick={() =>
                   setAll((row) => (row.installed ? true : undefined))
@@ -1024,8 +745,9 @@ const SteamShortcuts = ({ modal }: Props) => {
               >
                 <Icon icon="plus" />
                 {T(["steam.dialog.add_installed"])}
-              </MiniButton>
-              <MiniButton
+              </button>
+              <button
+                className={styles.bulkButton}
                 disabled={busy}
                 onClick={() =>
                   setAll((row) => (!row.installed ? false : undefined))
@@ -1035,8 +757,9 @@ const SteamShortcuts = ({ modal }: Props) => {
               >
                 <Icon icon="uninstall" />
                 {T(["steam.dialog.remove_missing"])}
-              </MiniButton>
-              <MiniButton
+              </button>
+              <button
+                className={styles.bulkButton}
                 disabled={busy}
                 onClick={() => setAll(() => false)}
                 data-rh={JSON.stringify(["steam.dialog.remove_all_hint"])}
@@ -1044,13 +767,15 @@ const SteamShortcuts = ({ modal }: Props) => {
               >
                 <Icon icon="uninstall" />
                 {T(["steam.dialog.remove_all"])}
-              </MiniButton>
-            </ListHeader>
-            <Rows>
+              </button>
+            </div>
+            <div className={styles.rows}>
               {rows.length === 0 ? (
-                <Row as="div">
-                  <span className="hint">{T(["steam.dialog.empty"])}</span>
-                </Row>
+                <div className={styles.row}>
+                  <span className={styles.rowHint}>
+                    {T(["steam.dialog.empty"])}
+                  </span>
+                </div>
               ) : (
                 rows.map((row) => (
                   <ShortcutRow
@@ -1064,8 +789,8 @@ const SteamShortcuts = ({ modal }: Props) => {
                   />
                 ))
               )}
-            </Rows>
-          </List>
+            </div>
+          </div>
           <DirectCallout
             staged={rows.filter(
               (r) => !!checked[r.gameId] && stagedMode(r, modes) === "direct"
@@ -1078,7 +803,7 @@ const SteamShortcuts = ({ modal }: Props) => {
               changes={changes}
             />
           </DetailsLine>
-        </Body>
+        </div>
         <ModalButtons>
           <Button label={T(["prompt.action.close"])} onClick={onClose} />
           <Filler />
@@ -1096,30 +821,30 @@ const SteamShortcuts = ({ modal }: Props) => {
 
   return (
     <ModalWidgetDiv>
-      <Container>
+      <div className={styles.container}>
         {snapshot.lastOpError ? (
-          <Callout className="error">
+          <div className={classNames(styles.callout, styles.error)}>
             <Icon icon="error" />
             <span>{T(snapshot.lastOpError)}</span>
-          </Callout>
+          </div>
         ) : null}
         {snapshot.parseError ? (
-          <Callout className="error">
+          <div className={classNames(styles.callout, styles.error)}>
             <Icon icon="error" />
             <span>
               {T(["steam.dialog.parse_error"])} {snapshot.parseError}
             </span>
-          </Callout>
+          </div>
         ) : null}
         {snapshot.steamRunning ? (
-          <Callout>
+          <div className={styles.callout}>
             <Icon icon="warning" />
             <span>{T(["steam.dialog.steam_running"])}</span>
-          </Callout>
+          </div>
         ) : null}
 
         {body}
-      </Container>
+      </div>
     </ModalWidgetDiv>
   );
 };
