@@ -299,7 +299,12 @@ export default function (
     return selector(initialState);
   }
   if (action) {
-    state = baseReducer(state, action);
+    const newState = baseReducer(state, action);
+    if (newState === state) {
+      // nothing changed, and state already has its derived fields
+      return state;
+    }
+    state = newState;
   }
   return selector(state);
 }

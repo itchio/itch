@@ -6,6 +6,10 @@ function derived<T>(
 ): (state: T | undefined, action: Action<any>) => T {
   return (state: T | undefined, action: Action<any>) => {
     const reducerFields = reducer(state, action);
+    if (reducerFields === state) {
+      // nothing changed, and state already has its derived fields
+      return state;
+    }
     if (state) {
       return {
         ...reducerFields,
