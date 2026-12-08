@@ -37,25 +37,28 @@ export class SelfPackage implements PackageLike {
   async upgrade(opts: UpgradeOpts) {
     const logger = this.makeLogger(opts.logger);
 
-    try {
-      await itchSetupLock.with(logger, "check for self-update", async () => {
-        const { store } = this;
-        const opts: RunItchSetupOpts = {
-          logger,
-          args: ["--upgrade"],
-          onMessage: (msg: ISM) => {
-            this.onMessage(logger, msg);
-          },
-        };
+    await itchSetupLock.with(logger, "check for self-update", async () => {
+      const { store } = this;
+      const opts: RunItchSetupOpts = {
+        logger,
+        args: ["--upgrade"],
+        onMessage: (msg: ISM) => {
+          this.onMessage(logger, msg);
+        },
+      };
 
-        this.stage("assess");
+      this.stage("assess");
+      try {
         await runItchSetup(store, opts);
-      });
-    } finally {
-      if (this.store.getState().broth.packages[this.name].stage === "assess") {
-        this.stage("idle");
+      } finally {
+        // nothing else resets the stage when the update fails or
+        // itch-setup dies partway through the download
+        const { stage } = store.getState().broth.packages[this.name];
+        if (stage === "assess" || stage === "download") {
+          this.stage("idle");
+        }
       }
-    }
+    });
   }
 
   private onMessage(logger: Logger, msg: ISM) {
