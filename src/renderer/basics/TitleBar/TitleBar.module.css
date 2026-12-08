@@ -7,6 +7,7 @@
 .titleBar {
   display: flex;
   align-items: center;
+  flex-shrink: 0;
   width: 100%;
   background: var(--sidebar-background);
   padding-left: 10px;
