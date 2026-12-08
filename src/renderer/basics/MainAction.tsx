@@ -54,7 +54,13 @@ const MainAction = ({
         dispatch(actions.navigate({ wind: "root", url: "itch://downloads" }));
       } else if (operation.type === OperationType.Task) {
         if (operation.name === "launch") {
-          dispatch(actions.forceCloseGameRequest({ game }));
+          dispatch(
+            actions.forceCloseGameRequest({
+              game,
+              // the status is only for this install when it still exists
+              caveId: caveId && cave ? caveId : undefined,
+            })
+          );
         }
       }
     } else if (cave) {

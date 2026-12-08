@@ -149,7 +149,6 @@ function getGameStatus(rs: RootState, game: Game, caveId?: string): GameStatus {
   const downloadKey = downloadKeys[0];
 
   const pressUser = profile.user.pressUser;
-  const task = tasks.tasksByGameId[game.id]?.[0];
 
   const pendingDownloads = getPendingForGame(downloads, game.id);
   let download: Download | undefined;
@@ -158,6 +157,14 @@ function getGameStatus(rs: RootState, game: Game, caveId?: string): GameStatus {
   } else {
     download = pendingDownloads[0];
   }
+
+  const gameTasks = tasks.tasksByGameId[game.id] ?? [];
+  // a cave that is gone gets the game's actions, so it gets the game's task.
+  // One that is still downloading isn't in commons yet either
+  const task =
+    caveId && (cave || download)
+      ? gameTasks.find((t) => t.caveId === caveId)
+      : gameTasks[0];
 
   let isActiveDownload = false;
   let areDownloadsPaused = false;

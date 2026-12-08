@@ -724,10 +724,14 @@ export const actions = wireActions({
   forceCloseGameRequest: action<{
     /** the game we want to force-quit */
     game: Game;
+    /** only this install of it, all running installs if left out */
+    caveId?: string;
   }>(),
   forceCloseGame: action<{
     /** the id of the game we want to force-quit */
     gameId: number;
+    /** only this install of it, all running installs if left out */
+    caveId?: string;
   }>(),
   checkForGameUpdates: action<{}>(),
   checkForGameUpdate: action<{

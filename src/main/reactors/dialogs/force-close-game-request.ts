@@ -4,7 +4,7 @@ import modals from "main/modals";
 
 export default function (watcher: Watcher) {
   watcher.on(actions.forceCloseGameRequest, async (store, action) => {
-    const { game } = action.payload;
+    const { game, caveId } = action.payload;
 
     store.dispatch(
       actions.openModal(
@@ -16,7 +16,7 @@ export default function (watcher: Watcher) {
             {
               label: ["prompt.action.force_close"],
               id: "modal-force-close",
-              action: actions.forceCloseGame({ gameId: game.id }),
+              action: actions.forceCloseGame({ gameId: game.id, caveId }),
               icon: "stop",
             },
             "nevermind",

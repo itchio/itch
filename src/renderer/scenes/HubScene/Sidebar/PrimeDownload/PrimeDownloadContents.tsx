@@ -116,7 +116,12 @@ const PrimeDownloadContents = (props: Props) => {
     doAsync(async () => {
       if (kind === "task") {
         if (taskName === "launch") {
-          dispatch(actions.forceCloseGameRequest({ game }));
+          dispatch(
+            actions.forceCloseGameRequest({
+              game,
+              caveId: caveId ?? undefined,
+            })
+          );
         }
         return;
       }
