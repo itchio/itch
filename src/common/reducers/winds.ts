@@ -31,6 +31,9 @@ export default function (
 
     if (action.type === windClosedType) {
       const { wind } = action.payload as (typeof actions.windClosed)["payload"];
+      if (typeof state[wind] === "undefined") {
+        return state;
+      }
       const newState = { ...state };
       delete newState[wind];
       return newState;
@@ -38,12 +41,19 @@ export default function (
 
     if (action.payload && action.payload.wind) {
       const { wind } = action.payload;
-      if (typeof state[wind] !== "undefined") {
-        return {
-          ...state,
-          [wind]: windReducer(state[wind], action),
-        };
+      const oldWindState = state[wind];
+      if (typeof oldWindState === "undefined") {
+        // the window is gone, don't let its late actions reach the others
+        return state;
       }
+      const newWindState = windReducer(oldWindState, action);
+      if (oldWindState === newWindState) {
+        return state;
+      }
+      return {
+        ...state,
+        [wind]: newWindState,
+      };
     }
 
     let newState: WindsState = {};

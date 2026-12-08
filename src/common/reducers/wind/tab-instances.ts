@@ -96,16 +96,18 @@ export default function (
     if (action.payload && action.payload.tab) {
       const { tab } = action.payload;
       let oldTabState = state[tab];
-      if (typeof oldTabState !== "undefined") {
-        const newTabState = tabReducer(state[tab], action);
-        if (oldTabState === newTabState) {
-          return state;
-        }
-        return {
-          ...state,
-          [tab]: newTabState,
-        };
+      if (typeof oldTabState === "undefined") {
+        // the tab is gone, don't let its late actions reach the others
+        return state;
       }
+      const newTabState = tabReducer(oldTabState, action);
+      if (oldTabState === newTabState) {
+        return state;
+      }
+      return {
+        ...state,
+        [tab]: newTabState,
+      };
     }
 
     let newState: TabInstances = {};
