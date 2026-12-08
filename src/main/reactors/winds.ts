@@ -771,18 +771,28 @@ function hookNativeWindow(
         closeToTray = true;
       }
       if (env.integrationTests) {
-        // always let app close in testing
+        // always quit on close in testing
         closeToTray = false;
       }
 
-      if (store.getState().system.quitting) {
-        logger.debug("On window.close: quitting, letting it close");
+      if (rs.system.quitting) {
+        if ((rs.winds[wind]?.modals?.length ?? 0) > 0) {
+          // the quit is waiting on its confirmation, which shows in
+          // this window
+          logger.debug("On window.close: quit needs an answer, staying open");
+          e.preventDefault();
+        } else {
+          logger.debug("On window.close: quitting, letting it close");
+        }
         return;
       }
       if (closeToTray) {
         logger.debug("On window.close: close to tray enabled");
       } else {
         logger.debug("On window.close: close to tray disabled, quitting!");
+        // the window stays until the quit goes through: it may have to
+        // show the confirmation first, and cancelling that keeps it
+        e.preventDefault();
         process.nextTick(() => {
           store.dispatch(actions.quit({}));
         });
