@@ -28,7 +28,9 @@ export function isNetworkError(e: Error) {
 
 export class RequestError extends Error {
   constructor(message: string) {
-    super(message.indexOf("net::") == 0 ? message : "net::REQUEST_ERROR::");
+    super(
+      message.indexOf("net::") == 0 ? message : "net::REQUEST_ERROR::" + message
+    );
   }
 }
 
