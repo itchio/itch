@@ -15,13 +15,9 @@ const isCanary = (app: AppLike) => app.getName() === "kitch";
 const envName = (app: AppLike) =>
   process.env.NODE_ENV || (isDev(app) ? "development" : "production");
 
-const setNodeEnv = (app: AppLike) => {
-  process.env[["NODE", "ENV"].join("_")] = envName(app);
-};
-
 export default {
   isCanary,
-  setNodeEnv,
+  envName,
   integrationTests: !!process.env.ITCH_INTEGRATION_TESTS,
   channel: (app: AppLike) => (isCanary(app) ? "canary" : "stable"),
   appName: (app: AppLike) => (isCanary(app) ? "kitch" : "itch"),

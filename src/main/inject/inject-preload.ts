@@ -140,6 +140,26 @@ export const mainWorldSupplement = {
   },
 };
 
+// the renderer has no node integration, so common code that reads
+// process.platform or process.env gets this instead
+const rendererEnvKeys = [
+  "WHEN_IN_ROME",
+  "OFFLINE_MODE",
+  "ITCH_INTEGRATION_TESTS",
+  "ITCH_ENABLE_PROFILING",
+];
+const rendererEnv: Record<string, string> = {};
+for (const key of rendererEnvKeys) {
+  const value = process.env[key];
+  if (value !== undefined) {
+    rendererEnv[key] = value;
+  }
+}
+contextBridge.exposeInMainWorld("process", {
+  platform: process.platform,
+  env: rendererEnv,
+});
+
 contextBridge.exposeInMainWorld("__ElectronReduxBridge", electronReduxBridge);
 contextBridge.exposeInMainWorld("github", mainWorldSupplement.github);
 contextBridge.exposeInMainWorld("electron", mainWorldSupplement.electron);

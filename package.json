@@ -33,7 +33,6 @@
     "logrotate-stream": "^0.2.7",
     "lru-cache": "^11.3.6",
     "mime-types": "^3.0.2",
-    "process": "^0.11.10",
     "progress-stream": "^2.0.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
