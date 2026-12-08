@@ -118,7 +118,7 @@ const Log = ({ log, className, extraControls, fill }: Props) => {
                     onClick={() =>
                       setMaxLines((maxLines) => maxLines + linesPerPage)
                     }
-                    label="Load more..."
+                    label={T(["series.load_more"])}
                   />
                 </div>
               </td>

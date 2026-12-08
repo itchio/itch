@@ -63,11 +63,11 @@ const MeatError = ({ url, error, info, loading, onReload }: MeatErrorProps) => {
 
   return (
     <div className={styles.error}>
-      <h3>itch has encountered a rendering error</h3>
+      <h3>{T(["meat.render_error"])}</h3>
 
       <div className={styles.buttons}>
         <Button icon="repeat" onClick={onReload}>
-          {loading ? <LoadingCircle progress={-1} /> : "Reload"}
+          {loading ? <LoadingCircle progress={-1} /> : T(["meat.reload"])}
         </Button>
         <Button icon="bug" onClick={onReportIssue}>
           {T(["menu.help.report_issue"])}
@@ -75,7 +75,7 @@ const MeatError = ({ url, error, info, loading, onReload }: MeatErrorProps) => {
       </div>
 
       <details>
-        <summary>View details for nerds</summary>
+        <summary>{T(["prompt.show_error.details_for_nerds"])}</summary>
         <div className={styles.details}>
           <pre>
             {error ? (error.stack ? error.stack : String(error)) : "(no error)"}

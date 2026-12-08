@@ -199,7 +199,7 @@ export function gameControls(
         action: actions.openModal(
           modals.pushBuild.make({
             wind: "root",
-            title: "Push new build",
+            title: ["upload.push_new_build"],
             message: "",
             widgetParams: { prefilledGame: game },
           })

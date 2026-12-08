@@ -2,13 +2,14 @@ import { actions } from "common/actions";
 import { Build } from "common/butlerd/messages";
 import { PushJob } from "common/types";
 import React from "react";
+import { useIntl } from "react-intl";
 import Icon from "renderer/basics/Icon";
 import { useAppDispatch } from "renderer/hooks/redux";
 import BuildFileTag from "renderer/pages/UploadPage/BuildRow/BuildFileTag";
 import PushError from "renderer/pages/UploadPage/BuildRow/PushError";
 import PushProgress from "renderer/pages/UploadPage/BuildRow/PushProgress";
 import { RowData } from "renderer/pages/UploadPage/BuildRow/row-data";
-import { T, _ } from "renderer/t";
+import { T, TString, _ } from "renderer/t";
 import classNames from "classnames";
 import shared from "renderer/shared.module.css";
 import styles from "renderer/pages/UploadPage/BuildRow/ExpandedDetails.module.css";
@@ -37,6 +38,7 @@ interface Props {
 
 const ExpandedDetails = ({ build, pushJob, data }: Props) => {
   const dispatch = useAppDispatch();
+  const intl = useIntl();
 
   const copy = (text: string) => {
     dispatch(actions.copyToClipboard({ text }));
@@ -121,7 +123,7 @@ const ExpandedDetails = ({ build, pushJob, data }: Props) => {
               ev.stopPropagation();
               copy(data.butlerCmd);
             }}
-            title="Copy"
+            title={TString(intl, ["menu.edit.copy"])}
           >
             <Icon icon="copy" />
           </button>

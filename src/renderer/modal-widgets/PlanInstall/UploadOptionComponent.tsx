@@ -66,7 +66,9 @@ export default function UploadOptionComponent(
       <PlatformIcon target={u} field="linux" />
       <PlatformIcon target={u} field="osx" />
       {u.size > 0 ? <div className={styles.tag}>{fileSize(u.size)}</div> : null}
-      {u.demo ? <div className={styles.tag}>demo</div> : null}
+      {u.demo ? (
+        <div className={styles.tag}>{T(["pick_update_upload.tags.demo"])}</div>
+      ) : null}
     </div>
   );
 }

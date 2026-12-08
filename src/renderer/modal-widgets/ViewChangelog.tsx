@@ -2,6 +2,7 @@ import { getErrorMessage } from "common/butlerd/errors";
 import { actions } from "common/actions";
 import urls from "common/constants/urls";
 import React, { useEffect, useRef, useState } from "react";
+import { useIntl } from "react-intl";
 import Button from "renderer/basics/Button";
 import { github } from "renderer/bridge";
 import Link from "renderer/basics/Link";
@@ -10,6 +11,7 @@ import env from "renderer/env";
 import { useAppDispatch } from "renderer/hooks/redux";
 import { ModalWidgetDiv } from "renderer/modal-widgets/styles";
 import { TabList, TabPanel } from "renderer/basics/Tabs";
+import { T, TString } from "renderer/t";
 import classNames from "classnames";
 import styles from "./ViewChangelog.module.css";
 
@@ -17,7 +19,6 @@ type RepoKey = "itch" | "butler" | "itchSetup";
 
 interface RepoConfig {
   label: string;
-  description: string;
   repoUrl: string;
   releasesUrl: string;
 }
@@ -47,19 +48,16 @@ const repoOrder: RepoKey[] = ["itch", "butler", "itchSetup"];
 const repoConfigs: Record<RepoKey, RepoConfig> = {
   itch: {
     label: "itch",
-    description: "Latest published itch app releases from GitHub.",
     repoUrl: urls.itchRepo,
     releasesUrl: urls.releasesPage,
   },
   butler: {
     label: "butler",
-    description: "Latest published butler releases from GitHub.",
     repoUrl: urls.butlerRepo,
     releasesUrl: urls.butlerReleasesPage,
   },
   itchSetup: {
     label: "itch-setup",
-    description: "Latest published itch-setup releases from GitHub.",
     repoUrl: urls.itchSetupRepo,
     releasesUrl: urls.itchSetupReleasesPage,
   },
@@ -135,6 +133,7 @@ const Release = ({
   release: GitHubRelease;
   repoUrl: string;
 }) => {
+  const intl = useIntl();
   const title = (release.name || release.tag_name || "").trim();
 
   return (
@@ -148,7 +147,7 @@ const Release = ({
             <span className={styles.tag}>{release.tag_name}</span>
           ) : null}
           <time>
-            {new Date(release.published_at).toLocaleDateString(undefined, {
+            {intl.formatDate(release.published_at, {
               year: "numeric",
               month: "short",
               day: "numeric",
@@ -161,7 +160,7 @@ const Release = ({
           <Markdown source={release.body} externalLinks repoUrl={repoUrl} />
         </div>
       ) : (
-        <p className={styles.emptyBody}>This release has no notes.</p>
+        <p className={styles.emptyBody}>{T(["changelog.no_notes"])}</p>
       )}
     </section>
   );
@@ -191,9 +190,9 @@ const RepoPanel = ({
   if (error) {
     return (
       <div className={styles.status}>
-        <h3>Could not load changelog</h3>
+        <h3>{T(["changelog.load_error"])}</h3>
         <p>{error}</p>
-        <Button label="Retry" onClick={onRetry} />
+        <Button label={T(["game.install.try_again"])} onClick={onRetry} />
       </div>
     );
   }
@@ -201,8 +200,8 @@ const RepoPanel = ({
   if (releases.length === 0) {
     return (
       <div className={styles.status}>
-        <h3>No releases found</h3>
-        <p>GitHub returned no published releases for {repoConfig.label}.</p>
+        <h3>{T(["changelog.no_releases"])}</h3>
+        <p>{T(["changelog.no_releases_detail", { name: repoConfig.label }])}</p>
       </div>
     );
   }
@@ -217,10 +216,7 @@ const RepoPanel = ({
         />
       ))}
       <div className={styles.allReleases}>
-        <Link
-          onClick={onOpenReleasesPage}
-          label="See all release notes on GitHub"
-        />
+        <Link onClick={onOpenReleasesPage} label={T(["changelog.see_all"])} />
       </div>
     </>
   );
@@ -228,6 +224,7 @@ const RepoPanel = ({
 
 const ViewChangelog = () => {
   const dispatch = useAppDispatch();
+  const intl = useIntl();
   const [activeTab, setActiveTab] = useState<RepoKey>("itch");
   const [repoStates, setRepoStates] = useState<Record<RepoKey, RepoState>>(
     () => ({
@@ -263,7 +260,7 @@ const ViewChangelog = () => {
     } catch (e) {
       updateRepo(repoKey, {
         loading: false,
-        error: getErrorMessage(e) || "Failed to fetch releases",
+        error: getErrorMessage(e) || TString(intl, ["changelog.fetch_failed"]),
       });
     } finally {
       inFlight.current.delete(repoKey);
@@ -297,12 +294,17 @@ const ViewChangelog = () => {
 
       <div className={styles.headerBar}>
         <div className={styles.headerMeta}>
-          <h2>Recent releases</h2>
-          <p>{repoConfigs[activeTab].description}</p>
+          <h2>{T(["changelog.recent_releases"])}</h2>
+          <p>
+            {T([
+              "changelog.description",
+              { name: repoConfigs[activeTab].label },
+            ])}
+          </p>
         </div>
         <Link
           onClick={() => openReleasesPage(activeTab)}
-          label="Open on GitHub"
+          label={T(["changelog.open_on_github"])}
         />
       </div>
 

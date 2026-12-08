@@ -24,7 +24,7 @@ import ItemList from "renderer/pages/common/ItemList";
 import Page from "renderer/pages/common/Page";
 import styles from "renderer/series/Series.module.css";
 import shared from "renderer/shared.module.css";
-import { _ } from "renderer/t";
+import { T, _ } from "renderer/t";
 import { throttle } from "common/util/rate-limit";
 
 export interface FetchRes<Item> {
@@ -81,7 +81,7 @@ const NextPageButton = ({
     ref={gotLoadMore}
     onClick={() => loadNextPage(cursor)}
   >
-    Load more...
+    {T(["series.load_more"])}
   </button>
 );
 

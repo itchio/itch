@@ -373,7 +373,9 @@ const SimpleSelect = <OptionType extends BaseOptionType>({
           {value ? (
             <OptionComponent option={value} />
           ) : (
-            <div className={styles.placeholder}>Select...</div>
+            <div className={styles.placeholder}>
+              {T(["select.placeholder"])}
+            </div>
           )}
           <Filler />
           {isLoading ? (

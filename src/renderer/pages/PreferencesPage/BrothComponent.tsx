@@ -9,6 +9,7 @@ import LoadingCircle from "renderer/basics/LoadingCircle";
 import { useAppDispatch, useAppSelector } from "renderer/hooks/redux";
 import styles from "renderer/pages/PreferencesPage/BrothComponent.module.css";
 import shared from "renderer/shared.module.css";
+import { T } from "renderer/t";
 
 const releasesPages: Record<string, string> = {
   itch: urls.releasesPage,
@@ -85,36 +86,50 @@ const Details = ({ name, pkg }: DetailsProps) => {
   return (
     <div className={styles.details}>
       <div className={styles.row}>
-        <span className={styles.label}>Executable:</span>
+        <span className={styles.label}>
+          {T(["preferences.advanced.components.executable"])}
+        </span>
         <span className={styles.value}>{executablePath}</span>
       </div>
       <div className={styles.row}>
-        <span className={styles.label}>Version:</span>
+        <span className={styles.label}>
+          {T(["preferences.advanced.components.version"])}
+        </span>
         <span className={styles.value}>{fullVersion}</span>
       </div>
       <div className={styles.row}>
-        <span className={styles.label}>Directory:</span>
+        <span className={styles.label}>
+          {T(["preferences.advanced.components.directory"])}
+        </span>
         <span className={styles.value}>{installDir}</span>
       </div>
       <div className={styles.row}>
-        <span className={styles.label}>Stage:</span>
+        <span className={styles.label}>
+          {T(["preferences.advanced.components.stage"])}
+        </span>
         <span className={styles.value}>{pkg.stage}</span>
       </div>
       {pkg.stage === "need-restart" && pkg.availableVersion && (
         <div className={styles.row}>
-          <span className={styles.label}>Pending:</span>
+          <span className={styles.label}>
+            {T(["preferences.advanced.components.pending"])}
+          </span>
           <span className={styles.value}>{pkg.availableVersion}</span>
         </div>
       )}
       {sourceUrl && (
         <div className={styles.row}>
-          <span className={styles.label}>Source:</span>
+          <span className={styles.label}>
+            {T(["preferences.advanced.components.source"])}
+          </span>
           <span className={styles.value}>{sourceUrl}</span>
         </div>
       )}
       {releasesUrl && (
         <div className={styles.row}>
-          <span className={styles.label}>Release Notes:</span>
+          <span className={styles.label}>
+            {T(["preferences.advanced.components.release_notes"])}
+          </span>
           <button
             type="button"
             className={classNames(shared.resetButton, styles.link)}

@@ -2,12 +2,13 @@ import { actions } from "common/actions";
 import { ambientTab, ambientWind } from "common/util/navigation";
 import { ITCH_URL_RE, isItchioOrigin } from "common/constants/urls";
 import { transformUrl } from "renderer/util/url";
+import { useIntl } from "react-intl";
 import React, { useEffect, useRef, useState } from "react";
 import IconButton from "renderer/basics/IconButton";
 import { useAppDispatch, useAppSelector } from "renderer/hooks/redux";
 import { useTab } from "renderer/hooks/useTab";
 import { useWatcher } from "renderer/hooks/useWatcher";
-import { _ } from "renderer/t";
+import { TString, _ } from "renderer/t";
 import {
   dispatchTabEvolve,
   dispatchTabReloaded,
@@ -62,6 +63,7 @@ interface AddressBarProps {
 const AddressBar = ({ loading }: AddressBarProps) => {
   const tab = useTab();
   const dispatch = useAppDispatch();
+  const intl = useIntl();
   const url = useAppSelector((rs) => ambientTab(rs, { tab }).location?.url);
   const internalPage = useAppSelector(
     (rs) => ambientTab(rs, { tab }).location?.internalPage
@@ -158,6 +160,7 @@ const AddressBar = ({ loading }: AddressBarProps) => {
               "browser-address"
             )}
             type="search"
+            aria-label={TString(intl, ["browser.address"])}
             ref={input}
             defaultValue={url}
             onKeyDown={onKeyDown}

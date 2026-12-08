@@ -233,7 +233,7 @@ const UploadPage = ({ sequence }: MeatProps) => {
       actions.openModal(
         modals.pushBuild.make({
           wind: ambientWind(),
-          title: "Push new build",
+          title: ["upload.push_new_build"],
           message: "",
           widgetParams: {},
         })

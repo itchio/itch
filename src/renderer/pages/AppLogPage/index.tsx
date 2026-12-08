@@ -1,6 +1,7 @@
 import { actions } from "common/actions";
 import { showInExplorerString } from "common/format/show-in-explorer";
 import { ambientTab, ambientWind } from "common/util/navigation";
+import { useIntl } from "react-intl";
 import React, { useEffect, useState } from "react";
 import ErrorState from "renderer/basics/ErrorState";
 import IconButton from "renderer/basics/IconButton";
@@ -18,13 +19,14 @@ import Log from "renderer/pages/AppLogPage/Log";
 import { MeatProps } from "renderer/scenes/HubScene/Meats/types";
 import Page from "renderer/pages/common/Page";
 import styles from "renderer/pages/AppLogPage/AppLogPage.module.css";
-import { T } from "renderer/t";
+import { T, TString } from "renderer/t";
 import { useWatcher } from "renderer/hooks/useWatcher";
 import { paths, electron, files } from "renderer/bridge";
 
 const AppLogPage = ({ sequence }: MeatProps) => {
   const tab = useTab();
   const dispatch = useAppDispatch();
+  const intl = useIntl();
   const file = useAppSelector(
     (rs) => ambientTab(rs, { tab }).location?.query.file
   );
@@ -68,7 +70,9 @@ const AppLogPage = ({ sequence }: MeatProps) => {
     watcher.on(actions.openLogFileRequest, async (store) => {
       try {
         const { showOpenDialog } = electron;
-        const filePaths = await showOpenDialog({ title: "Open log file" });
+        const filePaths = await showOpenDialog({
+          title: TString(intl, ["log.open_file"]),
+        });
         if (filePaths && filePaths.length > 0) {
           const filePath = filePaths[0];
           console.log(`Opening external log`, filePath);
@@ -103,7 +107,7 @@ const AppLogPage = ({ sequence }: MeatProps) => {
         clientY,
         template: [
           {
-            localizedLabel: "Open file...",
+            localizedLabel: ["log.open_file.action"],
             action: actions.openLogFileRequest({}),
           },
         ],

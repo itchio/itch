@@ -5,6 +5,7 @@ import { fileSize } from "common/format/filesize";
 import { MenuTemplate, PushJob } from "common/types";
 import { ambientWind, urlForGame } from "common/util/navigation";
 import modals from "renderer/modals";
+import { useIntl } from "react-intl";
 import React, { useState } from "react";
 import Icon from "renderer/basics/Icon";
 import TimeAgo from "renderer/basics/TimeAgo";
@@ -12,7 +13,7 @@ import { useAppDispatch } from "renderer/hooks/redux";
 import ExpandedDetails from "renderer/pages/UploadPage/BuildRow/ExpandedDetails";
 import { deriveRowData } from "renderer/pages/UploadPage/BuildRow/row-data";
 import BuildStatusTag from "renderer/pages/UploadPage/BuildStatusTag";
-import { T, _ } from "renderer/t";
+import { T, TString, _ } from "renderer/t";
 import classNames from "classnames";
 import shared from "renderer/shared.module.css";
 import styles from "renderer/pages/UploadPage/BuildRow/BuildRow.module.css";
@@ -51,6 +52,7 @@ interface Props {
 const BuildRow = (props: Props) => {
   const { build, pushJob, onSetSearch } = props;
   const dispatch = useAppDispatch();
+  const intl = useIntl();
 
   // Auto-expand only for cases where the user genuinely wants the
   // detail open: synthetic-only rows (no server build, the row IS the
@@ -90,7 +92,7 @@ const BuildRow = (props: Props) => {
           action: actions.openModal(
             modals.pushBuild.make({
               wind: ambientWind(),
-              title: "Push new build",
+              title: ["upload.push_new_build"],
               message: "",
               widgetParams: {
                 prefilledGame: build.game,
@@ -158,7 +160,9 @@ const BuildRow = (props: Props) => {
           onClick={handleCaretClick}
           aria-expanded={expanded}
           aria-label={
-            expanded ? "Collapse build details" : "Expand build details"
+            expanded
+              ? TString(intl, ["upload.build.collapse_details"])
+              : TString(intl, ["upload.build.expand_details"])
           }
         >
           <Icon icon="caret-down" />
@@ -216,7 +220,9 @@ const BuildRow = (props: Props) => {
                   viewBox="0 0 24 24"
                   fill="currentColor"
                   role="img"
-                  aria-label="optimized"
+                  aria-label={TString(intl, [
+                    "upload.size.patch_optimized_hint",
+                  ])}
                   data-rh={JSON.stringify(
                     _("upload.size.patch_optimized_hint")
                   )}

@@ -7,6 +7,7 @@ import getGameStatus, {
 } from "common/helpers/get-game-status";
 import { ambientWind } from "common/util/navigation";
 import classNames from "classnames";
+import { useIntl } from "react-intl";
 import React, { useEffect } from "react";
 import Filler from "renderer/basics/Filler";
 import GameStats from "renderer/basics/GameStats";
@@ -17,7 +18,7 @@ import { useAppDispatch, useAppSelector } from "renderer/hooks/redux";
 import { useButlerd } from "renderer/hooks/useButlerd";
 import StandardGameCover from "renderer/pages/common/StandardGameCover";
 import styles from "renderer/pages/BrowserPage/BrowserContext/BrowserContext.module.css";
-import { _ } from "renderer/t";
+import { TString, _ } from "renderer/t";
 
 interface ContextProps {
   game: Game;
@@ -27,6 +28,7 @@ interface ContextProps {
 
 const Context = ({ game, status, owned }: ContextProps) => {
   const dispatch = useAppDispatch();
+  const intl = useIntl();
 
   const onContextMenu = (ev: React.MouseEvent<any>) => {
     ev.preventDefault();
@@ -47,7 +49,7 @@ const Context = ({ game, status, owned }: ContextProps) => {
       className={styles.game}
       onContextMenu={onContextMenu}
       role="region"
-      aria-label="Game"
+      aria-label={TString(intl, ["browser.context.game"])}
     >
       <StandardGameCover
         className={styles.cover}

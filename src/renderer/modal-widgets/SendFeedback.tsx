@@ -6,6 +6,7 @@ import { SendFeedbackParams, SendFeedbackResponse } from "common/modals/types";
 import { RootState } from "common/types";
 import { ambientWind } from "common/util/navigation";
 import React, { useEffect, useState } from "react";
+import { useIntl } from "react-intl";
 import { useStore } from "react-redux";
 import { TabList, TabPanel } from "renderer/basics/Tabs";
 import Button from "renderer/basics/Button";
@@ -17,7 +18,7 @@ import { doAsync } from "renderer/helpers/doAsync";
 import { useAppDispatch } from "renderer/hooks/redux";
 import { ModalWidgetDiv } from "renderer/modal-widgets/styles";
 import Label from "renderer/pages/PreferencesPage/Label";
-import { T } from "renderer/t";
+import { T, TString } from "renderer/t";
 import { ModalButtons, ModalButtonSpacer } from "renderer/basics/modal-styles";
 import { sysinfo } from "renderer/bridge";
 import classNames from "classnames";
@@ -143,6 +144,7 @@ type Props = ModalWidgetProps<SendFeedbackParams, SendFeedbackResponse>;
 
 const SendFeedback = ({ modal }: Props) => {
   const dispatch = useAppDispatch();
+  const intl = useIntl();
   const store = useStore<RootState>();
 
   const [stage, setStage] = useState(ReportStage.Filling);
@@ -297,7 +299,11 @@ ${log}
               <div className={classNames(styles.block, styles.info)}>
                 {includeSystemInfo ? (
                   <div className={styles.systemInfo}>
-                    <SystemValue value={system ?? { state: "Loading..." }} />
+                    <SystemValue
+                      value={
+                        system ?? { state: TString(intl, ["sidebar.loading"]) }
+                      }
+                    />
                   </div>
                 ) : (
                   <span>({T(["send_feedback.consent.redacted"])})</span>
