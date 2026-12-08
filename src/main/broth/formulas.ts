@@ -82,7 +82,7 @@ describeFormula("itch-setup", {
   // update events otherwise refresh the stable launcher copy that shims
   // and shortcuts point at; a new itch-setup must propagate itself there
   postSwitch: async (ctx, logger, versionPrefix) => {
-    await spawn({
+    await spawn.assert({
       ctx,
       logger,
       command: ospath.join(versionPrefix, "itch-setup"),

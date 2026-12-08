@@ -1,4 +1,5 @@
 import ospath from "path";
+import { formatExitCode } from "common/format/exit-code";
 import spawn from "main/os/spawn";
 import env from "main/env";
 import { MinimalContext } from "main/context";
@@ -69,7 +70,7 @@ export async function runItchSetup(
     return false;
   }
 
-  await spawn({
+  const code = await spawn({
     ctx: new MinimalContext(),
     logger: logger.child(__filename),
     command: ospath.join(prefix, "itch-setup"),
@@ -86,6 +87,11 @@ export async function runItchSetup(
       logger.debug(`> ${tok}`);
     },
   });
+  if (code !== 0) {
+    logger.warn(
+      `itch-setup ${args.join(" ")} exited with ${formatExitCode(code)}`
+    );
+  }
   return true;
 }
 
