@@ -21,7 +21,6 @@ interface Props {
   onContextMenu?: React.MouseEventHandler<HTMLButtonElement>;
   big?: boolean;
   huge?: boolean;
-  enormous?: boolean;
   emphasized?: boolean;
 }
 
@@ -29,7 +28,6 @@ const IconButton = ({
   className,
   big,
   huge,
-  enormous,
   emphasized,
   disabled,
   icon,
@@ -50,7 +48,6 @@ const IconButton = ({
         className,
         big && styles.big,
         huge && styles.huge,
-        enormous && styles.enormous,
         emphasized && styles.emphasized
       )}
       data-rh={hint ? JSON.stringify(hint) : null}

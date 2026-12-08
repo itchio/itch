@@ -56,10 +56,7 @@ const BlockingOperation = ({ blockingOperation }: Props) => {
         {hasError ? (
           <Icon icon={icon} />
         ) : (
-          <LoadingCircle
-            wide
-            progress={progressInfo ? progressInfo.progress : -1}
-          />
+          <LoadingCircle wide progress={progressInfo?.progress} />
         )}
         {T(message)}
       </div>

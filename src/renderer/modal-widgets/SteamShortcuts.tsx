@@ -372,7 +372,7 @@ const AccountSelect = ({ snapshot, loading, busy }: AccountSelectProps) => {
       <Icon icon="steam" />
       <span>{T(["steam.dialog.account"])}</span>
       <span className={styles.filler} />
-      {loading ? <LoadingCircle progress={-1} /> : null}
+      {loading ? <LoadingCircle /> : null}
       <select
         className={styles.accountSelect}
         value={snapshot.userId}
@@ -810,7 +810,7 @@ const SteamShortcuts = ({ modal }: Props) => {
           <Button
             primary
             disabled={busy || !dirty || snapshot.steamRunning}
-            iconComponent={saving ? <LoadingCircle progress={-1} /> : undefined}
+            iconComponent={saving ? <LoadingCircle /> : undefined}
             label={T([saving ? "steam.dialog.saving" : "steam.dialog.save"])}
             onClick={onSave}
           />

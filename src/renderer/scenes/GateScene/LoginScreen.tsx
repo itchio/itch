@@ -49,7 +49,7 @@ const LoginScreen = ({ showLegacy, setShowLegacy }: Props) => {
   const showSaved = useCallback(() => setShowingSaved(true), []);
 
   if (loading) {
-    return <LoadingCircle progress={-1} wide />;
+    return <LoadingCircle wide />;
   }
 
   if (showingSaved) {

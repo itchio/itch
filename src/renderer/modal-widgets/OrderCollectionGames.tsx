@@ -285,7 +285,7 @@ const OrderCollectionGames = ({ modal }: Props) => {
               ),
             }}
           >
-            <LoadingCircle progress={-1} />
+            <LoadingCircle />
           </div>
         ) : error ? (
           <ErrorState error={error} />
@@ -328,7 +328,7 @@ const OrderCollectionGames = ({ modal }: Props) => {
           onClick={onSave}
           disabled={loading || saving || !hasChanges}
         >
-          {saving ? <LoadingCircle progress={-1} /> : null}
+          {saving ? <LoadingCircle /> : null}
           {T(["collection.order.save"])}
         </Button>
       </ModalButtons>

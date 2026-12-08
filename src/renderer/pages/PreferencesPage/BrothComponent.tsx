@@ -57,7 +57,7 @@ const Progress = ({ pkg }: { pkg: PackageState }) => {
   if (pkg.stage === "assess" || pkg.stage === "install") {
     return (
       <>
-        <LoadingCircle progress={-1} />
+        <LoadingCircle />
       </>
     );
   }

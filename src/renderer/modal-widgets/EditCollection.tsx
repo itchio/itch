@@ -155,7 +155,7 @@ const EditCollection = ({ modal }: Props) => {
           {T(["prompt.action.cancel"])}
         </Button>
         <Button primary onClick={onSave} disabled={saving || !canSave}>
-          {saving ? <LoadingCircle progress={-1} /> : null}
+          {saving ? <LoadingCircle /> : null}
           {T(["prompt.action.save"])}
         </Button>
       </ModalButtons>

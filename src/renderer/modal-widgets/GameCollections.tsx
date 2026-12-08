@@ -408,7 +408,7 @@ const GameCollections = ({ modal }: Props) => {
       <div className={styles.list}>
         {loading ? (
           <div className={styles.empty}>
-            <LoadingCircle progress={-1} />
+            <LoadingCircle />
           </div>
         ) : error ? (
           <ErrorState error={error} />
@@ -445,7 +445,7 @@ const GameCollections = ({ modal }: Props) => {
           // after a failed load the pending changes can't be trusted
           disabled={loading || saving || !!error || !hasChanges}
         >
-          {saving ? <LoadingCircle progress={-1} /> : null}
+          {saving ? <LoadingCircle /> : null}
           {T(["prompt.action.save"])}
         </Button>
       </ModalButtons>

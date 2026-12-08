@@ -92,11 +92,7 @@ const Item = ({
       >
         <div className={styles.row}>
           <div className={styles.iconContainer}>
-            {loading ? (
-              <LoadingCircle progress={-1} />
-            ) : (
-              <Icon icon={icon || "tag"} />
-            )}
+            {loading ? <LoadingCircle /> : <Icon icon={icon || "tag"} />}
           </div>
           <div className={classNames(shared.singleLine, styles.label)}>
             {T(label)}

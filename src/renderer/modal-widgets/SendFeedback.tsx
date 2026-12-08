@@ -77,7 +77,7 @@ const SystemValue = ({ value }: { value: any }) => {
 const Uploading = () => (
   <ModalWidgetDiv className={styles.sendFeedback}>
     <div className={styles.callToAction}>
-      <LoadingCircle progress={-1} />
+      <LoadingCircle />
       <span>{T(["send_feedback.send.sending"])}</span>
     </div>
   </ModalWidgetDiv>

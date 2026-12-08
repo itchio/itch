@@ -67,7 +67,7 @@ const MeatError = ({ url, error, info, loading, onReload }: MeatErrorProps) => {
 
       <div className={styles.buttons}>
         <Button icon="repeat" onClick={onReload}>
-          {loading ? <LoadingCircle progress={-1} /> : T(["meat.reload"])}
+          {loading ? <LoadingCircle /> : T(["meat.reload"])}
         </Button>
         <Button icon="bug" onClick={onReportIssue}>
           {T(["menu.help.report_issue"])}

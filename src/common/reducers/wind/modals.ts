@@ -8,7 +8,10 @@ const initialState: ModalsState = [];
 export default reducer<ModalsState>(initialState, (on) => {
   on(actions.openModal, (state, action) => {
     const modal = action.payload;
-    return [modal, ...state];
+    // an id that is already open only moves to the top, as it is: its
+    // widget is still mounted and may have changed it since it opened
+    const open = state.find((m) => m.id === modal.id);
+    return [open ?? modal, ...state.filter((m) => m.id !== modal.id)];
   });
 
   on(actions.updateModalWidgetParams, (state, action) => {

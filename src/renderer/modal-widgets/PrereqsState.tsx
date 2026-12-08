@@ -19,9 +19,9 @@ const PrereqsState = ({ modal }: Props) => {
 
       <ul className={styles.rows}>
         {Object.entries(tasks).map(([name, v]) => {
-          let progress = v.progress;
+          let progress: number | undefined = v.progress;
           if (v.status === PrereqStatus.Installing) {
-            progress = -1; // indeterminate
+            progress = undefined; // indeterminate
           } else if (v.status === PrereqStatus.Done) {
             progress = 1;
           }

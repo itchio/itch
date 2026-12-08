@@ -140,7 +140,7 @@ const AppLogPage = ({ sequence }: MeatProps) => {
                 label={T(showInExplorerString())}
               />
               {loading ? (
-                <LoadingCircle progress={-1} />
+                <LoadingCircle />
               ) : (
                 <IconButton icon="repeat" onClick={onReload} />
               )}

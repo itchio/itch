@@ -6,7 +6,8 @@ import styles from "./LoadingCircle.module.css";
 
 interface LoadingCircleProps {
   className?: string;
-  progress: number;
+  /** from 0 to 1. Left out, the circle just spins */
+  progress?: number;
   wide?: boolean;
   huge?: boolean;
 }
@@ -17,6 +18,8 @@ const LoadingCircle = ({
   wide,
   huge,
 }: LoadingCircleProps) => {
+  const known = progress !== undefined && progress >= 0;
+
   return (
     <span
       className={classNames(
@@ -26,12 +29,12 @@ const LoadingCircle = ({
         huge && styles.huge
       )}
       role="progressbar"
-      aria-valuenow={progress < 0 ? undefined : Math.round(progress * 100)}
+      aria-valuenow={known ? Math.round(progress * 100) : undefined}
       aria-valuemin={0}
       aria-valuemax={100}
     >
       <Circle
-        percent={progress > 0 ? progress * 100.0 : 100 / 3}
+        percent={known && progress > 0 ? progress * 100.0 : 100 / 3}
         trailWidth={3}
         trailColor="#e0e0e2"
         strokeWidth={15}
