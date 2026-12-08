@@ -164,6 +164,8 @@ const Log = ({ log, className, extraControls, fill }: Props) => {
                   </td>
                   <td
                     className={classNames(
+                      // msgcol is for the integration tests
+                      "msgcol",
                       styles.message,
                       styles[levels[x.level]]
                     )}
