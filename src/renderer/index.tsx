@@ -86,17 +86,11 @@ async function start() {
 
   render(App);
 
-  // it isn't a guarantee that this code will run
-  // after the main process starts listening for
-  // this event. Keep sending it so that the main
-  // process is sure to receive it
-  const intervalId = setInterval(() => {
+  if (extWindow.windSpec.role === "main") {
+    // once is enough: main listens for actions before it creates any
+    // window, and the hydration above already went through it
     store.dispatch(actions.rootWindowReady({}));
-  }, 500);
-
-  store.watcher.on(actions.boot, () => {
-    clearInterval(intervalId);
-  });
+  }
 }
 
 start();
