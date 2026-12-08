@@ -310,6 +310,10 @@ export const actions = wireActions({
     /** current state of fullscreenedness */
     maximized: boolean;
   }>(),
+  /** the page's scale changed, the title bar overlay has to follow */
+  windZoomChanged: action<{
+    wind: string;
+  }>(),
   windBoundsChanged: action<{
     wind: string;
 

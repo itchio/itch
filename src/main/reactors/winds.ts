@@ -256,6 +256,18 @@ export default function (watcher: Watcher) {
     refreshSelectors(store.getState());
   });
 
+  watcher.on(actions.windZoomChanged, async (store, action) => {
+    if (process.platform === "darwin") {
+      return;
+    }
+    const nativeWindow = getNativeWindow(store.getState(), action.payload.wind);
+    if (nativeWindow) {
+      nativeWindow.setTitleBarOverlay(
+        titleBarOverlay(nativeWindow.webContents.getZoomFactor())
+      );
+    }
+  });
+
   watcher.on(actions.prebootDone, async (store, action) => {
     prebootDone = true;
     dispatchBootWhenReady(store);
@@ -569,6 +581,22 @@ function getIconPath(): string {
   return getImagePath("window/" + env.appName + "/" + iconName + ".png");
 }
 
+// The overlay's height is in screen pixels and the title bar's in css pixels,
+// so it has to be scaled by the page's zoom to stay as tall as the title bar
+function titleBarOverlay(zoomFactor: number) {
+  return {
+    color: codGray,
+    symbolColor: "#dad2d2",
+    height: Math.floor(titleBarHeight * zoomFactor),
+  };
+}
+
+// zoom is kept per origin, so a new window loads at the root window's zoom
+function appZoomFactor(store: Store): number {
+  const root = getNativeWindow(store.getState(), "root");
+  return root ? root.webContents.getZoomFactor() : 1;
+}
+
 function commonBrowserWindowOpts(
   store: Store
 ): Partial<BrowserWindowConstructorOptions> {
@@ -582,11 +610,7 @@ function commonBrowserWindowOpts(
     ...(process.platform === "darwin"
       ? {}
       : {
-          titleBarOverlay: {
-            color: codGray,
-            symbolColor: "#dad2d2",
-            height: titleBarHeight,
-          },
+          titleBarOverlay: titleBarOverlay(appZoomFactor(store)),
         }),
     webPreferences: {
       webSecurity: true,

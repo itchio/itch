@@ -5,7 +5,7 @@ import { Space } from "common/helpers/space";
 import { titleBarHeight } from "common/constants/windows";
 import { ExtendedWindow, TabInstance } from "common/types";
 import { ambientWind, ambientWindState } from "common/util/navigation";
-import React from "react";
+import React, { useEffect } from "react";
 import NewVersionAvailable from "renderer/basics/TitleBar/NewVersionAvailable";
 import UserMenu from "renderer/basics/TitleBar/UserMenu";
 import { useAppDispatch, useAppSelector } from "renderer/hooks/redux";
@@ -17,6 +17,11 @@ import styles from "renderer/basics/TitleBar/TitleBar.module.css";
 
 const emptyObj = {} as TabInstance;
 
+// never shorter than the window controls, which main resizes after a zoom
+const titleBarStyle = {
+  height: `max(${titleBarHeight}px, env(titlebar-area-height, 0px))`,
+};
+
 interface Props {
   tab: string;
 }
@@ -27,6 +32,24 @@ const TitleBar = ({ tab }: Props) => {
     (rs) => ambientWindState(rs).tabInstances[tab] || emptyObj
   );
   const macos = useAppSelector((rs) => rs.system.macos);
+
+  // there is no zoom event. A zoom changes devicePixelRatio and resizes the
+  // viewport
+  useEffect(() => {
+    if (macos) {
+      return;
+    }
+    let scale: number | undefined;
+    const check = () => {
+      if (window.devicePixelRatio !== scale) {
+        scale = window.devicePixelRatio;
+        dispatch(actions.windZoomChanged({ wind: ambientWind() }));
+      }
+    };
+    check();
+    window.addEventListener("resize", check);
+    return () => window.removeEventListener("resize", check);
+  }, [dispatch, macos]);
 
   const iw = (window as unknown as ExtendedWindow).windSpec;
   const secondary = iw.role == "secondary";
@@ -63,7 +86,7 @@ const TitleBar = ({ tab }: Props) => {
         styles.titleBar,
         (secondary || !loggedIn) && styles.fullWidth
       )}
-      style={{ height: titleBarHeight }}
+      style={titleBarStyle}
     >
       <div
         id="title-draggable"
