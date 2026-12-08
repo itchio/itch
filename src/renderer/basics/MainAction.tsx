@@ -8,6 +8,7 @@ import {
 } from "common/helpers/get-game-status";
 import { LocalizedString } from "common/types";
 import { actionForGame } from "common/util/action-for-game";
+import { taskIcon } from "common/format/operation";
 import React from "react";
 import Button from "renderer/basics/Button";
 import Icon from "renderer/basics/Icon";
@@ -76,17 +77,27 @@ const MainAction = ({
   let icon: string | undefined;
   let label: LocalizedString | undefined;
   // every state is a call to action except an operation in flight, which
-  // is a status readout
+  // is a status readout. A running game is in between: a stop button,
+  // kept secondary
   let primary = true;
 
   if (operation) {
     const { type, progress } = operation;
+    const running =
+      operation.type === OperationType.Task &&
+      operation.name === "launch" &&
+      operation.stage === "run";
     primary = false;
     translucent = true;
     if (operation.paused) {
       iconComponent = <Icon icon="stopwatch" />;
     } else if (!operation.active) {
       iconComponent = <Icon icon="stopwatch" />;
+    } else if (running) {
+      // the game is up: nothing is in progress and nothing should animate
+      // next to it. The button stops it, like the sidebar's
+      translucent = false;
+      iconComponent = <Icon icon={taskIcon("launch")} />;
     } else {
       iconComponent = (
         <LoadingCircle
@@ -107,7 +118,9 @@ const MainAction = ({
     } else if (type === OperationType.Task) {
       const { name, stage } = operation;
       if (name === "launch") {
-        if (stage === "prepare") {
+        if (running) {
+          label = ["grid.item.stop"];
+        } else if (stage === "prepare") {
           label = ["grid.item.running.prepare"];
         } else if (stage === "clean") {
           label = ["grid.item.running.clean"];

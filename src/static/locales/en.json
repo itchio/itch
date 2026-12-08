@@ -58,6 +58,7 @@
   "grid.item.queued": "Queued",
   "grid.item.downloads_paused": "Downloads paused",
   "grid.item.running": "Running…",
+  "grid.item.stop": "Stop",
   "grid.item.running.prepare": "Preparing…",
   "grid.item.running.clean": "Cleaning up…",
   "grid.item.uninstall": "Uninstall",

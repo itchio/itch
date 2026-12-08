@@ -31,7 +31,7 @@ func installFlow(r *runner) {
 	must(r.click(mainActionSelector))
 
 	r.logf("force-closing it")
-	must(r.waitUntilTextExists(mainActionSelector, "Running"))
+	must(r.waitUntilTextExists(mainActionSelector, "Stop"))
 	must(r.click(mainActionSelector))
 	must(r.click("#modal-force-close"))
 
