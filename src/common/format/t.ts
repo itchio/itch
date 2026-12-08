@@ -40,7 +40,7 @@ export function t(i18n: I18nState, input: string | LocalizedString): string {
       (values && values.defaultValue) ||
       key;
     try {
-      const formatter = new IntlMessageFormat(message, lang);
+      const formatter = new IntlMessageFormat(message, normalizeLocale(lang));
       return collapseIntlChunks(
         formatter.format<string>({ ...stripRichTags, ...values })
       );
@@ -51,6 +51,11 @@ export function t(i18n: I18nState, input: string | LocalizedString): string {
   } else {
     return input;
   }
+}
+
+// our locale codes use underscores (pt_BR), Intl only takes BCP 47 (pt-BR)
+export function normalizeLocale(locale: string): string {
+  return locale.replace(/_/g, "-");
 }
 
 export function collapseIntlChunks(s: string | string[]): string {

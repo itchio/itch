@@ -3,6 +3,7 @@ import { IntlProvider } from "react-intl";
 import { useAppSelector } from "renderer/hooks/redux";
 import AppContents from "renderer/App/AppContents";
 import equal from "react-fast-compare";
+import { normalizeLocale } from "common/format/t";
 
 const enableProfiling = process.env.ITCH_ENABLE_PROFILING === "1";
 
@@ -122,11 +123,6 @@ function isLocaleValid(locale: string): boolean {
   } catch (e) {
     return false;
   }
-}
-
-// Normalize locale codes to BCP 47 format (e.g. pt_BR -> pt-BR)
-function normalizeLocale(locale: string): string {
-  return locale.replace(/_/g, "-");
 }
 
 export default App;
