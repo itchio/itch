@@ -29,7 +29,7 @@
     "buffer": "^6.0.3",
     "classnames": "^2.5.1",
     "fast-memoize": "^2.5.2",
-    "intl-messageformat": "^9.4.6",
+    "intl-messageformat": "^11.2.15",
     "logrotate-stream": "^0.2.7",
     "lru-cache": "^11.3.6",
     "mime-types": "^3.0.2",
