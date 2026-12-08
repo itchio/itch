@@ -23,8 +23,8 @@ export interface LaunchTarget {
    */
   host: LaunchHost;
   /**
-   * What can run this target when the machine doesn't run it itself,
-   * preferred first. Empty when the machine runs it.
+   * What this target can be run through when the machine doesn't run
+   * it by itself, preferred first. Empty when the machine runs it.
    */
   runners: LaunchRunner[];
   /** Detailed launch strategy */
@@ -40,14 +40,16 @@ export interface LaunchHost {
 }
 
 /**
- * Something that runs executables built for another platform, like wine
- * runs windows ones.
+ * Something a launch target is run through because the machine can't run
+ * it by itself, like wine for a windows executable. What kind of target
+ * it is for is told by the target's own strategy and candidate.
  */
 export interface LaunchRunner {
-  /** Identifies the runner, for example "wine" */
+  /**
+   * Identifies the runner, for example "wine". This is the name a
+   * cave's runner setting takes.
+   */
   name: string;
-  /** The platform whose executables it runs */
-  platform: Platform;
 }
 
 /**
@@ -1138,11 +1140,19 @@ export interface CaveSettings {
   /**
    * Preferred launch target for this game, skipping the target picker.
    * Matched against manifest action names first, then against target
-   * paths (relative to the install folder); the first match in host
-   * preference order wins. If it matches no target (e.g. it went stale
-   * after a game update), the normal selection behavior applies.
+   * paths (relative to the install folder); the first match wins. If it
+   * matches no target (e.g. it went stale after a game update), the
+   * normal selection behavior applies.
    */
   launchTarget?: string;
+  /**
+   * Name of the runner to launch this game through, one of those its
+   * launch target lists (see @@LaunchRunner). If a target that needs a
+   * runner doesn't list it (e.g. the runner was uninstalled), the
+   * launch fails with CodeLaunchRunnerNotAvailable. It has no effect on
+   * a target that lists no runners.
+   */
+  runner?: string;
 }
 
 /**
@@ -2481,6 +2491,18 @@ export enum Code {
   NoCompatibleUploads = 2001,
   // This title is hosted on an incompatible third-party website
   UnsupportedHost = 3001,
+  // The download is an archive we can't extract: password protected,
+  // compressed in a way that isn't supported, or with unsafe paths
+  InstallBadArchive = 3002,
+  // The disk ran out of space during an install
+  InstallDiskFull = 3003,
+  // A file or folder could not be written during an install because
+  // access was denied
+  InstallAccessDenied = 3004,
+  // An antivirus blocked or removed a file during an install
+  InstallBlockedByAntivirus = 3005,
+  // The upload was deleted or replaced by its developer
+  InstallUploadGone = 3006,
   // Nothing that can be launched was found
   NoLaunchCandidates = 5000,
   // The launch target explicitly requested via LaunchParams.target
@@ -2489,6 +2511,23 @@ export enum Code {
   // The selected target's strategy is not in
   // LaunchParams.allowedStrategies
   LaunchStrategyNotAllowed = 5002,
+  // The runner requested via LaunchParams.runner or the cave's runner
+  // setting is not one the selected launch target can be run through
+  LaunchRunnerNotAvailable = 5003,
+  // The launch is sandboxed, and the sandbox can't be used with the
+  // runner the launch goes through
+  LaunchRunnerNoSandbox = 5004,
+  // The operating system refused to start the executable: Smart App
+  // Control, an antivirus, or missing permissions
+  LaunchBlocked = 5005,
+  // The executable has to be run as administrator
+  LaunchElevationRequired = 5006,
+  // The executable can't run on this machine: wrong architecture, or
+  // not a program at all
+  LaunchBadExecutable = 5007,
+  // The launch ended with a non-zero exit code or a signal right after
+  // it started. The process can be the game or what runs it
+  LaunchExitedWithError = 5008,
   // Java Runtime Environment is required to launch this title.
   JavaRuntimeNeeded = 6000,
   // There is no Internet connection
@@ -5666,6 +5705,15 @@ export interface LaunchParams {
    * no target, the launch fails with CodeLaunchTargetNotFound.
    */
   target?: string;
+  /**
+   * Name of the runner to launch through, one of those the launch
+   * target lists (see @@LaunchRunner). Takes precedence over the runner
+   * cave setting. If the target doesn't list it, the launch fails with
+   * CodeLaunchRunnerNotAvailable. A sandboxed launch through a runner
+   * the sandbox can't be used with fails with CodeLaunchRunnerNoSandbox,
+   * whichever way the runner was chosen.
+   */
+  runner?: string;
   /**
    * Profile whose account receives gameplay-session updates. When zero,
    * Butler resolves any suitable profile (legacy behavior).
