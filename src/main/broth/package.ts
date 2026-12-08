@@ -16,7 +16,7 @@ import { downloadToFileWithRetry } from "main/net/download";
 import { request } from "main/net/request/metal-request";
 import * as sf from "main/os/sf";
 import { mkdir, readdir } from "main/os/sf";
-import { delay } from "main/reactors/delay";
+import { delay } from "common/util/delay";
 import formulas, { FormulaSpec } from "main/broth/formulas";
 import { platformString } from "main/broth/platform";
 import { unzip } from "main/broth/unzip";

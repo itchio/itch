@@ -4,7 +4,7 @@ import { Watcher } from "common/util/watcher";
 
 import { ModalButtonSpec } from "common/types";
 import modals from "main/modals";
-import { makeUploadButton } from "main/reactors/make-upload-button";
+import { makeUploadButton } from "common/helpers/make-upload-button";
 
 export default function (watcher: Watcher) {
   watcher.on(actions.showGameUpdate, async (store, action) => {

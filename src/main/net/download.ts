@@ -8,7 +8,7 @@ import { Logger } from "common/logger";
 import { request } from "main/net/request";
 import { ProgressInfo } from "common/types";
 import { WriteStream, createWriteStream } from "fs";
-import { delay } from "main/reactors/delay";
+import { delay } from "common/util/delay";
 
 interface HTTPError extends Error {
   httpStatusCode: number;

@@ -6,7 +6,7 @@ import uuid from "common/util/uuid";
 import {
   getActiveDownload,
   getPendingDownloads,
-} from "main/reactors/downloads/getters";
+} from "common/getters/downloads";
 import React from "react";
 import { useIntl } from "react-intl";
 import { useAppDispatch, useAppSelector } from "renderer/hooks/redux";

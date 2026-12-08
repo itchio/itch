@@ -2,7 +2,7 @@ import { RequestCreator } from "@itchio/butlerd";
 import { Game } from "common/butlerd/messages";
 import { LocalizedString } from "common/types";
 import { ambientTab } from "common/util/navigation";
-import { isNetworkError } from "main/net/errors";
+import { isNetworkError } from "common/util/net-errors";
 import React from "react";
 import ErrorState from "renderer/basics/ErrorState";
 import Floater from "renderer/basics/Floater";

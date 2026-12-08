@@ -14,7 +14,7 @@ import Checkbox from "renderer/basics/Checkbox";
 import Filler from "renderer/basics/Filler";
 import Link from "renderer/basics/Link";
 import LoadingCircle from "renderer/basics/LoadingCircle";
-import { doAsync } from "renderer/helpers/doAsync";
+import { doAsync } from "common/helpers/doAsync";
 import { useAppDispatch } from "renderer/hooks/redux";
 import { ModalWidgetDiv } from "renderer/modal-widgets/styles";
 import Label from "renderer/pages/PreferencesPage/Label";

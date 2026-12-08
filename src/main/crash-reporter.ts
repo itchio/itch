@@ -5,7 +5,7 @@ import { t } from "common/format/t";
 import { currentRuntime } from "common/os/runtime";
 import { isCancelled } from "common/types";
 import { app, dialog, shell } from "electron";
-import { isNetworkError } from "main/net/errors";
+import { isNetworkError } from "common/util/net-errors";
 import { exit } from "main/os/exit";
 import { writeFile } from "main/os/sf";
 import { openExternalURL } from "main/util/url";

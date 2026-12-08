@@ -13,7 +13,7 @@ import { mcall } from "main/butlerd/mcall";
 import { mainLogger } from "main/logger";
 import indexById from "common/helpers/index-by-id";
 import { mkdir } from "main/os/sf";
-import { delay } from "main/reactors/delay";
+import { delay } from "common/util/delay";
 import { recordingLogger } from "common/logger";
 
 const logger = recordingLogger(mainLogger, "🔧 setup");

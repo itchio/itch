@@ -10,7 +10,7 @@ import {
 import React, { useLayoutEffect, useMemo, useRef, useState } from "react";
 import Floater from "renderer/basics/Floater";
 import { rcall } from "renderer/butlerd/rcall";
-import { doAsync } from "renderer/helpers/doAsync";
+import { doAsync } from "common/helpers/doAsync";
 import { useAppDispatch } from "renderer/hooks/redux";
 import { useProfile } from "renderer/hooks/useProfile";
 import { useWatcher } from "renderer/hooks/useWatcher";

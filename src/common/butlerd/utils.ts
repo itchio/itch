@@ -1,10 +1,13 @@
 import { Conversation } from "@itchio/butlerd";
 import { Logger } from "common/logger";
-import { MinimalContext } from "main/context";
+import { ProgressInfo } from "common/types";
 import * as messages from "common/butlerd/messages";
 import { Cave, CaveSummary } from "common/butlerd/messages";
 
-export function hookProgress(convo: Conversation, ctx: MinimalContext) {
+export function hookProgress(
+  convo: Conversation,
+  ctx: { emitProgress(progress: ProgressInfo): void }
+) {
   convo.onNotification(messages.Progress, (params) => {
     ctx.emitProgress(params);
   });

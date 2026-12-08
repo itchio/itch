@@ -3,7 +3,7 @@ import { Download } from "common/butlerd/messages";
 import {
   getFinishedDownloads,
   getPendingDownloads,
-} from "main/reactors/downloads/getters";
+} from "common/getters/downloads";
 import React, { useEffect } from "react";
 import Button from "renderer/basics/Button";
 import EmptyState from "renderer/basics/EmptyState";

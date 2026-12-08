@@ -4,7 +4,7 @@ import { Profile } from "common/butlerd/messages";
 import React, { useCallback, useEffect, useState } from "react";
 import LoadingCircle from "renderer/basics/LoadingCircle";
 import { rcall } from "renderer/butlerd/rcall";
-import { doAsync } from "renderer/helpers/doAsync";
+import { doAsync } from "common/helpers/doAsync";
 import { useWatcher } from "renderer/hooks/useWatcher";
 import LoginForm from "renderer/scenes/GateScene/LoginForm";
 import RememberedProfiles from "renderer/scenes/GateScene/RememberedProfiles";

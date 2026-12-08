@@ -1,4 +1,4 @@
-import { mainWorldSupplement } from "main/inject/inject-preload";
+import type { mainWorldSupplement } from "main/inject/inject-preload";
 
 const supplement = window as unknown as typeof mainWorldSupplement;
 

@@ -19,7 +19,7 @@ import Icon from "renderer/basics/Icon";
 import LoadingCircle from "renderer/basics/LoadingCircle";
 import SortableList from "renderer/basics/SortableList";
 import { rcall } from "renderer/butlerd/rcall";
-import { doAsync } from "renderer/helpers/doAsync";
+import { doAsync } from "common/helpers/doAsync";
 import { useAppDispatch, useAppSelector } from "renderer/hooks/redux";
 import { closeModal, setModalUnclosable } from "renderer/helpers/modal";
 import { arrayMove } from "common/util/array-move";

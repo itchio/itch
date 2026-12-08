@@ -14,7 +14,7 @@ import Checkbox from "renderer/basics/Checkbox";
 import Filler from "renderer/basics/Filler";
 import LoadingCircle from "renderer/basics/LoadingCircle";
 import { rcall } from "renderer/butlerd/rcall";
-import { doAsync } from "renderer/helpers/doAsync";
+import { doAsync } from "common/helpers/doAsync";
 import { useAppDispatch, useAppSelector } from "renderer/hooks/redux";
 import { closeModal, setModalUnclosable } from "renderer/helpers/modal";
 import { ModalButtons } from "renderer/basics/modal-styles";

@@ -2,7 +2,7 @@ import { RequestCreator } from "@itchio/butlerd";
 import classNames from "classnames";
 import { LocalizedString } from "common/types";
 import { ambientPage, ambientTab } from "common/util/navigation";
-import { isNetworkError } from "main/net/errors";
+import { isNetworkError } from "common/util/net-errors";
 import React, {
   useCallback,
   useEffect,

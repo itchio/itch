@@ -2,7 +2,11 @@
   "extends": "./tsconfig.base.json",
   "compilerOptions": {
     "lib": ["es2021"],
-    "types": ["node"]
+    "types": ["node"],
+    "paths": {
+      "common/*": ["./src/common/*"],
+      "main/*": ["./src/main/*"]
+    }
   },
   "include": [
     "src/main/**/*",

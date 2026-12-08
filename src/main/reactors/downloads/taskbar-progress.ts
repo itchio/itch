@@ -1,6 +1,6 @@
 import { RootState } from "common/types";
 import { Watcher } from "common/util/watcher";
-import { getActiveDownload } from "main/reactors/downloads/getters";
+import { getActiveDownload } from "common/getters/downloads";
 import { getNativeWindow } from "main/reactors/winds";
 import { createSelector } from "reselect";
 

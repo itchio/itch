@@ -15,7 +15,7 @@ import {
   getErrorMessage,
 } from "common/butlerd/errors";
 import { Logger } from "common/logger";
-import { delay } from "main/reactors/delay";
+import { delay } from "common/util/delay";
 
 export type SetupFunc = (convo: Conversation) => void;
 

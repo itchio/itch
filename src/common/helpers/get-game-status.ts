@@ -1,10 +1,7 @@
 import { RootState, Task, TaskName } from "common/types";
 
 import getByIds from "common/helpers/get-by-ids";
-import {
-  getPendingForGame,
-  getActiveDownload,
-} from "main/reactors/downloads/getters";
+import { getPendingForGame, getActiveDownload } from "common/getters/downloads";
 import { memoize } from "common/util/lru-memoize";
 import {
   Game,

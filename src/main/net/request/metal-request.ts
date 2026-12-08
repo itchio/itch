@@ -10,7 +10,7 @@ import {
   RequestTimeout,
   RequestFormattingFailure,
   RequestParsingFailure,
-} from "main/net/errors";
+} from "common/util/net-errors";
 
 import { net } from "electron";
 import { Readable } from "stream";

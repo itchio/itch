@@ -11,7 +11,7 @@ import Icon from "renderer/basics/Icon";
 import LoadingCircle from "renderer/basics/LoadingCircle";
 import LoadingState from "renderer/basics/LoadingState";
 import { rcall } from "renderer/butlerd/rcall";
-import { doAsync } from "renderer/helpers/doAsync";
+import { doAsync } from "common/helpers/doAsync";
 import { useAppDispatch, useAppSelector } from "renderer/hooks/redux";
 import { useButlerd } from "renderer/hooks/useButlerd";
 import { GameTitle } from "renderer/scenes/HubScene/Sidebar/PrimeDownload/GameTitle";

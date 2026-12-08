@@ -16,7 +16,7 @@ import {
   parseSandboxAllowEnv,
 } from "common/util/launch-settings";
 import { rcall } from "renderer/butlerd/rcall";
-import { doAsync } from "renderer/helpers/doAsync";
+import { doAsync } from "common/helpers/doAsync";
 import SimpleSelect, { BaseOptionType } from "renderer/basics/SimpleSelect";
 import Input from "renderer/basics/Input";
 import { OptionComponentProps } from "renderer/basics/SimpleSelect/DefaultOptionComponent";

@@ -12,7 +12,7 @@ import { useStore } from "react-redux";
 import Button from "renderer/basics/Button";
 import Checkbox from "renderer/basics/Checkbox";
 import { rcall } from "renderer/butlerd/rcall";
-import { doAsync } from "renderer/helpers/doAsync";
+import { doAsync } from "common/helpers/doAsync";
 import { useAppDispatch, useAppSelector } from "renderer/hooks/redux";
 import { ModalWidgetDiv } from "renderer/modal-widgets/styles";
 import { ModalWidgetProps } from "common/modals";

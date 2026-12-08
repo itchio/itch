@@ -2,7 +2,12 @@
   "extends": "./tsconfig.base.json",
   "compilerOptions": {
     "lib": ["es2021", "dom", "dom.iterable"],
-    "types": []
+    "types": [],
+    "paths": {
+      "common/*": ["./src/common/*"],
+      "renderer/*": ["./src/renderer/*"],
+      "main/inject/inject-preload": ["./src/main/inject/inject-preload"]
+    }
   },
   "include": [
     "src/renderer/**/*",

@@ -1,7 +1,7 @@
 import * as messages from "common/butlerd/messages";
 import { Task } from "common/types";
-import { getActiveDownload } from "main/reactors/downloads/getters";
-import { getActiveTask } from "main/reactors/tasks/getters";
+import { getActiveDownload } from "common/getters/downloads";
+import { getActiveTask } from "common/getters/tasks";
 import React from "react";
 import { useAppSelector } from "renderer/hooks/redux";
 import { useButlerd } from "renderer/hooks/useButlerd";

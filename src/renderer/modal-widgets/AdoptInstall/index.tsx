@@ -26,7 +26,7 @@ import { ModalButtons } from "renderer/basics/modal-styles";
 import SimpleSelect from "renderer/basics/SimpleSelect";
 import { electron, files } from "renderer/bridge";
 import { rcall } from "renderer/butlerd/rcall";
-import { doAsync } from "renderer/helpers/doAsync";
+import { doAsync } from "common/helpers/doAsync";
 import { LoadingStateDiv } from "renderer/basics/LoadingState";
 import { useAppDispatch, useAppSelector } from "renderer/hooks/redux";
 import { useWatcher } from "renderer/hooks/useWatcher";

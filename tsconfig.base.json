@@ -12,9 +12,7 @@
     "skipLibCheck": true,
 
     "paths": {
-      "common/*": ["./src/common/*"],
-      "renderer/*": ["./src/renderer/*"],
-      "main/*": ["./src/main/*"]
+      "common/*": ["./src/common/*"]
     },
 
     "noImplicitReturns": true,

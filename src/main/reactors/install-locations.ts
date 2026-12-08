@@ -10,7 +10,7 @@ import { mainLogger } from "main/logger";
 import * as explorer from "main/os/explorer";
 import { promisedModal } from "main/reactors/modals";
 import { getNativeWindow } from "main/reactors/winds";
-import { _ } from "renderer/t";
+import { _ } from "common/format/t";
 import { formatError } from "common/format/errors";
 import { recordingLogger } from "common/logger";
 

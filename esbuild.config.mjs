@@ -4,11 +4,16 @@ import { fileURLToPath } from "url";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const isProduction = process.env.NODE_ENV === "production";
 
-// Path aliases matching tsconfig paths
-const aliases = {
+// Path aliases matching tsconfig paths. Each process only gets its own
+// directory and common, so main and renderer can't import each other
+const mainAliases = {
+  common: path.resolve(__dirname, "src/common"),
+  main: path.resolve(__dirname, "src/main"),
+};
+
+const rendererAliases = {
   common: path.resolve(__dirname, "src/common"),
   renderer: path.resolve(__dirname, "src/renderer"),
-  main: path.resolve(__dirname, "src/main"),
   static: path.resolve(__dirname, "src/static"),
 };
 
@@ -32,7 +37,7 @@ export const mainConfig = {
   minify: isProduction,
   metafile: true,
   external: ["electron", "original-fs"],
-  alias: aliases,
+  alias: mainAliases,
   define: {
     "process.env.NODE_ENV": JSON.stringify(
       isProduction ? "production" : "development"
@@ -57,7 +62,7 @@ export const rendererConfig = {
   minify: isProduction,
   metafile: true,
   external: ["systeminformation"],
-  alias: aliases,
+  alias: rendererAliases,
   loader: {
     ".png": "file",
     ".svg": "file",

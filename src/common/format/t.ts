@@ -1,6 +1,7 @@
 import { IntlMessageFormat } from "intl-messageformat";
 
 import { I18nResources, I18nState, LocalizedString } from "common/types";
+import { memoize } from "common/util/lru-memoize";
 
 const emptyObj: I18nResources = {};
 
@@ -59,3 +60,17 @@ export function collapseIntlChunks(s: string | string[]): string {
     return s;
   }
 }
+
+// intersection rather than a single interface: `defaultValue` is pulled
+// out before the rest is passed as format values, so it may be absent
+// without weakening the index signature to `| undefined`
+type I18nVariables = {
+  defaultValue?: string;
+} & {
+  [key: string]: string | number;
+};
+
+export let _ = (key: string, variables?: I18nVariables): LocalizedString => {
+  return [key, variables];
+};
+_ = memoize(10000, _);

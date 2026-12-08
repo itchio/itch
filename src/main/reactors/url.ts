@@ -8,7 +8,7 @@ import { mainLogger } from "main/logger";
 import modals from "main/modals";
 import urlParser from "url";
 import querystring from "querystring";
-import { doAsync } from "renderer/helpers/doAsync";
+import { doAsync } from "common/helpers/doAsync";
 import { queueInstall } from "main/reactors/tasks/queue-game";
 import { mcall } from "main/butlerd/mcall";
 import * as messages from "common/butlerd/messages";

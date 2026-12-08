@@ -5,7 +5,7 @@ import { Store } from "common/types";
 
 import { IntlMessageFormat } from "intl-messageformat";
 import env from "main/env";
-import { _ } from "renderer/t";
+import { _ } from "common/format/t";
 import { t } from "common/format/t";
 
 const emptyObj: any = {};
