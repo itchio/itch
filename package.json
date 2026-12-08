@@ -26,7 +26,6 @@
   "type": "module",
   "dependencies": {
     "@itchio/butlerd": "^15.0.0",
-    "buffer": "^6.0.3",
     "classnames": "^2.5.1",
     "fast-memoize": "^2.5.2",
     "intl-messageformat": "^11.2.15",

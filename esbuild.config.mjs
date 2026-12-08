@@ -53,7 +53,7 @@ export const rendererConfig = {
   },
   bundle: true,
   platform: "browser",
-  target: "chrome144", // Match Electron 40's Chromium version
+  target: "chrome152", // Match Electron 44's Chromium version
   outdir: "dist/renderer",
   outExtension: { ".js": ".bundle.js" },
   format: "iife",
@@ -61,7 +61,6 @@ export const rendererConfig = {
   sourcemap: true,
   minify: isProduction,
   metafile: true,
-  external: ["systeminformation"],
   alias: rendererAliases,
   loader: {
     ".png": "file",
@@ -78,5 +77,4 @@ export const rendererConfig = {
     ),
     global: "window",
   },
-  inject: ["./esbuild-shims.js"],
 };
