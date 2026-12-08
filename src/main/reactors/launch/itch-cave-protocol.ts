@@ -15,7 +15,12 @@ import { mainLogger } from "main/logger";
 import mime from "mime-types";
 import { join, resolve, sep } from "path";
 
-const registeredSessions = new Set<Session>();
+// the session is per game, not per cave, and outlives a launch: the root
+// has to follow whichever cave was launched last
+const sessionRoots = new Map<
+  Session,
+  { absoluteRoot: string; canonicalRoot: string }
+>();
 const WEBGAME_PROTOCOL = "itch-cave";
 
 const logger = mainLogger.child(__filename);
@@ -40,15 +45,16 @@ export async function registerItchCaveProtocol(
   gameSession: Session,
   fileRoot: string
 ) {
-  if (registeredSessions.has(gameSession)) {
+  const absoluteRoot = resolve(fileRoot);
+  const canonicalRoot = realpathSync(absoluteRoot);
+  const registered = sessionRoots.has(gameSession);
+  sessionRoots.set(gameSession, { absoluteRoot, canonicalRoot });
+  if (registered) {
     return;
   }
 
-  const absoluteRoot = resolve(fileRoot);
-  const canonicalRoot = realpathSync(absoluteRoot);
-  registeredSessions.add(gameSession);
-
   gameSession.protocol.handle(WEBGAME_PROTOCOL, (request) => {
+    const { absoluteRoot, canonicalRoot } = sessionRoots.get(gameSession)!;
     const urlPath = url.parse(request.url).pathname;
     if (!urlPath) {
       return new Response(null, { status: 404 });
