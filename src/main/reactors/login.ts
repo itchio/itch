@@ -337,8 +337,10 @@ const YEAR_IN_SECONDS =
 
 async function setCookie(profile: Profile, cookie: { [key: string]: string }) {
   const partition = partitionForUser(String(profile.user.id));
+  // options only apply the first time a partition is opened, and on a
+  // fresh login that's here
   const session = require("electron").session.fromPartition(partition, {
-    cache: false,
+    cache: true,
   });
 
   for (const name of Object.keys(cookie)) {
