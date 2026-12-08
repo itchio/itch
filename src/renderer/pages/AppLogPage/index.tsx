@@ -1,7 +1,5 @@
 import { actions } from "common/actions";
 import { showInExplorerString } from "common/format/show-in-explorer";
-import { ambientTab, ambientWind } from "common/util/navigation";
-import { useIntl } from "react-intl";
 import React, { useEffect, useState } from "react";
 import ErrorState from "renderer/basics/ErrorState";
 import IconButton from "renderer/basics/IconButton";
@@ -10,26 +8,19 @@ import LoadingCircle from "renderer/basics/LoadingCircle";
 import {
   dispatchTabPageUpdate,
   dispatchTabReloaded,
-  dispatchTabEvolve,
-  urlWithParams,
 } from "renderer/helpers/tab-utils";
-import { useAppDispatch, useAppSelector } from "renderer/hooks/redux";
+import { useAppDispatch } from "renderer/hooks/redux";
 import { useTab } from "renderer/hooks/useTab";
 import Log from "renderer/pages/AppLogPage/Log";
 import { MeatProps } from "renderer/scenes/HubScene/Meats/types";
 import Page from "renderer/pages/common/Page";
 import styles from "renderer/pages/AppLogPage/AppLogPage.module.css";
-import { T, TString } from "renderer/t";
-import { useWatcher } from "renderer/hooks/useWatcher";
-import { paths, electron, files } from "renderer/bridge";
+import { T } from "renderer/t";
+import { files } from "renderer/bridge";
 
 const AppLogPage = ({ sequence }: MeatProps) => {
   const tab = useTab();
   const dispatch = useAppDispatch();
-  const intl = useIntl();
-  const file = useAppSelector(
-    (rs) => ambientTab(rs, { tab }).location?.query.file
-  );
   const [log, setLog] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
@@ -44,13 +35,7 @@ const AppLogPage = ({ sequence }: MeatProps) => {
     setLoading(true);
     setError(null);
     (async () => {
-      let filePath = file;
-      if (filePath) {
-        console.log(`Reading external log`, filePath);
-      } else {
-        filePath = paths.mainLogPath();
-      }
-      const log = await files.readTextFile(filePath);
+      const log = await files.readAppLog();
       if (stale) return;
       setLog(log);
       setError(null);
@@ -64,57 +49,7 @@ const AppLogPage = ({ sequence }: MeatProps) => {
     return () => {
       stale = true;
     };
-  }, [sequence, file]);
-
-  useWatcher((watcher) => {
-    watcher.on(actions.openLogFileRequest, async (store) => {
-      try {
-        const { showOpenDialog } = electron;
-        const filePaths = await showOpenDialog({
-          title: TString(intl, ["log.open_file"]),
-        });
-        if (filePaths && filePaths.length > 0) {
-          const filePath = filePaths[0];
-          console.log(`Opening external log`, filePath);
-          // read through the store: the mount-time url prop would be
-          // stale once the tab has evolved
-          const url = ambientTab(store.getState(), { tab }).location?.url;
-          if (!url) {
-            // tab hasn't derived a location yet, nothing to evolve
-            return;
-          }
-          dispatchTabEvolve(
-            { tab, dispatch },
-            {
-              replace: true,
-              url: urlWithParams(url, { file: filePath }),
-            }
-          );
-        }
-      } catch (e) {
-        console.error(e);
-      }
-    });
-  });
-
-  const onContextMenu = (ev: React.MouseEvent) => {
-    ev.preventDefault();
-    ev.stopPropagation();
-    const { clientX, clientY } = ev;
-    dispatch(
-      actions.popupContextMenu({
-        clientX,
-        clientY,
-        template: [
-          {
-            localizedLabel: ["log.open_file.action"],
-            action: actions.openLogFileRequest({}),
-          },
-        ],
-        wind: ambientWind(),
-      })
-    );
-  };
+  }, [sequence]);
 
   const onOpenAppLog = () => {
     dispatch(actions.openAppLog({}));
@@ -134,11 +69,7 @@ const AppLogPage = ({ sequence }: MeatProps) => {
           log={log ?? ""}
           extraControls={
             <div className={styles.controls}>
-              <Link
-                onContextMenu={onContextMenu}
-                onClick={onOpenAppLog}
-                label={T(showInExplorerString())}
-              />
+              <Link onClick={onOpenAppLog} label={T(showInExplorerString())} />
               {loading ? (
                 <LoadingCircle />
               ) : (

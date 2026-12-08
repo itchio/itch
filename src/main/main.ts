@@ -168,7 +168,6 @@ export function main() {
         },
         getImageURL,
         legacyMarketPath,
-        mainLogPath,
       },
       {
         showOpenDialog: async (options: OpenDialogOptions) => {
@@ -224,8 +223,8 @@ export function main() {
 
           return { cpu: cpuInfo, graphics: graphicsInfo, osInfo: osInfoResult };
         },
-        readTextFile: (path: string) => {
-          return fsPromises.readFile(path, { encoding: "utf8" });
+        readAppLog: (_x) => {
+          return fsPromises.readFile(mainLogPath(), { encoding: "utf8" });
         },
         pathKind: async (path: string) => {
           try {

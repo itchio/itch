@@ -28,11 +28,10 @@ export const resources = {
 
 export const paths = {
   legacyMarketPath: supplement.paths.legacyMarketPath,
-  mainLogPath: supplement.paths.mainLogPath,
 };
 
 export const files = {
-  readTextFile: supplement.files.readTextFile,
+  readAppLog: supplement.files.readAppLog,
   pathKind: supplement.files.pathKind,
 };
 

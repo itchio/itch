@@ -719,7 +719,5 @@
   "preferences.advanced.components.source": "Source:",
   "preferences.advanced.components.release_notes": "Release Notes:",
   "select.placeholder": "Select...",
-  "game.sale.off": "off",
-  "log.open_file": "Open log file",
-  "log.open_file.action": "Open file..."
+  "game.sale.off": "off"
 }

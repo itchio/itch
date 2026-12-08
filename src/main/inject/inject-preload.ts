@@ -130,12 +130,9 @@ export const mainWorldSupplement = {
     legacyMarketPath: memo((): string => {
       return emitSyncIpcEvent("legacyMarketPath", undefined);
     }),
-    mainLogPath: memo((): string => {
-      return emitSyncIpcEvent("mainLogPath", undefined);
-    }),
   },
   files: {
-    readTextFile: (path: string) => emitAsyncIpcEvent("readTextFile", path),
+    readAppLog: () => emitAsyncIpcEvent("readAppLog", undefined),
     pathKind: (path: string) => emitAsyncIpcEvent("pathKind", path),
   },
 };

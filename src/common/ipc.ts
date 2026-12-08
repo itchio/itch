@@ -59,7 +59,7 @@ export type AsyncIpcHandlers = {
   getGPUFeatureStatus: (x: undefined) => Promise<any>;
   fetchGitHubReleases: (url: string) => Promise<any>;
   sysinfoReport: (x: undefined) => Promise<SysinfoReport>;
-  readTextFile: (path: string) => Promise<string>;
+  readAppLog: (x: undefined) => Promise<string>;
   pathKind: (path: string) => Promise<PathKind>;
 };
 
@@ -76,7 +76,6 @@ export type SyncIpcHandlers = {
   userAgent: (x: undefined) => string;
   getImageURL: (p: string) => string;
   legacyMarketPath: () => string;
-  mainLogPath: () => string;
 };
 
 export const emitSyncIpcEvent = <K extends keyof SyncIpcHandlers>(
