@@ -9,14 +9,13 @@ import { getTray } from "main/reactors/tray-persistent-state";
 
 import { Store, MenuTemplate } from "common/types";
 import { fleshOutTemplate } from "main/reactors/context-menu/flesh-out-template";
-import { memoize } from "common/util/lru-memoize";
 import { currentRuntime } from "common/os/runtime";
 import { mainLogger } from "main/logger";
 import { mcall } from "main/butlerd/mcall";
 import * as messages from "common/butlerd/messages";
 import { Menu } from "main/helpers/menu";
 
-const setTrayMenu = memoize(1, function (template: MenuTemplate, store: Store) {
+function setTrayMenu(template: MenuTemplate, store: Store) {
   const fleshedOut = fleshOutTemplate(
     "root",
     store,
@@ -38,7 +37,7 @@ const setTrayMenu = memoize(1, function (template: MenuTemplate, store: Store) {
   } else {
     getTray(store).setContextMenu(menu);
   }
-});
+}
 
 async function go(store: Store, url: string) {
   store.dispatch(actions.navigate({ wind: "root", url }));

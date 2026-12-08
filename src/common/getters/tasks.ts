@@ -1,12 +1,11 @@
 import { Task, TasksState } from "common/types";
-import { memoize } from "common/util/lru-memoize";
+import { createSelector } from "reselect";
 
-export const getActiveTask = memoize(1, function (tasks: TasksState):
-  | Task
-  | undefined {
+export const getRunningTasks = createSelector(
+  (tasks: TasksState) => tasks.tasks,
+  (tasks): Task[] => Object.values(tasks)
+);
+
+export function getActiveTask(tasks: TasksState): Task | undefined {
   return getRunningTasks(tasks)[0];
-});
-
-export const getRunningTasks = memoize(1, function (tasks: TasksState): Task[] {
-  return Object.values(tasks.tasks);
-});
+}
