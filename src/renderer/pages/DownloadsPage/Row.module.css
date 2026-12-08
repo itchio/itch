@@ -47,6 +47,7 @@
 
 .stats {
   flex-grow: 1;
+  min-width: 0;
 }
 
 .title {
@@ -67,9 +68,7 @@
 }
 
 .details {
-  white-space: nowrap;
   max-width: 500px;
-  text-overflow: ellipsis;
   color: var(--secondary-text);
 }
 

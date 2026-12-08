@@ -7,9 +7,11 @@
   cursor: pointer;
 }
 
+/* not overflow: hidden, which also cuts descenders off */
 .singleLine {
   white-space: nowrap;
-  overflow: hidden;
+  overflow-x: clip;
+  overflow-y: visible;
   text-overflow: ellipsis;
   min-width: 0;
 }

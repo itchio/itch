@@ -32,6 +32,7 @@ import Chart from "renderer/pages/DownloadsPage/Chart";
 import { Title } from "renderer/pages/PageStyles/games";
 import { T, _ } from "renderer/t";
 import styles from "renderer/pages/DownloadsPage/Row.module.css";
+import shared from "renderer/shared.module.css";
 
 const RowTitle = ({ item }: { item: Download }) => (
   <Title className={classNames("control--title", styles.title)}>
@@ -39,12 +40,18 @@ const RowTitle = ({ item }: { item: Download }) => (
   </Title>
 );
 
-const RowDetails = ({ item }: { item: Download }) => (
-  <div className={styles.details}>
-    <UploadIcon upload={item.upload} />
-    {formatUploadTitle(item.upload)}
-  </div>
-);
+const RowDetails = ({ item }: { item: Download }) => {
+  const title = formatUploadTitle(item.upload);
+  return (
+    <div className={styles.details}>
+      <UploadIcon upload={item.upload} />
+      {/* text-overflow doesn't apply to bare text in a flex container */}
+      <span className={shared.singleLine} title={title}>
+        {title}
+      </span>
+    </div>
+  );
+};
 
 const ErrorOrTimestamp = ({ item }: { item: Download }) => {
   const { error, finishedAt, reason } = item;
