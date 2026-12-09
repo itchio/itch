@@ -14,6 +14,14 @@ import { performLaunch } from "main/reactors/launch/perform-launch";
 import { promisedModal } from "main/reactors/modals";
 import asTask from "main/reactors/tasks/as-task";
 
+// launch failures that come from the player's system or the game itself
+const unreportableCodes = new Set<number>([
+  Code.LaunchBlocked,
+  Code.LaunchElevationRequired,
+  Code.LaunchBadExecutable,
+  Code.LaunchExitedWithError,
+]);
+
 export default function (watcher: Watcher) {
   watcher.on(actions.queueLaunch, async (store, action) => {
     const { cave } = action.payload;
@@ -76,6 +84,8 @@ export default function (watcher: Watcher) {
           }
         }
 
+        const allowReport = !(re && unreportableCodes.has(re.rpcError.code));
+
         const res = await promisedModal(
           store,
           modals.showError.make({
@@ -92,7 +102,7 @@ export default function (watcher: Watcher) {
               log,
               game,
               forceDetails: true,
-              showSendReport: true,
+              showSendReport: allowReport,
             },
             buttons: [
               {
