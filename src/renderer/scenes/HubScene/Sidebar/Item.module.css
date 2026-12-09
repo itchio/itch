@@ -47,8 +47,10 @@
   width: 18px;
   height: 16px;
   margin-right: 4px;
-  text-align: center;
   flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .label {
