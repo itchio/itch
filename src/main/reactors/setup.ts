@@ -1,4 +1,8 @@
-import { asError, getErrorStack, getErrorMessage } from "common/butlerd/errors";
+import {
+  getErrorStack,
+  getErrorMessage,
+  toPlainError,
+} from "common/butlerd/errors";
 import { Client, Instance } from "@itchio/butlerd";
 import { actions } from "common/actions";
 import * as messages from "common/butlerd/messages";
@@ -147,7 +151,7 @@ async function initialSetup(store: Store, { retry }: { retry: boolean }) {
           "login.status.setup_failure",
           { error: getErrorMessage(e) || "" + e },
         ],
-        rawError: asError(e),
+        rawError: toPlainError(e),
         log: logger.getLog(),
       })
     );

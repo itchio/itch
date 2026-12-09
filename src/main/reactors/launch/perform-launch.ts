@@ -281,7 +281,7 @@ export async function performLaunch(
                   detail: ["game.install.could_not_launch.detail"],
                   widgetParams: {
                     game,
-                    rawError: { stack: errorStack },
+                    rawError: { message: errorMessage, stack: errorStack },
                     log,
                   },
                   buttons: [

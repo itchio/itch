@@ -6,7 +6,52 @@ export function asError(e: unknown): Error {
   if (e instanceof Error) {
     return e;
   }
+  if (isPlainError(e)) {
+    const err = new Error(e.message) as RequestError;
+    if (typeof e.stack === "string") {
+      err.stack = e.stack;
+    }
+    if (e.rpcError) {
+      err.rpcError = e.rpcError;
+    }
+    return err;
+  }
   return new Error(String(e));
+}
+
+export interface PlainError {
+  message: string;
+  stack?: string;
+  rpcError?: RequestError["rpcError"];
+}
+
+function isPlainError(e: unknown): e is PlainError {
+  return (
+    typeof e === "object" &&
+    e !== null &&
+    typeof (e as PlainError).message === "string"
+  );
+}
+
+// an Error sent to another process only keeps its name, message and stack
+export function toPlainError(e: unknown): PlainError {
+  const re = asRequestError(e);
+  const rpcError = re ? re.rpcError : undefined;
+
+  let message = asError(e).message;
+  if (!isPlainError(e) && rpcError) {
+    message = rpcError.message;
+  }
+
+  // a stack made up here would point at this code, not at the failure
+  let stack: string | undefined;
+  if (typeof e === "object" && e !== null) {
+    const s = (e as { stack?: unknown }).stack;
+    if (typeof s === "string") {
+      stack = s;
+    }
+  }
+  return { message, stack, rpcError };
 }
 
 export function asRequestError(e: unknown): RequestError | null {
@@ -63,7 +108,12 @@ export function getErrorStack(e: unknown): string {
   }
 
   const err = asError(e);
-  let errorStack = err.stack || err.message;
+  // asError makes up a stack for what isn't an Error, which would point here
+  const ownStack =
+    typeof e === "object" && e !== null
+      ? (e as { stack?: unknown }).stack
+      : undefined;
+  let errorStack = (typeof ownStack === "string" && ownStack) || err.message;
 
   const re = asRequestError(e);
   if (re) {

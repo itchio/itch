@@ -1,3 +1,4 @@
+import { PlainError } from "common/butlerd/errors";
 import { Store as ReduxStore } from "redux";
 
 export * from "common/types/errors";
@@ -363,7 +364,7 @@ export interface SystemTasksState {
 export interface SetupOperation {
   message: LocalizedString;
   icon: string;
-  rawError?: Error;
+  rawError?: PlainError;
   log?: string;
   stage?: string;
   progressInfo?: ProgressInfo;
@@ -413,7 +414,7 @@ export interface NativeWindowState {
 }
 
 export interface ProfileLoginState {
-  error?: Error;
+  error?: PlainError;
   blockingOperation: SetupOperation | null;
   lastUsername?: string;
   oauthURL?: string;

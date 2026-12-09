@@ -41,7 +41,7 @@ export interface TwoFactorInputResponse {
 //---------------------
 
 export interface ShowErrorParams {
-  rawError: any;
+  rawError: unknown;
   game?: Game;
   log: string;
   forceDetails?: boolean;

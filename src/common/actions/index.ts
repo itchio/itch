@@ -1,3 +1,4 @@
+import { PlainError } from "common/butlerd/errors";
 import { Endpoint } from "@itchio/butlerd";
 import {
   Cave,
@@ -218,7 +219,7 @@ export const actions = wireActions({
   setupStatus: action<{
     icon: string;
     message: LocalizedString;
-    rawError?: Error;
+    rawError?: PlainError;
     log?: string;
   }>(),
   setupOperationProgress: action<{
@@ -267,7 +268,7 @@ export const actions = wireActions({
     username?: string;
 
     /** an error that occured while logging in */
-    error: Error;
+    error: PlainError;
   }>(),
   loginSucceeded: action<{
     /** Profile we just logged in as */

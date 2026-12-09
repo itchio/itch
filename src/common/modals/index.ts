@@ -1,4 +1,5 @@
 import { actions } from "common/actions";
+import { toPlainError } from "common/butlerd/errors";
 import {
   AdoptInstallParams,
   AdoptInstallResponse,
@@ -84,6 +85,26 @@ interface ModalWidgetFactories {
   [key: string]: (key: string) => ModalWidgetSpec<any, any>;
 }
 
+function showErrorWidget(uuid: () => string) {
+  const factory = widget<ShowErrorParams, ShowErrorResponse>(uuid);
+  return (key: string): ModalWidgetSpec<ShowErrorParams, ShowErrorResponse> => {
+    const spec = factory(key);
+    return {
+      ...spec,
+      make: (base) => {
+        const { rawError } = base.widgetParams;
+        return spec.make({
+          ...base,
+          widgetParams: {
+            ...base.widgetParams,
+            rawError: rawError ? toPlainError(rawError) : rawError,
+          },
+        });
+      },
+    };
+  };
+}
+
 type WiredWidgets<T extends ModalWidgetFactories> = {
   [K in keyof T]: ReturnType<T[K]>;
 };
@@ -137,7 +158,7 @@ export const prepModals = (uuid: () => string) => {
     >(uuid),
     secretSettings: widget<SecretSettingsParams, SecretSettingsResponse>(uuid),
     steamShortcuts: widget<SteamShortcutsParams, SteamShortcutsResponse>(uuid),
-    showError: widget<ShowErrorParams, ShowErrorResponse>(uuid),
+    showError: showErrorWidget(uuid),
     twoFactorInput: widget<TwoFactorInputParams, TwoFactorInputResponse>(uuid),
     sendFeedback: widget<SendFeedbackParams, void>(uuid),
     pushBuild: widget<PushBuildParams, PushBuildResponse>(uuid),

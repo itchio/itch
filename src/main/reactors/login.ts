@@ -1,4 +1,4 @@
-import { asError, getErrorStack } from "common/butlerd/errors";
+import { getErrorStack, toPlainError } from "common/butlerd/errors";
 import { actions } from "common/actions";
 import { hookLogging } from "common/butlerd/utils";
 import * as messages from "common/butlerd/messages";
@@ -114,7 +114,7 @@ async function exchangeOAuthCode(store: Store, code: string): Promise<boolean> {
     return true;
   } catch (e) {
     logger.error(`OAuth code exchange failed: ${getErrorStack(e)}`);
-    store.dispatch(actions.loginFailed({ error: asError(e) }));
+    store.dispatch(actions.loginFailed({ error: toPlainError(e) }));
     return false;
   }
 }
@@ -269,7 +269,7 @@ export default function (watcher: Watcher) {
       await loginSucceeded(store, profile);
     } catch (e) {
       logger.error(`Password login failed: ${getErrorStack(e)}`);
-      store.dispatch(actions.loginFailed({ username, error: asError(e) }));
+      store.dispatch(actions.loginFailed({ username, error: toPlainError(e) }));
     }
   });
 
@@ -320,7 +320,7 @@ export default function (watcher: Watcher) {
       store.dispatch(
         actions.loginFailed({
           username: originalProfile.user.username,
-          error: asError(e),
+          error: toPlainError(e),
         })
       );
     }
