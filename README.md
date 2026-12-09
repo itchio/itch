@@ -157,7 +157,7 @@ npm run sync-butler
 
 This runs the **generous** tool (`butler/butlerd/generous/`) in `ts` mode, which parses Go structs and their comment annotations (e.g. `@name`, `@category`, `@caller`) to produce TypeScript interfaces, enums, and request/notification helpers. The generated `messages.ts` should be committed to this repo. See the butler repo's README for more on the generous tool and regenerating butler-side generated files.
 
-See <https://docs.itch.zone/butlerd/master/> for the butlerd API documentation.
+See <https://itchio.github.io/butler/butlerd/> for the butlerd API documentation.
 
 ## kitch vs. itch
 
