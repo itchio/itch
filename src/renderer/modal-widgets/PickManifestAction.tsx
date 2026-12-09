@@ -112,7 +112,7 @@ const Target = ({
   // an older butler sends no runners
   const runner = target?.runners?.[0];
   const flavor = target?.strategy.candidate?.flavor;
-  const platform = runner?.platform ?? (flavor && flavorPlatforms[flavor]);
+  const platform = flavor && flavorPlatforms[flavor];
   if (platform && platformLabels[platform]) {
     detail.push(<span key="platform">{T([platformLabels[platform]])}</span>);
   }
