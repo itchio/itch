@@ -14,13 +14,13 @@ jobs:
     env:
       ITCH_TEST_ACCOUNT_API_KEY: ${{ secrets.ITCH_TEST_ACCOUNT_API_KEY }}
     steps:
-    - uses: actions/checkout@v7
+    - uses: actions/checkout@v7.0.1
       with:
         persist-credentials: false
-    - uses: actions/setup-go@v6
+    - uses: actions/setup-go@v6.5.0
       with:
         go-version: '^1.22.1'
-    - uses: actions/setup-node@v6
+    - uses: actions/setup-node@v6.5.0
       with:
         node-version: '22'
     - name: Install xvfb
@@ -32,7 +32,7 @@ jobs:
     - name: Build, package, and run integration tests
       run: node release/package-all.js --os linux --arch amd64
     - name: Upload screenshots
-      uses: actions/upload-artifact@v6
+      uses: actions/upload-artifact@v6.0.0
       if: always()
       with:
         name: integration-test-screenshots
