@@ -5,13 +5,18 @@ on:
     branches: [master]
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   integration-tests:
     runs-on: ubuntu-latest
     env:
       ITCH_TEST_ACCOUNT_API_KEY: ${{ secrets.ITCH_TEST_ACCOUNT_API_KEY }}
     steps:
-    - uses: actions/checkout@master
+    - uses: actions/checkout@v7
+      with:
+        persist-credentials: false
     - uses: actions/setup-go@v6
       with:
         go-version: '^1.22.1'

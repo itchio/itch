@@ -5,6 +5,9 @@ on:
   pull_request:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 env:
   SKIP_TESTS: 1
 
@@ -13,7 +16,9 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-    - uses: actions/checkout@master
+    - uses: actions/checkout@v7
+      with:
+        persist-credentials: false
     - uses: actions/setup-node@v6
       with:
         node-version: '22'
@@ -51,7 +56,9 @@ jobs:
     runs-on: windows-latest
 
     steps:
-    - uses: actions/checkout@master
+    - uses: actions/checkout@v7
+      with:
+        persist-credentials: false
     - uses: actions/setup-node@v6
       with:
         node-version: '22'
@@ -125,7 +132,9 @@ jobs:
     runs-on: macos-latest
 
     steps:
-    - uses: actions/checkout@master
+    - uses: actions/checkout@v7
+      with:
+        persist-credentials: false
     - uses: actions/setup-node@v6
       with:
         node-version: '22'
@@ -162,7 +171,9 @@ jobs:
     runs-on: macos-latest
 
     steps:
-    - uses: actions/checkout@master
+    - uses: actions/checkout@v7
+      with:
+        persist-credentials: false
     - uses: actions/setup-node@v6
       with:
         node-version: '22'
@@ -202,7 +213,9 @@ jobs:
     environment: signing-macos
 
     steps:
-    - uses: actions/checkout@master
+    - uses: actions/checkout@v7
+      with:
+        persist-credentials: false
     - uses: actions/setup-node@v6
       with:
         node-version: '22'
@@ -323,7 +336,9 @@ jobs:
     environment: butler-publish
 
     steps:
-    - uses: actions/checkout@master
+    - uses: actions/checkout@v7
+      with:
+        persist-credentials: false
     - uses: actions/setup-node@v6
       with:
         node-version: '22'
