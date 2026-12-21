@@ -32,6 +32,13 @@ possible with your report. If you can, please include:
 * Write documentation in [Markdown](https://daringfireball.net/projects/markdown).
 * Use short, present tense commit messages. See [Commit Message Styleguide](#git-commit-messages).
 
+## Changing a workflow
+
+The actions used in `.github/workflows/` are recorded in `.github/workflows/actions.lock`.
+After changing a `uses:` line or adding a workflow, run [`gh actions-lock`](https://docs.github.com/en/actions/how-tos/secure-your-work/lock-workflow-dependencies)
+at the repository root and commit the updated lockfile with your change. It is a GitHub CLI
+extension: `gh extension install github/gh-actions-lock`.
+
 ## Styleguides
 
 ### Git Commit Messages
